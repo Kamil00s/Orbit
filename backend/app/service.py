@@ -10,40 +10,75 @@ from sqlalchemy.orm import Session
 
 from app import repository
 from app.domain import LoginLimiter, slot_for_days
-from app.models import Item, User
-from app.schemas import ItemCreate
+from app.models import CalendarShare, Category, Item, User
+from app.schemas import CategoryWrite, ItemCreate, SuggestionCreate
 
 # --- errors: each one knows its HTTP status; main.py turns them into responses in one place ---
 
 
 class AppError(Exception):
     status_code = 400
-    message = "Nieprawidłowe zapytanie"
+    message = "Invalid request"
 
 
 class NotAuthenticated(AppError):
     status_code = 401
-    message = "Nie jesteś zalogowany"
+    message = "You are not logged in"
 
 
 class InvalidCredentials(AppError):
     status_code = 401
-    message = "Zły login lub hasło"
+    message = "Wrong username or password"
 
 
 class TooManyAttempts(AppError):
     status_code = 429
-    message = "Za dużo nieudanych prób. Spróbuj za kilka minut."
+    message = "Too many failed attempts. Try again in a few minutes."
 
 
 class ItemNotFound(AppError):
     status_code = 404
-    message = "Nie ma takiego elementu"
+    message = "This item does not exist"
+
+
+class CategoryNotFound(AppError):
+    status_code = 404
+    message = "This category does not exist"
+
+
+class UserNotFound(AppError):
+    status_code = 404
+    message = "There is no user with this name"
+
+
+class CannotShareWithYourself(AppError):
+    status_code = 422
+    message = "You can't share your calendar with yourself"
+
+
+class AlreadyShared(AppError):
+    status_code = 409
+    message = "This person already sees your calendar"
+
+
+class ShareNotFound(AppError):
+    status_code = 404
+    message = "This calendar is not shared with you"
+
+
+class SuggestionNotFound(AppError):
+    status_code = 404
+    message = "This suggestion does not exist anymore"
+
+
+class EventCannotBeCompleted(AppError):
+    status_code = 422
+    message = "An event can't be marked as done"
 
 
 class InvalidDayRange(AppError):
     status_code = 422
-    message = "Ostatni dzień nie może być przed pierwszym"
+    message = "The last day can't be before the first one"
 
 
 # --- items ---
@@ -56,35 +91,201 @@ class ItemService:
     so one use case can call several repository functions and save them all at once.
     """
 
-    # session and timezone come from outside -> easy to test
-    def __init__(self, session: Session, timezone: ZoneInfo) -> None:
+    # session, user, timezone and clock come from outside -> easy to test
+    def __init__(
+        self, session: Session, user: User, timezone: ZoneInfo, now: Callable[[], datetime]
+    ) -> None:
         self.session = session
+        self.user = user  # everything below concerns only this person's items
         self.timezone = timezone
+        self.now = now
 
     def list_items_between(self, first_day: date, last_day: date) -> list[Item]:
         """Everything the calendar shows on these days (both included)."""
         if last_day < first_day:
             raise InvalidDayRange()
         slot = slot_for_days(first_day, last_day, self.timezone)
-        return repository.list_items_between(self.session, slot, first_day, last_day)
+        return repository.list_items_between(
+            self.session, self.user.id, slot, first_day, last_day
+        )
 
-    def list_undated_items(self) -> list[Item]:
-        """Things without any date (the Inbox)."""
-        return repository.list_undated_items(self.session)
+    def list_day_items(self) -> list[Item]:
+        """Things without an hour, done or not (the Tasks tab)."""
+        return repository.list_day_items(self.session, self.user.id)
 
     def create_item(self, data: ItemCreate) -> Item:
+        self._check_category(data.category_id)
         # model_dump() = the schema as a dict; ** passes its fields as arguments:
         # Item(type="task", title="...", due_at=...). Schema and table use the same names.
-        item = repository.add_item(self.session, Item(**data.model_dump()))
+        item = repository.add_item(
+            self.session, Item(owner_id=self.user.id, **data.model_dump())
+        )
+        self.session.commit()
+        return item
+
+    def update_item(self, item_id: int, data: ItemCreate) -> Item:
+        """Replaces the whole item with what the form holds now, also its type."""
+        item = self._get_item(item_id)
+        self._check_category(data.category_id)
+        fields = data.model_dump()
+        item.type = fields["type"]
+        item.title = fields["title"]
+        item.category_id = fields["category_id"]
+        # .get() gives None when the type doesn't have this field: an event changed into
+        # a task loses its hours instead of keeping hidden ones
+        item.starts_at = fields.get("starts_at")
+        item.ends_at = fields.get("ends_at")
+        item.due_at = fields.get("due_at")
+        if item.starts_at is not None:
+            item.completed_at = None  # became an event, and events are never "done"
+        self.session.commit()
+        return item
+
+    def set_completed(self, item_id: int, completed: bool) -> Item:
+        item = self._get_item(item_id)
+        if item.starts_at is not None:
+            raise EventCannotBeCompleted()
+        item.completed_at = self.now() if completed else None
         self.session.commit()
         return item
 
     def delete_item(self, item_id: int) -> None:
-        item = repository.get_item(self.session, item_id)
+        repository.delete_item(self.session, self._get_item(item_id))
+        self.session.commit()
+
+    def _get_item(self, item_id: int) -> Item:
+        item = repository.get_item(self.session, self.user.id, item_id)
         if item is None:
             raise ItemNotFound()
+        return item
+
+    def _check_category(self, category_id: int | None) -> None:
+        if category_id is None:
+            return
+        if repository.get_category(self.session, self.user.id, category_id) is None:
+            raise CategoryNotFound()
+
+
+# --- categories ---
+
+
+class CategoryService:
+    """Use cases for one person's categories."""
+
+    def __init__(self, session: Session, user: User) -> None:
+        self.session = session
+        self.user = user
+
+    def list_categories(self) -> list[Category]:
+        return repository.list_categories(self.session, self.user.id)
+
+    def create_category(self, data: CategoryWrite) -> Category:
+        category = Category(owner_id=self.user.id, name=data.name, color=data.color)
+        repository.add_category(self.session, category)
+        self.session.commit()
+        return category
+
+    def update_category(self, category_id: int, data: CategoryWrite) -> Category:
+        category = self._get_category(category_id)
+        category.name = data.name
+        category.color = data.color
+        self.session.commit()
+        return category
+
+    def delete_category(self, category_id: int) -> None:
+        """Its items stay — the database clears their category (SET NULL)."""
+        repository.delete_category(self.session, self._get_category(category_id))
+        self.session.commit()
+
+    def _get_category(self, category_id: int) -> Category:
+        category = repository.get_category(self.session, self.user.id, category_id)
+        if category is None:
+            raise CategoryNotFound()
+        return category
+
+
+# --- sharing ---
+
+
+class ShareService:
+    """Use cases for sharing calendars and suggesting events.
+
+    `user` is always the person who is asking: sometimes the owner of a shared calendar,
+    sometimes the one looking at it.
+    """
+
+    def __init__(self, session: Session, user: User, timezone: ZoneInfo) -> None:
+        self.session = session
+        self.user = user
+        self.timezone = timezone
+
+    def list_given(self) -> list[CalendarShare]:
+        return repository.list_shares_given(self.session, self.user.id)
+
+    def list_received(self) -> list[CalendarShare]:
+        return repository.list_shares_received(self.session, self.user.id)
+
+    def share_with(self, username: str) -> CalendarShare:
+        viewer = repository.get_user_by_username(self.session, username)
+        if viewer is None:
+            raise UserNotFound()
+        if viewer.id == self.user.id:
+            raise CannotShareWithYourself()
+        if repository.find_share(self.session, self.user.id, viewer.id) is not None:
+            raise AlreadyShared()
+        share = repository.add_share(self.session, self.user.id, viewer.id)
+        self.session.commit()
+        return share
+
+    def delete_share(self, share_id: int) -> None:
+        """The owner takes the access back, or the viewer doesn't want it anymore."""
+        share = repository.get_share(self.session, share_id)
+        if share is None or self.user.id not in (share.owner_id, share.viewer_id):
+            raise ShareNotFound()
+        repository.delete_share(self.session, share)
+        self.session.commit()
+
+    def list_events(self, owner_id: int, first_day: date, last_day: date) -> list[Item]:
+        """Events from someone else's calendar."""
+        self._check_access(owner_id)
+        if last_day < first_day:
+            raise InvalidDayRange()
+        slot = slot_for_days(first_day, last_day, self.timezone)
+        return repository.list_shared_events(self.session, owner_id, self.user.id, slot)
+
+    def suggest(self, owner_id: int, data: SuggestionCreate) -> Item:
+        """Puts an event in someone else's calendar, but it waits for their approval."""
+        self._check_access(owner_id)
+        item = Item(
+            owner_id=owner_id, proposed_by_id=self.user.id, type="event", **data.model_dump()
+        )
+        repository.add_item(self.session, item)
+        self.session.commit()
+        return item
+
+    def list_suggestions(self) -> list[Item]:
+        """What other people suggested to me."""
+        return repository.list_suggestions(self.session, self.user.id)
+
+    def accept(self, item_id: int) -> Item:
+        item = repository.get_suggestion(self.session, item_id)
+        if item is None or item.owner_id != self.user.id:  # only the owner can accept
+            raise SuggestionNotFound()
+        item.proposed_by_id = None  # from now on it's a normal event of the owner
+        self.session.commit()
+        return item
+
+    def delete_suggestion(self, item_id: int) -> None:
+        """The owner declines it, or its author takes it back."""
+        item = repository.get_suggestion(self.session, item_id)
+        if item is None or self.user.id not in (item.owner_id, item.proposed_by_id):
+            raise SuggestionNotFound()
         repository.delete_item(self.session, item)
         self.session.commit()
+
+    def _check_access(self, owner_id: int) -> None:
+        if repository.find_share(self.session, owner_id, self.user.id) is None:
+            raise ShareNotFound()
 
 
 # --- login ---

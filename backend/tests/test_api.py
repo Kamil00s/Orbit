@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
 WEEK = {"first_day": "2026-11-23", "last_day": "2026-11-29"}
 EVENT = {"type": "event", "title": "Wykład", "starts_at": "2026-11-25T10:00:00+01:00"}
@@ -13,7 +14,7 @@ def test_health(client: TestClient) -> None:
 
 
 def test_list_is_empty_on_empty_calendar(client: TestClient) -> None:
-    for path in ("/api/items", "/api/items/undated"):
+    for path in ("/api/items", "/api/items/without-hours"):
         response = client.get(path, params=WEEK)
 
         assert response.status_code == 200
@@ -95,10 +96,10 @@ def test_week_shows_events_and_due_items_but_not_undated(client: TestClient) -> 
     client.post("/api/items", json={"title": "Dziekanat"})
 
     week = client.get("/api/items", params=WEEK).json()
-    undated = client.get("/api/items/undated").json()
+    day_items = client.get("/api/items/without-hours").json()
 
     assert [item["title"] for item in week] == ["Wykład", "Legitymacja"]
-    assert [item["title"] for item in undated] == ["Dziekanat"]
+    assert [item["title"] for item in day_items] == ["Legitymacja", "Dziekanat"]
 
 
 def test_event_just_after_local_midnight_belongs_to_the_new_day(client: TestClient) -> None:
@@ -118,7 +119,7 @@ def test_undated_items_are_in_creation_order(client: TestClient) -> None:
     client.post("/api/items", json={"title": "pierwszy"})
     client.post("/api/items", json={"title": "drugi"})
 
-    titles = [item["title"] for item in client.get("/api/items/undated").json()]
+    titles = [item["title"] for item in client.get("/api/items/without-hours").json()]
 
     assert titles == ["pierwszy", "drugi"]
 
@@ -127,11 +128,105 @@ def test_delete_removes_the_item(client: TestClient) -> None:
     item_id = client.post("/api/items", json={"title": "x"}).json()["id"]
 
     assert client.delete(f"/api/items/{item_id}").status_code == 204
-    assert client.get("/api/items/undated").json() == []
+    assert client.get("/api/items/without-hours").json() == []
 
 
 def test_delete_of_missing_item_is_404(client: TestClient) -> None:
     response = client.delete("/api/items/123")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Nie ma takiego elementu"}
+    assert response.json() == {"detail": "This item does not exist"}
+
+
+def test_update_replaces_title_and_hours(client: TestClient) -> None:
+    item_id = client.post("/api/items", json=EVENT).json()["id"]
+    changed = {**EVENT, "title": "Ćwiczenia", "starts_at": "2026-11-26T12:00:00+01:00"}
+
+    response = client.put(f"/api/items/{item_id}", json=changed)
+
+    assert response.status_code == 200
+    assert response.json()["id"] == item_id
+    [saved] = client.get("/api/items", params=WEEK).json()  # still one item, not a copy
+    assert saved["title"] == "Ćwiczenia"
+    assert saved["starts_at"] == "2026-11-26T11:00:00Z"
+    assert saved["ends_at"] is None
+
+
+def test_update_removes_fields_that_were_cleared(client: TestClient) -> None:
+    item_id = client.post("/api/items", json={"title": "x", "due_at": "2026-11-25"}).json()["id"]
+
+    client.put(f"/api/items/{item_id}", json={"title": "x"})
+
+    assert client.get("/api/items", params=WEEK).json() == []
+    assert len(client.get("/api/items/without-hours").json()) == 1
+
+
+def test_event_changed_into_task_loses_hours(client: TestClient) -> None:
+    item_id = client.post("/api/items", json=EVENT).json()["id"]
+
+    response = client.put(f"/api/items/{item_id}", json={"type": "task", "title": "Wykład"})
+
+    assert response.json()["type"] == "task"
+    assert client.get("/api/items", params=WEEK).json() == []  # no hidden hours left
+    assert len(client.get("/api/items/without-hours").json()) == 1
+
+
+def test_task_changed_into_event_loses_due_day(client: TestClient) -> None:
+    task = client.post("/api/items", json={"title": "x", "due_at": "2026-11-27"}).json()
+
+    response = client.put(f"/api/items/{task['id']}", json=EVENT)
+
+    assert response.json()["starts_at"] == "2026-11-25T09:00:00Z"
+    assert "due_at" not in response.json()
+    assert len(client.get("/api/items", params=WEEK).json()) == 1
+
+
+def test_wrong_update_changes_nothing(client: TestClient) -> None:
+    item_id = client.post("/api/items", json=EVENT).json()["id"]
+    wrong = {**EVENT, "title": "nowy", "ends_at": EVENT["starts_at"]}
+
+    assert client.put(f"/api/items/{item_id}", json=wrong).status_code == 422
+
+    [saved] = client.get("/api/items", params=WEEK).json()
+    assert saved["title"] == "Wykład"
+
+
+def test_update_of_missing_item_is_404(client: TestClient) -> None:
+    assert client.put("/api/items/123", json={"title": "x"}).status_code == 404
+
+
+# --- done / not done ---
+
+
+def set_completed(client: TestClient, item_id: int, completed: bool) -> Response:
+    return client.put(f"/api/items/{item_id}/completed", json={"completed": completed})
+
+
+def test_item_can_be_completed_and_brought_back(client: TestClient) -> None:
+    item = client.post("/api/items", json={"title": "x"}).json()
+    assert item["completed_at"] is None
+
+    assert set_completed(client, item["id"], True).json()["completed_at"] is not None
+    assert set_completed(client, item["id"], False).json()["completed_at"] is None
+
+
+def test_event_cannot_be_completed(client: TestClient) -> None:
+    item_id = client.post("/api/items", json=EVENT).json()["id"]
+
+    assert set_completed(client, item_id, True).status_code == 422
+
+
+def test_completing_missing_item_is_404(client: TestClient) -> None:
+    assert set_completed(client, 123, True).status_code == 404
+
+
+def test_editing_keeps_completed_but_changing_into_event_clears_it(client: TestClient) -> None:
+    item_id = client.post("/api/items", json={"title": "x"}).json()["id"]
+    set_completed(client, item_id, True)
+
+    edited = client.put(f"/api/items/{item_id}", json={"title": "y"}).json()
+    assert edited["completed_at"] is not None
+
+    client.put(f"/api/items/{item_id}", json=EVENT)
+    back = client.put(f"/api/items/{item_id}", json={"title": "z"}).json()
+    assert back["completed_at"] is None

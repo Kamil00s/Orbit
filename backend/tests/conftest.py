@@ -50,11 +50,14 @@ def engine() -> Iterator[Engine]:
 
 @pytest.fixture
 def session(engine: Engine) -> Iterator[Session]:
-    """A fresh session per test. Afterwards the table is emptied, so tests stay independent."""
+    """A fresh session per test. Afterwards every table is emptied, so tests stay independent.
+
+    CASCADE: also empties all tables that point to users, and all our tables do.
+    """
     with Session(engine) as session:
         yield session
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE items, users, sessions RESTART IDENTITY"))
+        connection.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
 
 
 USERNAME = "owner"
@@ -77,6 +80,19 @@ def anon_client(session: Session) -> Iterator[TestClient]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+FRIEND = "friend"
+
+
+@pytest.fixture
+def friend_client(client: TestClient, session: Session) -> Iterator[TestClient]:
+    """A second person, logged in on their own browser (own cookies)."""
+    AuthService(session, LoginLimiter(), now=lambda: datetime.now(UTC)).set_user(FRIEND, PASSWORD)
+    with TestClient(app) as friend:
+        credentials = {"username": FRIEND, "password": PASSWORD}
+        assert friend.post("/api/auth/login", json=credentials).status_code == 204
+        yield friend
 
 
 @pytest.fixture

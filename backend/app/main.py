@@ -1,12 +1,23 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.routes import auth_router, items_router
+from app.routes import (
+    auth_router,
+    categories_router,
+    items_router,
+    shared_calendars_router,
+    shares_router,
+    suggestions_router,
+)
 from app.service import AppError
 
 app = FastAPI(title="Orbit")
 app.include_router(auth_router)
 app.include_router(items_router)
+app.include_router(categories_router)
+app.include_router(shares_router)
+app.include_router(shared_calendars_router)
+app.include_router(suggestions_router)
 
 
 @app.exception_handler(AppError)

@@ -14,7 +14,7 @@ class TimeSlot:
 
     def __post_init__(self) -> None:  # runs right after creation, so a wrong slot can't exist
         if self.end <= self.start:
-            raise ValueError("koniec musi być po początku")
+            raise ValueError("the end must be after the start")
 
     def __contains__(self, moment: datetime) -> bool:  # lets us write: moment in slot
         return self.start <= moment < self.end
@@ -39,8 +39,8 @@ def slot_for_days(first_day: date, last_day: date, timezone: ZoneInfo) -> TimeSl
 class LoginLimiter:
     """Blocks logging in after too many wrong passwords in a short time.
 
-    Remembers when the recent failures happened. Orbit has one user, so the limit is
-    global: after 5 wrong passwords in 15 minutes nobody can log in until the oldest
+    Remembers when the recent failures happened. Only a few people use one Orbit, so the limit
+    is common: after 5 wrong passwords in 15 minutes nobody can log in until the oldest
     failure is 15 minutes old. Kept in memory — a server restart clears it, which is fine.
     """
 

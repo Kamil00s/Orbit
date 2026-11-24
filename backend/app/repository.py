@@ -1,33 +1,45 @@
 from datetime import date, datetime
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot
-from app.models import Item, User, UserSession
+from app.models import CalendarShare, Category, Item, User, UserSession
 
 # --- items ---
 
 
-def list_items_between(
-    session: Session, slot: TimeSlot, first_day: date, last_day: date
-) -> list[Item]:
-    """Items visible on these days: with an hour inside the slot, or with a due date."""
+def is_own(owner_id: int) -> ColumnElement[bool]:
+    """Condition: in this person's calendar and not waiting for their approval."""
+    return (Item.owner_id == owner_id) & Item.proposed_by_id.is_(None)
+
+
+def happens_in(slot: TimeSlot) -> ColumnElement[bool]:
+    """Condition: the event overlaps with the slot."""
     starts_inside = (Item.starts_at >= slot.start) & (Item.starts_at < slot.end)
     # started earlier, still lasts (e.g. a party over midnight); never true when ends_at is empty
     lasts_into = (Item.starts_at < slot.start) & (Item.ends_at > slot.start)
+    return starts_inside | lasts_into
+
+
+def list_items_between(
+    session: Session, owner_id: int, slot: TimeSlot, first_day: date, last_day: date
+) -> list[Item]:
+    """Items visible on these days: with an hour inside the slot, or with a due date."""
     due_inside = Item.due_at.between(first_day, last_day)
-    query = select(Item).where(or_(starts_inside, lasts_into, due_inside))
+    query = select(Item).where(is_own(owner_id), happens_in(slot) | due_inside)
     return list(session.scalars(query.order_by(Item.starts_at, Item.due_at, Item.id)))
 
 
-def list_undated_items(session: Session) -> list[Item]:
-    query = select(Item).where(Item.starts_at.is_(None), Item.due_at.is_(None))
-    return list(session.scalars(query.order_by(Item.created_at, Item.id)))
+def list_day_items(session: Session, owner_id: int) -> list[Item]:
+    """Everything without an hour: the earliest day first, no day at the end."""
+    query = select(Item).where(is_own(owner_id), Item.starts_at.is_(None))
+    return list(session.scalars(query.order_by(Item.due_at.nulls_last(), Item.id)))
 
 
-def get_item(session: Session, item_id: int) -> Item | None:
-    return session.get(Item, item_id)
+def get_item(session: Session, owner_id: int, item_id: int) -> Item | None:
+    """The item, but only if it belongs to this person. Otherwise as if it didn't exist."""
+    return session.scalar(select(Item).where(Item.id == item_id, is_own(owner_id)))
 
 
 def add_item(session: Session, item: Item) -> Item:
@@ -41,6 +53,92 @@ def add_item(session: Session, item: Item) -> Item:
 def delete_item(session: Session, item: Item) -> None:
     session.delete(item)
     session.flush()
+
+
+# --- categories ---
+
+
+def list_categories(session: Session, owner_id: int) -> list[Category]:
+    query = select(Category).where(Category.owner_id == owner_id)
+    return list(session.scalars(query.order_by(Category.name, Category.id)))
+
+
+def get_category(session: Session, owner_id: int, category_id: int) -> Category | None:
+    return session.scalar(
+        select(Category).where(Category.id == category_id, Category.owner_id == owner_id)
+    )
+
+
+def add_category(session: Session, category: Category) -> Category:
+    session.add(category)
+    session.flush()
+    return category
+
+
+def delete_category(session: Session, category: Category) -> None:
+    session.delete(category)
+    session.flush()
+
+
+# --- sharing ---
+
+
+def list_shares_given(session: Session, owner_id: int) -> list[CalendarShare]:
+    query = select(CalendarShare).where(CalendarShare.owner_id == owner_id)
+    return list(session.scalars(query.order_by(CalendarShare.id)))
+
+
+def list_shares_received(session: Session, viewer_id: int) -> list[CalendarShare]:
+    query = select(CalendarShare).where(CalendarShare.viewer_id == viewer_id)
+    return list(session.scalars(query.order_by(CalendarShare.id)))
+
+
+def get_share(session: Session, share_id: int) -> CalendarShare | None:
+    return session.get(CalendarShare, share_id)
+
+
+def find_share(session: Session, owner_id: int, viewer_id: int) -> CalendarShare | None:
+    return session.scalar(
+        select(CalendarShare).where(
+            CalendarShare.owner_id == owner_id, CalendarShare.viewer_id == viewer_id
+        )
+    )
+
+
+def add_share(session: Session, owner_id: int, viewer_id: int) -> CalendarShare:
+    share = CalendarShare(owner_id=owner_id, viewer_id=viewer_id)
+    session.add(share)
+    session.flush()
+    return share
+
+
+def delete_share(session: Session, share: CalendarShare) -> None:
+    session.delete(share)
+    session.flush()
+
+
+def list_shared_events(
+    session: Session, owner_id: int, viewer_id: int, slot: TimeSlot
+) -> list[Item]:
+    """The owner's events, plus what the viewer suggested and the owner hasn't decided about.
+
+    Only events: things without an hour have no starts_at, so happens_in() never matches them.
+    """
+    viewers_suggestion = (Item.owner_id == owner_id) & (Item.proposed_by_id == viewer_id)
+    query = select(Item).where(is_own(owner_id) | viewers_suggestion, happens_in(slot))
+    return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
+
+
+def list_suggestions(session: Session, owner_id: int) -> list[Item]:
+    """Events suggested to this person, waiting for their decision."""
+    query = select(Item).where(Item.owner_id == owner_id, Item.proposed_by_id.is_not(None))
+    return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
+
+
+def get_suggestion(session: Session, item_id: int) -> Item | None:
+    return session.scalar(
+        select(Item).where(Item.id == item_id, Item.proposed_by_id.is_not(None))
+    )
 
 
 # --- users and login sessions ---

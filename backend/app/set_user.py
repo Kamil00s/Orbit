@@ -16,18 +16,18 @@ MIN_PASSWORD_LENGTH = 8
 
 
 def main() -> None:
-    username = input("Login: ").strip()
-    password = getpass("Hasło: ")
-    if getpass("Powtórz hasło: ") != password:
-        sys.exit("Hasła się różnią.")
+    username = input("Username: ").strip()
+    password = getpass("Password: ")
+    if getpass("Repeat password: ") != password:
+        sys.exit("Passwords do not match.")
     if not username or len(password) < MIN_PASSWORD_LENGTH:
-        sys.exit(f"Login nie może być pusty, hasło musi mieć min. {MIN_PASSWORD_LENGTH} znaków.")
+        sys.exit(f"Username is required, password needs at least {MIN_PASSWORD_LENGTH} characters.")
 
     with SessionLocal() as session:
         AuthService(session, LoginLimiter(), now=lambda: datetime.now(UTC)).set_user(
             username, password
         )
-    print(f"Gotowe. Możesz się zalogować jako „{username}”.")
+    print(f"Done. You can log in as {username}.")
 
 
 if __name__ == "__main__":

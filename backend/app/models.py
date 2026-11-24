@@ -1,9 +1,36 @@
 from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+
+
+class User(Base):
+    """A person with an account. Everyone has their own calendar, tasks and categories."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))  # argon2 hash, never the password
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Category(Base):
+    """A group made by the user, like "University" or "Home". Gives its items a color."""
+
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(100))
+    color: Mapped[str] = mapped_column(String(20))  # a preset name ("blue") or "#rrggbb"
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Item(Base):
@@ -12,6 +39,16 @@ class Item(Base):
     __tablename__ = "items"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Whose calendar it is in. Every query for items must filter by this.
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # Filled = someone else suggested this event and the owner hasn't accepted it yet.
+    # CASCADE, not SET NULL: empty means "accepted", so deleting the person who suggested it
+    # must not silently accept it.
+    proposed_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    # foreign_keys: there are two links to users, so we say which one this is
+    proposed_by: Mapped[User | None] = relationship(lazy="joined", foreign_keys=[proposed_by_id])
     type: Mapped[str] = mapped_column(String(20))  # plain text, allowed values checked in Python
     title: Mapped[str] = mapped_column(String(500))
     # A moment in time, only for things that happen at a specific hour. Always in UTC.
@@ -20,20 +57,31 @@ class Item(Base):
     # A calendar day without an hour ("until Friday"). A plain date has no timezone,
     # so it can't slip to the previous day when converted — unlike midnight in UTC.
     due_at: Mapped[date | None]
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # empty = to do
+    # SET NULL: deleting a category doesn't delete its items, they just have no category
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL")
+    )
+    # item.category = the whole Category object. "joined": loaded in the same query as the item.
+    category: Mapped[Category | None] = relationship(lazy="joined")
     # timezone=True -> Postgres stores it in UTC; server_default -> the database fills it in
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
 
-class User(Base):
-    """The owner of the calendar. Orbit has one user, but it's still a normal table."""
+class CalendarShare(Base):
+    """`owner` lets `viewer` see their events and suggest new ones. One direction only."""
 
-    __tablename__ = "users"
+    __tablename__ = "calendar_shares"
+    # the same person can't get access twice
+    __table_args__ = (UniqueConstraint("owner_id", "viewer_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(100), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(200))  # argon2 hash, never the password
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    viewer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    owner: Mapped[User] = relationship(lazy="joined", foreign_keys=[owner_id])
+    viewer: Mapped[User] = relationship(lazy="joined", foreign_keys=[viewer_id])
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

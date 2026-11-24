@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,7 +32,7 @@ def test_me_returns_logged_in_user(client: TestClient) -> None:
     response = client.get("/api/auth/me")
 
     assert response.status_code == 200
-    assert response.json() == {"username": USERNAME}
+    assert response.json() == {"id": 1, "username": USERNAME}
 
 
 def test_me_without_login_is_401(anon_client: TestClient) -> None:
@@ -40,9 +41,37 @@ def test_me_without_login_is_401(anon_client: TestClient) -> None:
 
 def test_items_require_login(anon_client: TestClient) -> None:
     assert anon_client.get("/api/items").status_code == 401
-    assert anon_client.get("/api/items/undated").status_code == 401
+    assert anon_client.get("/api/items/without-hours").status_code == 401
+    assert anon_client.put("/api/items/1/completed", json={"completed": True}).status_code == 401
+    assert anon_client.put("/api/items/1", json={"title": "x"}).status_code == 401
     assert anon_client.delete("/api/items/1").status_code == 401
     assert anon_client.post("/api/items", json={"title": "x"}).status_code == 401
+
+
+def test_categories_require_login(anon_client: TestClient) -> None:
+    data = {"name": "x", "color": "blue"}
+    assert anon_client.get("/api/categories").status_code == 401
+    assert anon_client.post("/api/categories", json=data).status_code == 401
+    assert anon_client.put("/api/categories/1", json=data).status_code == 401
+    assert anon_client.delete("/api/categories/1").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/api/shares/given"),
+        ("GET", "/api/shares/received"),
+        ("POST", "/api/shares"),
+        ("DELETE", "/api/shares/1"),
+        ("GET", "/api/shared-calendars/1/events"),
+        ("POST", "/api/shared-calendars/1/suggestions"),
+        ("GET", "/api/suggestions"),
+        ("POST", "/api/suggestions/1/accept"),
+        ("DELETE", "/api/suggestions/1"),
+    ],
+)
+def test_sharing_requires_login(anon_client: TestClient, method: str, path: str) -> None:
+    assert anon_client.request(method, path).status_code == 401
 
 
 def test_wrong_password_is_401(anon_client: TestClient, user: None) -> None:
@@ -55,7 +84,7 @@ def test_unknown_user_gets_same_answer_as_wrong_password(
     response = anon_client.post("/api/auth/login", json={"username": "nobody", "password": "x"})
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "Zły login lub hasło"}
+    assert response.json() == {"detail": "Wrong username or password"}
 
 
 def test_login_without_any_user_is_401(anon_client: TestClient) -> None:

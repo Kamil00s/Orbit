@@ -1,15 +1,62 @@
 from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.domain import TimeSlot
+
+# --- login and users ---
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
+# --- categories ---
+
+# Ready-made colors are saved by name; their exact shades live in web/src/styles/tokens.css.
+PresetColor = Literal["blue", "green", "yellow", "orange", "red", "pink", "purple", "gray"]
+# A custom color is saved as #rrggbb
+CustomColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-f]{6}$")]
+
+
+class CategoryWrite(BaseModel):
+    """What the client sends to create or edit a category."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    color: PresetColor | CustomColor
+
+
+class CategoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    color: str
+
+
+# --- items ---
 
 # Every item type has its own schema (CLAUDE.md, rule 7): an event always has an hour,
 # a task can't have one. The fields repeat, so they live in shared parent classes,
 # and each type below only says what it is called.
 
-# --- creating: what the client sends ---
+# --- creating and editing: what the client sends ---
 
 
 class NewItem(BaseModel):
@@ -20,6 +67,7 @@ class NewItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=500)
+    category_id: int | None = None
 
 
 class NewDayItem(NewItem):
@@ -28,8 +76,9 @@ class NewDayItem(NewItem):
     due_at: date | None = None
 
 
-class EventCreate(NewItem):
-    type: Literal["event"]
+class NewTimes(BaseModel):
+    """Start and end of an event, checked in one place."""
+
     # AwareDatetime: a datetime without a timezone is rejected — we couldn't tell when it is
     starts_at: AwareDatetime
     ends_at: AwareDatetime | None = None
@@ -39,6 +88,10 @@ class EventCreate(NewItem):
         if self.ends_at is not None:
             TimeSlot(self.starts_at, self.ends_at)  # raises ValueError -> Pydantic sends 422
         return self
+
+
+class EventCreate(NewItem, NewTimes):
+    type: Literal["event"]
 
 
 class TaskCreate(NewDayItem):
@@ -92,17 +145,20 @@ class SavedItem(BaseModel):
 
     id: int
     title: str
+    category: CategoryRead | None
     created_at: datetime
 
 
 class SavedDayItem(SavedItem):
     due_at: date | None
+    completed_at: datetime | None
 
 
 class EventRead(SavedItem):
     type: Literal["event"]
     starts_at: datetime
     ends_at: datetime | None
+    proposed_by: UserRead | None  # filled = waits for the owner's approval
 
 
 class TaskRead(SavedDayItem):
@@ -133,28 +189,47 @@ class NoteRead(SavedDayItem):
     type: Literal["note"]
 
 
+AnyDayItem = TaskRead | DeadlineRead | ExamRead | GoalRead | SparkRead | HabitRead | NoteRead
+
 # discriminator="type": look at `type` first and use exactly that schema
-ItemRead = Annotated[
-    EventRead
-    | TaskRead
-    | DeadlineRead
-    | ExamRead
-    | GoalRead
-    | SparkRead
-    | HabitRead
-    | NoteRead,
-    Field(discriminator="type"),
-]
-
-# --- login ---
+DayItemRead = Annotated[AnyDayItem, Field(discriminator="type")]
+ItemRead = Annotated[EventRead | AnyDayItem, Field(discriminator="type")]
 
 
-class LoginRequest(BaseModel):
-    username: str
-    password: str
+class CompletedWrite(BaseModel):
+    completed: bool
+
+# --- sharing ---
 
 
-class UserRead(BaseModel):
+class ShareCreate(BaseModel):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class ShareRead(BaseModel):
+    """One share seen from one side. `user` is the other person."""
+
+    id: int
+    user: UserRead
+
+
+class SuggestionCreate(NewTimes):
+    """An event for someone else's calendar. No category: categories belong to the owner."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=500)
+
+
+class SharedEventRead(BaseModel):
+    """An event in someone else's calendar. Only what the viewer needs, no category."""
+
     model_config = ConfigDict(from_attributes=True)
 
-    username: str
+    id: int
+    type: Literal["event"]
+    title: str
+    starts_at: datetime
+    ends_at: datetime | None
+    proposed_by: UserRead | None
+    created_at: datetime

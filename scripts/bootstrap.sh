@@ -11,14 +11,14 @@ if [ ! -f .env ]; then
 fi
 
 if ! grep -q "change-me" .env; then
-  echo "Hasło w .env jest już ustawione — nic nie zmieniam."
+  echo "The password in .env is already set. Nothing changed."
   exit 0
 fi
 
 # Postgres saves the password when it creates the database. Changing it only in .env later
 # would lock the app out of its own data.
 if [ -d data/pg ]; then
-  echo "Baza w data/pg już istnieje i ma stare hasło — nie zmieniam .env." >&2
+  echo "The database in data/pg already exists with the old password. Nothing changed." >&2
   exit 1
 fi
 
@@ -28,4 +28,4 @@ sed "s/change-me/$password/g" .env > .env.tmp
 mv .env.tmp .env
 chmod 600 .env              # only the owner may read the file with the password
 
-echo "Gotowe: .env ma losowe hasło do bazy. Teraz: docker compose up -d --build"
+echo "Done: .env has a random database password. Next: docker compose up -d --build"

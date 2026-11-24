@@ -7,9 +7,29 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_session
 from app.domain import LoginLimiter
-from app.models import Item, User
-from app.schemas import ItemCreate, ItemRead, LoginRequest, UserRead
-from app.service import SESSION_LIFETIME, AuthService, ItemService
+from app.models import CalendarShare, Category, Item, User
+from app.schemas import (
+    CategoryRead,
+    CategoryWrite,
+    CompletedWrite,
+    DayItemRead,
+    EventRead,
+    ItemCreate,
+    ItemRead,
+    LoginRequest,
+    ShareCreate,
+    SharedEventRead,
+    ShareRead,
+    SuggestionCreate,
+    UserRead,
+)
+from app.service import (
+    SESSION_LIFETIME,
+    AuthService,
+    CategoryService,
+    ItemService,
+    ShareService,
+)
 
 SESSION_COOKIE = "orbit_session"
 
@@ -40,11 +60,28 @@ def get_current_user(service: AuthServiceDep, token: TokenCookie = None) -> User
     return service.user_for_token(token)
 
 
-def get_item_service(session: SessionDep) -> ItemService:
-    return ItemService(session, settings.timezone)
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_item_service(session: SessionDep, user: CurrentUser) -> ItemService:
+    return ItemService(session, user, settings.timezone, now=lambda: datetime.now(UTC))
 
 
 ItemServiceDep = Annotated[ItemService, Depends(get_item_service)]
+
+
+def get_category_service(session: SessionDep, user: CurrentUser) -> CategoryService:
+    return CategoryService(session, user)
+
+
+CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_share_service(session: SessionDep, user: CurrentUser) -> ShareService:
+    return ShareService(session, user, settings.timezone)
+
+
+ShareServiceDep = Annotated[ShareService, Depends(get_share_service)]
 
 # --- /api/auth ---
 
@@ -72,7 +109,7 @@ def logout(response: Response, service: AuthServiceDep, token: TokenCookie = Non
 
 
 @auth_router.get("/me")
-def me(user: Annotated[User, Depends(get_current_user)]) -> UserRead:
+def me(user: CurrentUser) -> UserRead:
     return UserRead.model_validate(user)
 
 
@@ -92,9 +129,9 @@ def list_items_between(first_day: date, last_day: date, service: ItemServiceDep)
     return service.list_items_between(first_day, last_day)
 
 
-@items_router.get("/undated", response_model=list[ItemRead])
-def list_undated_items(service: ItemServiceDep) -> list[Item]:
-    return service.list_undated_items()
+@items_router.get("/without-hours", response_model=list[DayItemRead])
+def list_day_items(service: ItemServiceDep) -> list[Item]:
+    return service.list_day_items()
 
 
 @items_router.post("", status_code=201, response_model=ItemRead)
@@ -102,6 +139,123 @@ def create_item(data: ItemCreate, service: ItemServiceDep) -> Item:
     return service.create_item(data)
 
 
+# PUT = "replace the whole thing", so it takes the same data as creating
+@items_router.put("/{item_id}", response_model=ItemRead)
+def update_item(item_id: int, data: ItemCreate, service: ItemServiceDep) -> Item:
+    return service.update_item(item_id, data)
+
+
+@items_router.put("/{item_id}/completed", response_model=DayItemRead)
+def set_completed(item_id: int, data: CompletedWrite, service: ItemServiceDep) -> Item:
+    return service.set_completed(item_id, data.completed)
+
+
 @items_router.delete("/{item_id}", status_code=204)
 def delete_item(item_id: int, service: ItemServiceDep) -> None:
     service.delete_item(item_id)
+
+
+# --- /api/categories: every endpoint here requires login ---
+
+categories_router = APIRouter(
+    prefix="/api/categories", tags=["categories"], dependencies=[Depends(get_current_user)]
+)
+
+
+@categories_router.get("", response_model=list[CategoryRead])
+def list_categories(service: CategoryServiceDep) -> list[Category]:
+    return service.list_categories()
+
+
+@categories_router.post("", status_code=201, response_model=CategoryRead)
+def create_category(data: CategoryWrite, service: CategoryServiceDep) -> Category:
+    return service.create_category(data)
+
+
+@categories_router.put("/{category_id}", response_model=CategoryRead)
+def update_category(
+    category_id: int, data: CategoryWrite, service: CategoryServiceDep
+) -> Category:
+    return service.update_category(category_id, data)
+
+
+@categories_router.delete("/{category_id}", status_code=204)
+def delete_category(category_id: int, service: CategoryServiceDep) -> None:
+    service.delete_category(category_id)
+
+
+# --- /api/shares: who sees whose calendar ---
+
+shares_router = APIRouter(
+    prefix="/api/shares", tags=["sharing"], dependencies=[Depends(get_current_user)]
+)
+
+
+def share_read(share: CalendarShare, other: User) -> ShareRead:
+    return ShareRead(id=share.id, user=UserRead.model_validate(other))
+
+
+@shares_router.get("/given")
+def list_shares_given(service: ShareServiceDep) -> list[ShareRead]:
+    """People who see my calendar."""
+    return [share_read(share, share.viewer) for share in service.list_given()]
+
+
+@shares_router.get("/received")
+def list_shares_received(service: ShareServiceDep) -> list[ShareRead]:
+    """People whose calendars I see."""
+    return [share_read(share, share.owner) for share in service.list_received()]
+
+
+@shares_router.post("", status_code=201)
+def create_share(data: ShareCreate, service: ShareServiceDep) -> ShareRead:
+    share = service.share_with(data.username)
+    return share_read(share, share.viewer)
+
+
+@shares_router.delete("/{share_id}", status_code=204)
+def delete_share(share_id: int, service: ShareServiceDep) -> None:
+    service.delete_share(share_id)
+
+
+# --- /api/shared-calendars: looking into someone else's calendar ---
+
+shared_calendars_router = APIRouter(
+    prefix="/api/shared-calendars", tags=["sharing"], dependencies=[Depends(get_current_user)]
+)
+
+
+@shared_calendars_router.get("/{owner_id}/events", response_model=list[SharedEventRead])
+def list_shared_events(
+    owner_id: int, first_day: date, last_day: date, service: ShareServiceDep
+) -> list[Item]:
+    return service.list_events(owner_id, first_day, last_day)
+
+
+@shared_calendars_router.post(
+    "/{owner_id}/suggestions", status_code=201, response_model=SharedEventRead
+)
+def create_suggestion(owner_id: int, data: SuggestionCreate, service: ShareServiceDep) -> Item:
+    return service.suggest(owner_id, data)
+
+
+# --- /api/suggestions: what others suggested to me ---
+
+suggestions_router = APIRouter(
+    prefix="/api/suggestions", tags=["sharing"], dependencies=[Depends(get_current_user)]
+)
+
+
+@suggestions_router.get("", response_model=list[EventRead])
+def list_suggestions(service: ShareServiceDep) -> list[Item]:
+    return service.list_suggestions()
+
+
+@suggestions_router.post("/{item_id}/accept", response_model=EventRead)
+def accept_suggestion(item_id: int, service: ShareServiceDep) -> Item:
+    return service.accept(item_id)
+
+
+@suggestions_router.delete("/{item_id}", status_code=204)
+def delete_suggestion(item_id: int, service: ShareServiceDep) -> None:
+    service.delete_suggestion(item_id)
