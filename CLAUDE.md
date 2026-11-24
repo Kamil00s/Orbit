@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**Orbit** — self-hosted kalendarz z todosami. FastAPI + React + PostgreSQL w Dockerze, jeden użytkownik.
+**Orbit** — self-hosted kalendarz z todosami. FastAPI + React + PostgreSQL w Dockerze, kilka kont (np. rodzina) na jednym serwerze.
 Co budujemy i w jakiej kolejności: `SPEC.md` (przeczytaj przed pracą nad nowym etapem).
 
 ## Najważniejsze: autor ma rozumieć cały kod
@@ -47,6 +47,7 @@ Zależności Pythona dopisuj do `requirements*.txt` ręcznie, z wersją (`==`). 
 6. **Wydarzenia cykliczne wyliczamy przy odczycie** z reguły `rrule`. Nie zapisujemy wystąpień w bazie. Zmiana jednego wystąpienia to wyjątek w regule.
 7. **API:** osobny schemat Pydantic dla każdego typu elementu (wydarzenie ma godzinę wymaganą, zadanie nie ma jej wcale). Typy we froncie są generowane z API (`pnpm gen:api`), nigdy pisane ręcznie.
 8. **Baza:** usunięcie rodzica nie usuwa dzieci (`SET NULL`) · `position` jest ułamkowe · typy i statusy to zwykły tekst sprawdzany w Pythonie · zmiany struktury tylko przez migracje Alembic.
+9. **Każdy ma swoje dane.** Każde zapytanie o elementy i kategorie filtruje po `owner_id`; cudza rzecz to 404, jakby nie istniała. Udostępniane są tylko wydarzenia z godziną, reszta jest prywatna. Nikt nie zapisuje wprost w cudzym kalendarzu: to propozycja, którą właściciel akceptuje.
 
 ## Python
 
@@ -84,9 +85,9 @@ class TimeSlot:
 - `useEffect` tylko do rzeczy spoza Reacta (klawiatura, powiadomienia). Wartości wynikające z propsów licz w trakcie renderu.
 - Context wyłącznie na motyw i sesję. Bez `useMemo`/`useCallback` na zapas.
 - Jeden komponent w pliku, do ~150 linii. `key` to `id` z bazy. Nazwy mówią, co to jest (`ItemChip`, `useWeekItems`).
-- Kolory wyłącznie ze zmiennych w `styles/tokens.css`. Animacje 150–250 ms.
+- Kolory wyłącznie ze zmiennych w `styles/tokens.css` (wyjątek: własny kolor kategorii to dane użytkownika). Kolor elementu oznacza kategorię, nie typ. Animacje 150–250 ms.
 - Każdy widok ma zaprojektowane stany: ładowanie, pusto, błąd, serwer niedostępny.
-- Teksty w aplikacji po polsku; kod, nazwy i commity po angielsku.
+- Teksty w aplikacji, kod, nazwy i commity po angielsku. Dokumenty (`SPEC.md`, `CLAUDE.md`) po polsku.
 
 ## Testy
 
@@ -97,7 +98,7 @@ class TimeSlot:
 ## Czego nie robić
 
 - Automatycznego planowania dnia, szukania wolnych okien, szacowania wolnego czasu (to osobny etap po 1.0 — `SPEC.md`, sekcja 10).
-- Wielu użytkowników, ról, uprawnień. Redisa, Celery.
+- Ról, poziomów uprawnień, samodzielnej rejestracji. Redisa, Celery.
 - Zewnętrznych usług, bez których aplikacja nie działa. Telemetrii i analityki.
 - Wystawiania czegokolwiek na publiczny internet.
 - Commitowania `.env`, `data/`, `.venv`, `node_modules`.

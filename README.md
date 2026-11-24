@@ -1,10 +1,10 @@
 # Orbit
 
-Self-hosted kalendarz z todosami dla jednej osoby. Dane leżą na Twoim komputerze,
+Self-hosted kalendarz z todosami dla Ciebie i kilku bliskich osób. Dane leżą na Twoim komputerze,
 aplikacja nie wysyła niczego na zewnątrz.
 
-**Stan:** wczesna wersja. Działa logowanie, widok tygodnia, dodawanie i usuwanie wydarzeń
-oraz rzeczy bez godziny. Plan: [SPEC.md](SPEC.md), sekcja 9.
+**Stan:** wczesna wersja. Działa logowanie, widok dnia, tygodnia i miesiąca, zakładka z zadaniami, własne
+kategorie z kolorami i udostępnianie kalendarza innym osobom na tym samym serwerze. Plan: [SPEC.md](SPEC.md), sekcja 9.
 
 ## Uruchomienie
 
@@ -13,7 +13,7 @@ Potrzebny jest Docker z Docker Compose.
 ```bash
 cp .env.example .env && ./scripts/bootstrap.sh      # losowe hasło do bazy
 docker compose up -d --build                        # baza, API i strona
-docker compose exec api python -m app.set_user      # Twój login i hasło
+docker compose exec api python -m app.set_user      # konto (powtórz dla każdej osoby)
 ```
 
 Aplikacja: <http://localhost:8080> (na razie tylko z tego samego komputera).

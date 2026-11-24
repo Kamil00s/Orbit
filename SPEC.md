@@ -56,7 +56,7 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 | Hosting | **Docker Compose**, **Caddy** | jedno `docker compose up` |
 | Jakość | **ruff, mypy, pytest**, **oxlint, Vitest, Playwright**, GitHub Actions | |
 
-**Czego świadomie nie ma:** wielu użytkowników, synchronizacji z Google Calendar (tylko eksport), AI w aplikacji, aplikacji natywnej, Redisa i Celery, osobnej biblioteki do stanu w React.
+**Czego świadomie nie ma:** samodzielnej rejestracji, ról i uprawnień, synchronizacji z Google Calendar (tylko eksport), AI w aplikacji, aplikacji natywnej, Redisa i Celery, osobnej biblioteki do stanu w React.
 
 ---
 
@@ -111,7 +111,8 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze |
 | powtarzanie | `rrule`, `series_id` | |
 | struktura | `parent_id`, `position` | |
-| dodatki | `importance`, `props` | `props` = luźne pola rzadko używane |
+| właściciel | `owner_id`, `proposed_by_id` | `proposed_by_id` wypełnione = propozycja czeka na akceptację |
+| dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
 | stan | `completed_at`, `created_at`, `updated_at` | |
 
 Typy: `event` (wydarzenie z godziną) · `task` (todo) · `deadline` · `exam` · `goal` (cel) · `spark` (rzecz „kiedyś", za którą chcę się zabrać) · `habit` (nawyk) · `note`.
@@ -127,7 +128,7 @@ Przykłady:
 | Nauczyć się risotto | `spark` |
 | Wrócić do biegania | `goal`, a pod nim kroki jako dzieci |
 
-Tabele poboczne: `users`, `sessions`, `tags`, `reminders`, `push_subscriptions`.
+Tabele poboczne: `users`, `sessions`, `categories`, `calendar_shares`, `tags`, `reminders`, `push_subscriptions`.
 
 Cztery rzeczy, na które trzeba uważać:
 
@@ -164,6 +165,10 @@ pn śr pt 7:00 siłownia
 zadzwonić do dziekanatu
 ```
 
+**Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów.
+
+**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno) i może coś zaproponować; trafia to do mojego kalendarza dopiero, gdy zaakceptuję. Rzeczy bez godziny i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
+
 **Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
 
 **Rzeczy „kiedyś" i cele.** Lista rzeczy, za które chcę się zabrać, i celów z krokami. Aplikacja raz dziennie sama podsuwa jedną taką rzecz, żeby lista nie stała się cmentarzem — na start prymitywnie (losowo), mądrzej dopiero wtedy, gdy okaże się, że to w ogóle pomaga. Trzy reakcje: „dziś", „nie teraz", „już nie chcę".
@@ -176,8 +181,9 @@ zadzwonić do dziekanatu
 
 ## 7. Interfejs
 
-- **Układ:** wąski pasek nawigacji po lewej, kalendarz na całej głównej powierzchni, zwijany panel po prawej (dziś, todosy, rzeczy „kiedyś"). Na telefonie panel zamienia się w zakładki, nawigacja ląduje na dole.
-- **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (ikona, kolor, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
+- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie nawigacja ląduje na dole.
+- **Język aplikacji:** angielski.
+- **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
 - **Wygląd:** ciemny motyw domyślny (jasny dostępny), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
 - **Klawiatura:** skróty do widoków i dodawania, paleta poleceń pod `Ctrl+K`.
@@ -200,7 +206,7 @@ zadzwonić do dziekanatu
 
 **Backup:** codzienny zrzut bazy z rotacją 30 dni. Adres `/health` sprawdza też, czy ostatni backup się udał. Odtwarzanie z backupu musi być choć raz przetestowane.
 
-**Bezpieczeństwo:** jeden użytkownik, hasło przechowywane jako hash (argon2), sesja w ciasteczku, limit prób logowania, sekrety w `.env` poza repozytorium.
+**Bezpieczeństwo:** kilka kont zakładanych z terminala, hasło przechowywane jako hash (argon2), sesja w ciasteczku, limit prób logowania, sekrety w `.env` poza repozytorium.
 
 **Dla obcej osoby** uruchomienie ma wyglądać tak — i musi działać na czystej maszynie:
 
@@ -249,6 +255,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | API / endpoint | zbiór adresów, pod które frontend wysyła zapytania; endpoint to jeden taki adres |
 | FastAPI | biblioteka do pisania API |
 | SQLAlchemy (ORM) | pozwala pracować z bazą przez klasy Pythona zamiast ręcznego SQL |
+| `relationship` (SQLAlchemy) | pole, pod którym siedzi cały powiązany obiekt: `item.category` zamiast samego numeru |
+| warunek zapytania (`ColumnElement`) | kawałek `WHERE` trzymany w zmiennej lub funkcji, np. `is_own(...)`, do użycia w wielu zapytaniach |
 | migracja (Alembic) | ponumerowany skrypt zmieniający strukturę bazy, żeby u każdego wyglądała tak samo |
 | schemat (Pydantic) | opis kształtu danych wchodzących i wychodzących z API |
 | worker | proces działający w tle: wysyła przypomnienia, robi backup |
@@ -275,6 +283,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 
 | Pojęcie | Po ludzku |
 |---|---|
+| `UniqueConstraint` | baza pilnuje, że taka para wartości wystąpi tylko raz |
+| `CASCADE` / `SET NULL` | co zrobić z wierszem, gdy zniknie ten, na który wskazuje: usunąć go też / wyczyścić wskazanie |
 | klucz obcy | kolumna wskazująca na inny wiersz; u nas `parent_id` wskazuje rodzica |
 | indeks | skorowidz bazy przyspieszający wyszukiwanie |
 | JSONB | kolumna na dowolne luźne dane (u nas `props`) |
@@ -302,9 +312,16 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `invalidateQueries` | oznacza dane jako nieaktualne, a TanStack Query sam pobiera je ponownie |
 | Vitest, jsdom | uruchamia testy frontendu; jsdom udaje przeglądarkę, żeby dało się renderować komponenty bez niej |
 | stub (`vi.stubGlobal`) | podmiana prawdziwej funkcji (np. `fetch`) na udawaną na czas testu |
+| optimistic update: wycofanie | gdy serwer odmówi, wraca zapamiętana stara lista (`onError` w mutacji) |
+| `<details>` | wbudowane w przeglądarkę „kliknij, żeby rozwinąć" |
+| `useQueries` | `useQuery` dla listy: kilka zapytań naraz, każde pamiętane osobno |
+| `refetchInterval` | TanStack Query sam pyta serwer co podany czas |
+| `localStorage` | mała pamięć przeglądarki, przetrwa odświeżenie strony |
 | `<dialog>` / `showModal()` | okienko wbudowane w przeglądarkę; samo obsługuje Escape i pilnuje fokusu |
 | `useRef` | uchwyt do prawdziwego elementu strony, gdy trzeba wywołać coś poza Reactem (np. przewinięcie) |
 | type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |
+| `aria-pressed`, `aria-label` | opis przycisku dla czytników ekranu („wciśnięty", „Next month"); CSS też może go użyć do podświetlenia |
+| `stopPropagation` | „to kliknięcie już obsłużone": nie przekazuj go do elementu pod spodem |
 | CSS Grid | układ strony w kolumnach i wierszach; z niego zbudowany jest tydzień |
 | oxlint | szybki linter JS/TS, który podsuwa generator Vite; ten sam rodzaj reguł co ESLint |
 
@@ -324,6 +341,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | sesja | losowy identyfikator w ciasteczku, po którym serwer rozpoznaje zalogowanego |
 | argon2 | algorytm haszowania haseł, celowo wolny i pamięciożerny, żeby zgadywanie haseł trwało latami |
 | ciasteczko `HttpOnly` / `SameSite` | JavaScript na stronie nie może go odczytać / przeglądarka nie dołącza go do zapytań wysłanych z innych stron |
+| GET / POST / PUT / DELETE | rodzaj zapytania: pobierz / dodaj / zastąp całość / usuń |
+| 404 / 409 | kody HTTP: „nie ma takiej rzeczy" (albo nie jest Twoja) / „to już istnieje" |
 | 401 / 429 | kody HTTP: „nie jesteś zalogowany" / „za dużo prób, poczekaj" |
 | lint (ruff, oxlint) | automatyczne wytykanie typowych błędów i niechlujstwa |
 | mypy | sprawdza, czy typy w Pythonie się zgadzają, bez uruchamiania kodu |
