@@ -1,0 +1,7 @@
+# Not copied into the image
+.venv
+tests
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache

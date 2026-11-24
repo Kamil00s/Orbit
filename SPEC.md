@@ -1,0 +1,331 @@
+# Orbit — self-hosted kalendarz z todosami
+
+Specyfikacja projektu. Drugi plik, `CLAUDE.md`, zawiera reguły pisania kodu.
+Nieznane pojęcie? Słownik jest na końcu (sekcja 11).
+
+---
+
+## 1. Co budujemy
+
+Kalendarz hostowany na moim PC, dostępny z każdego mojego urządzenia. **To przede wszystkim kalendarz** — z dodatkowymi funkcjami i todosami, a nie lista zadań z doklejonym widokiem miesiąca.
+
+Ma obsłużyć trzy rodzaje rzeczy:
+
+1. **Ważne terminy** — egzaminy, deadliny, zajęcia.
+2. **Rzeczy, o których normalnie nie pamiętam** — odnowić dokument, oddzwonić, zapłacić.
+3. **Cele i rzeczy, za które chcę się zabrać**, ale brakuje mi okazji albo motywacji.
+
+Dwa cele równorzędne:
+
+- **Przyjemność używania.** UI ma być świetne; jeśli korzystanie z aplikacji jest pracą, przestanę z niej korzystać.
+- **Portfolio.** Repo publiczne (MIT), rozwijane dalej; obca osoba ma je pobrać i uruchomić jedną komendą.
+
+Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, nie każdy ekran.
+
+---
+
+## 2. Zasady
+
+1. **Kalendarz jest domem.** Inne widoki to dodatki do niego.
+2. **Luźny styl: wymagany jest tylko tytuł.** Data, godzina, ważność, tagi — zawsze opcjonalne. Dodanie czegoś trwa kilka sekund.
+3. **Aplikacja działa przy niekompletnych danych.** Brak jakiegoś pola nigdy nie blokuje funkcji ani nie wywołuje błędu — funkcja liczy z tego, co jest, albo cicho się nie pokazuje.
+4. **Zero bloków czasu.** Aplikacja nigdy sama nie rezerwuje godzin na pracę i nie rozpisuje dnia. Może podpowiedzieć „do kiedy", nigdy „o której". Godziny wpisuję tylko ja.
+5. **Wszystko jest jednym rodzajem rzeczy** (jak bloki w Notion). Wydarzenie, zadanie, egzamin i cel to ten sam „element" z innym typem — jeden model w bazie, jeden komponent w UI.
+6. **Spokojny interfejs.** Ciemny motyw domyślnie, dużo oddechu, subtelne animacje, żadnych czerwonych alarmów „ZALEGŁE 47".
+7. **Proste rozwiązania, które rozumiem.** Ma to być wzorowy software engineering, ale taki, w którym po tygodniu przerwy rozumiem każdą linijkę (szczegóły w `CLAUDE.md`).
+8. **Dane są moje.** Lokalna baza, eksport, backup, zero telemetrii.
+
+---
+
+## 3. Stack
+
+| Warstwa | Technologia | Po co |
+|---|---|---|
+| Backend | **Python 3.12+**, **FastAPI** | serwer API; sam sprawdza dane i generuje dokumentację |
+| Środowisko | **venv + pip + requirements.txt** | standardowe narzędzia, które znam |
+| Baza | **PostgreSQL 17** | |
+| Dostęp do bazy | **SQLAlchemy 2.0** + **Alembic** | klasy Pythona zamiast ręcznego SQL; wersjonowane zmiany struktury bazy |
+| Kształt danych API | **Pydantic v2** | pilnuje, co wchodzi i wychodzi z API |
+| Zadania w tle | **APScheduler** | codzienny backup itp., bez dodatkowych usług |
+| Daty | **dateparser**, **python-dateutil** | rozumienie polskich dat („do piątku") i wydarzenia cykliczne |
+| Frontend | **React 19 + Vite + TypeScript** | |
+| Dane we froncie | **TanStack Query** (+ TanStack Router) | pobieranie i odświeżanie danych z serwera |
+| Wygląd | **zwykły CSS** (kolory w `tokens.css`), **Motion** | spójny, w pełni kontrolowany wygląd; animacje |
+| Przeciąganie | **dnd-kit** | drag & drop w kalendarzu |
+| Telefon | **PWA** (vite-plugin-pwa) | instalacja na iPhonie jak aplikacji, powiadomienia |
+| Hosting | **Docker Compose**, **Caddy** | jedno `docker compose up` |
+| Jakość | **ruff, mypy, pytest**, **oxlint, Vitest, Playwright**, GitHub Actions | |
+
+**Czego świadomie nie ma:** wielu użytkowników, synchronizacji z Google Calendar (tylko eksport), AI w aplikacji, aplikacji natywnej, Redisa i Celery, osobnej biblioteki do stanu w React.
+
+---
+
+## 4. Architektura
+
+Cztery kontenery:
+
+| Kontener | Rola |
+|---|---|
+| `db` | PostgreSQL, dane w `./data/pg` |
+| `api` | FastAPI |
+| `worker` | ten sam kod co `api`, ale robi rzeczy w tle: przypomnienia, backup |
+| `web` | Caddy: serwuje frontend i przekazuje `/api` do backendu |
+
+```
+backend/
+  app/
+    main.py, config.py, db.py
+    models.py       # tabele (SQLAlchemy)
+    schemas.py      # kształt danych API (Pydantic)
+    routes.py       # adresy API — cienkie, tylko HTTP
+    service.py      # przypadki użycia: „ukończ zadanie", „dodaj wydarzenie"
+    repository.py   # zapytania do bazy
+    domain.py       # ★ czysta logika: daty, powtarzalność, quick add
+    worker.py
+  alembic/  tests/  requirements.txt  requirements-dev.txt
+web/
+  src/
+    routes/  features/  hooks/  api/  styles/
+    components/item/       # ★ jeden komponent elementu
+    components/calendar/   # siatka kalendarza
+    components/ui/         # ogólne klocki: okienko, komunikat błędu
+docker/  scripts/  docker-compose.yml  .env.example
+README.md  SPEC.md  CLAUDE.md
+```
+
+Każda warstwa to jeden plik. Plik zamieniamy w folder dopiero wtedy, gdy urośnie do kilkuset linii — nie na zapas.
+
+Kierunek zależności: `routes → service → repository → baza`. Logika, która coś **liczy lub decyduje**, leży w `domain.py` jako zwykłe funkcje i klasy bez dostępu do bazy — dzięki temu łatwo ją testować i czytać.
+
+---
+
+## 5. Model danych
+
+**Jedna tabela `items` na wszystko.** Rodzaj rzeczy określa pole `type`, a elementy można zagnieżdżać przez `parent_id` (egzamin → etapy przygotowań, cel → kroki).
+
+Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i jeden sposób przeciągania. Zamiana notatki w zadanie albo przeciągnięcie zadania na inny dzień to zmiana jednego pola. Koszt: baza sama nie pilnuje, że np. cel nie ma godziny — pilnuje tego kod i testy.
+
+| Grupa | Pola | Uwagi |
+|---|---|---|
+| podstawa | `id`, `type`, `status`, `title`, `body` | **wymagane tylko `title` i `type`** |
+| czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze |
+| powtarzanie | `rrule`, `series_id` | |
+| struktura | `parent_id`, `position` | |
+| dodatki | `importance`, `props` | `props` = luźne pola rzadko używane |
+| stan | `completed_at`, `created_at`, `updated_at` | |
+
+Typy: `event` (wydarzenie z godziną) · `task` (todo) · `deadline` · `exam` · `goal` (cel) · `spark` (rzecz „kiedyś", za którą chcę się zabrać) · `habit` (nawyk) · `note`.
+
+Przykłady:
+
+| Rzecz | Zapis |
+|---|---|
+| Wykład w środy 10:00 | `event` + godziny + powtarzanie co tydzień |
+| Egzamin 12 lutego | `exam` + `due_at` (od etapu 3 także opcjonalna godzina) |
+| Odnowić legitymację | `task` + `due_at`, reszta pusta |
+| Zadzwonić do dziekanatu | `task` bez daty — leży w Inboxie |
+| Nauczyć się risotto | `spark` |
+| Wrócić do biegania | `goal`, a pod nim kroki jako dzieci |
+
+Tabele poboczne: `users`, `sessions`, `tags`, `reminders`, `push_subscriptions`.
+
+Cztery rzeczy, na które trzeba uważać:
+
+- **Czas w bazie zawsze w UTC**, ze strefą. Przeliczanie na czas lokalny dopiero przy wyświetlaniu. To najczęstsze źródło błędów w kalendarzach.
+- **Usunięcie rodzica nie usuwa dzieci** (`SET NULL`). Skasowanie celu nie może po cichu skasować wszystkiego pod nim.
+- **`position` to liczba ułamkowa** — element wstawiony między 1.0 a 2.0 dostaje 1.5, bez przepisywania całej listy.
+- **Luźno w bazie, ściśle w API.** Każdy typ ma własny schemat odpowiedzi (wydarzenie zawsze ma godzinę, zadanie nie), dzięki czemu frontend dostaje konkretne typy zamiast „wszystko może być puste".
+
+---
+
+## 6. Funkcje
+
+Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w trakcie".
+
+**Kalendarz.** Widoki dzień, tydzień, miesiąc. Klik w puste miejsce tworzy wydarzenie, przeciąganie przesuwa i zmienia długość. Na górze każdego dnia pasek na rzeczy bez godziny (todosy, terminy) — widać je obok wydarzeń, ale nie udają, że zajmują konkretne godziny.
+
+**Wydarzenia cykliczne.** Najtrudniejsza część projektu, więc robiona od razu z kalendarzem. Wystąpienia nie są zapisywane w bazie — wylicza się je z reguły w chwili, gdy ktoś otwiera dany tydzień (jedno źródło prawdy, edycja reguły niczego nie rozjeżdża).
+
+| Sytuacja | Zachowanie |
+|---|---|
+| Zmiana lub usunięcie jednego wystąpienia | wyjątek w regule, seria zostaje |
+| „To i wszystkie następne" | stara seria dostaje datę końca, powstaje nowa |
+| Zmiana czasu letni/zimowy | zajęcia o 10:00 zostają o 10:00 |
+| Seria bez końca | wyliczana tylko dla oglądanego zakresu dat |
+
+**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin. Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
+
+**Szybkie dodawanie.** Jedno pole tekstowe, do którego piszę normalnym zdaniem; aplikacja sama rozpoznaje datę i rodzaj rzeczy i pokazuje pod polem, co zrozumiała, zanim nacisnę Enter:
+
+```
+egzamin z analizy 12 lutego 9:00
+odnowić legitymację do piątku
+pn śr pt 7:00 siłownia
+zadzwonić do dziekanatu
+```
+
+**Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
+
+**Rzeczy „kiedyś" i cele.** Lista rzeczy, za które chcę się zabrać, i celów z krokami. Aplikacja raz dziennie sama podsuwa jedną taką rzecz, żeby lista nie stała się cmentarzem — na start prymitywnie (losowo), mądrzej dopiero wtedy, gdy okaże się, że to w ogóle pomaga. Trzy reakcje: „dziś", „nie teraz", „już nie chcę".
+
+**Przypomnienia.** Powiadomienia push na telefon i komputer: przed wydarzeniem, kilka dni i dzień przed terminem. Cisza w nocy.
+
+**Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku.
+
+---
+
+## 7. Interfejs
+
+- **Układ:** wąski pasek nawigacji po lewej, kalendarz na całej głównej powierzchni, zwijany panel po prawej (dziś, todosy, rzeczy „kiedyś"). Na telefonie panel zamienia się w zakładki, nawigacja ląduje na dole.
+- **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (ikona, kolor, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
+- **Wygląd:** ciemny motyw domyślny (jasny dostępny), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
+- **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
+- **Klawiatura:** skróty do widoków i dodawania, paleta poleceń pod `Ctrl+K`.
+- **Telefon:** osobno zaprojektowany układ, nie pomniejszony desktop; gesty (przesunięcie = zrobione / przełóż).
+- **Gdy serwer nie odpowiada** (PC wyłączony), aplikacja mówi to wprost, zamiast pokazywać pustą listę.
+
+---
+
+## 8. Hosting i urządzenia
+
+| Urządzenie | Rola |
+|---|---|
+| **PC z Ubuntu** | serwer: `docker compose up -d`, tu leżą dane i backupy |
+| **ThinkPad z Arch** | programowanie i zwykłe korzystanie przez przeglądarkę |
+| **iPhone 13** | aplikacja zainstalowana z Safari na ekranie głównym (PWA) |
+
+**Programowanie lokalne:** w Dockerze działa tylko baza; backend uruchamiam w venv, frontend przez `pnpm dev` — oba odświeżają się same po zmianie kodu.
+
+**Dostęp spoza domu — później.** Najpierw sieć domowa. Docelowo **Tailscale**: prywatna sieć łącząca moje urządzenia, bez wystawiania czegokolwiek na publiczny internet. Uwaga na przyszłość: powiadomienia na iPhonie działają tylko po HTTPS i tylko po dodaniu aplikacji do ekranu głównego — Tailscale daje HTTPS bez konfiguracji.
+
+**Backup:** codzienny zrzut bazy z rotacją 30 dni. Adres `/health` sprawdza też, czy ostatni backup się udał. Odtwarzanie z backupu musi być choć raz przetestowane.
+
+**Bezpieczeństwo:** jeden użytkownik, hasło przechowywane jako hash (argon2), sesja w ciasteczku, limit prób logowania, sekrety w `.env` poza repozytorium.
+
+**Dla obcej osoby** uruchomienie ma wyglądać tak — i musi działać na czystej maszynie:
+
+```bash
+git clone … && cd orbit
+cp .env.example .env && ./scripts/bootstrap.sh    # generuje hasła i klucze
+docker compose up -d                               # → http://localhost:8080
+```
+
+README: czym to jest, zrzuty ekranu, powyższe komendy, opis konfiguracji. Skrypt z przykładowymi danymi, żeby po pierwszym uruchomieniu było co oglądać.
+
+---
+
+## 9. Plan
+
+Każdy etap kończy się czymś, czego da się używać. **Wersja 1.0 = etapy 0–4.**
+
+| Etap | Zakres | Gotowe, gdy |
+|---|---|---|
+| **0. Fundament** | repo, venv, FastAPI, baza i migracje, React, logowanie, Docker Compose, testy w CI | obca osoba robi `docker compose up` i loguje się do pustej aplikacji |
+| **1. Kalendarz** | model `items`, widoki dzień/tydzień/miesiąc, przeciąganie, wydarzenia cykliczne, szybkie dodawanie | zastępuje mi dotychczasowy kalendarz |
+| **2. Todosy** | zadania, Inbox, panel „dziś", szczegóły elementu, zagnieżdżanie, prosta lista rzeczy „kiedyś" z losowym podsuwaniem | rzeczy bez godziny mają gdzie mieszkać |
+| **3. Terminy** | egzaminy i deadliny, odliczanie, widok „co mnie czeka", proponowane etapy przygotowań | o żadnym terminie nie dowiaduję się za późno |
+| **4. Telefon** | PWA, powiadomienia, układ mobilny, eksport ICS, backup, Tailscale | działa na iPhonie i samo przypomina |
+| **5. Dalej** | cele z postępem, nawyki, mądrzejsze podsuwanie, statystyki, dopracowanie README i publikacja | — |
+
+---
+
+## 10. Na później: szacowanie wolnego czasu
+
+Pomysł po wersji 1.0: na podstawie danych z kalendarza szacować, ile realnie mam wolnego czasu. Dobre zastosowanie statystyki albo ML — i dobry materiał do portfolio.
+
+Ma sens dopiero po kilku miesiącach używania, gdy w kalendarzu są prawdziwe dane. Samo „doba minus wydarzenia" nie wystarczy, bo kalendarz nie widzi dojazdów, jedzenia ani zmęczenia po zajęciach. Kolejność prób: zwykłe średnie z historii → prosty model → coś bardziej złożonego tylko wtedy, gdy prostsze zawiedzie.
+
+Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Nawet ta funkcja niczego nie będzie rezerwować w kalendarzu — odpowiada na pytanie „czy zdążę", nic więcej.
+
+---
+
+## 11. Słownik
+
+**Python i backend**
+
+| Pojęcie | Po ludzku |
+|---|---|
+| venv | osobny katalog z Pythonem i bibliotekami tylko dla tego projektu |
+| API / endpoint | zbiór adresów, pod które frontend wysyła zapytania; endpoint to jeden taki adres |
+| FastAPI | biblioteka do pisania API |
+| SQLAlchemy (ORM) | pozwala pracować z bazą przez klasy Pythona zamiast ręcznego SQL |
+| migracja (Alembic) | ponumerowany skrypt zmieniający strukturę bazy, żeby u każdego wyglądała tak samo |
+| schemat (Pydantic) | opis kształtu danych wchodzących i wychodzących z API |
+| worker | proces działający w tle: wysyła przypomnienia, robi backup |
+| dataclass | klasa do trzymania danych z gotowym konstruktorem i porównywaniem |
+| dunder | metoda typu `__eq__`, `__str__`, `__contains__` — Python wywołuje ją sam przy `==`, `print`, `in` |
+| dekorator | zapis `@coś` nad funkcją, który ją opakowuje, np. rejestruje jako adres API |
+| wstrzykiwanie zależności | obiekt dostaje to, czego potrzebuje (np. bazę), z zewnątrz, zamiast tworzyć to sam — łatwiej testować |
+| uvicorn | serwer, który odbiera zapytania z sieci i przekazuje je do aplikacji FastAPI |
+| `.env` / pydantic-settings | plik z ustawieniami i hasłami poza repo; pydantic-settings wczytuje go do klasy `Settings` |
+| sesja bazy (SQLAlchemy `Session`) | „rozmowa" z bazą na czas jednego zapytania HTTP: zbiera zmiany i zapisuje je przy `commit()` |
+| `Depends` (FastAPI) | mówi FastAPI: „przed wywołaniem tej funkcji przygotuj mi to i podaj jako argument" |
+| serwis (`service.py`) | jeden przypadek użycia, np. „dodaj element"; decyduje, kiedy zmiany są ostateczne (`commit`) |
+| `flush` / `commit` | `flush` wysyła zmiany do bazy, ale można je jeszcze cofnąć; `commit` zatwierdza je na stałe |
+| fixture (pytest) | przygotowanie dla testu (np. sesja bazy), które test dostaje, wpisując jego nazwę jako argument |
+| `TestClient` | wysyła zapytania do API w teście bez uruchamiania serwera |
+| `AwareDatetime` (Pydantic) | data z godziną, która musi mieć podaną strefę czasową; bez strefy API ją odrzuca |
+| unia z `discriminator` | „jeden z tych schematów"; Pydantic patrzy na pole `type` i wybiera właściwy |
+| `response_model` (FastAPI) | schemat, na który FastAPI zamienia wynik funkcji przed wysłaniem (i wycina resztę pól) |
+| `ZoneInfo` | strefa czasowa z Pythona, np. `Europe/Warsaw`; zna daty wszystkich zmian czasu |
+| `@pytest.mark.parametrize` | uruchamia ten sam test kilka razy z różnymi danymi |
+| `dependency_overrides` | podmiana zależności w FastAPI na czas testu, np. bazy prawdziwej na testową |
+
+**Baza i czas**
+
+| Pojęcie | Po ludzku |
+|---|---|
+| klucz obcy | kolumna wskazująca na inny wiersz; u nas `parent_id` wskazuje rodzica |
+| indeks | skorowidz bazy przyspieszający wyszukiwanie |
+| JSONB | kolumna na dowolne luźne dane (u nas `props`) |
+| transakcja | grupa zmian, która wykona się w całości albo wcale |
+| UTC | czas bez stref i zmian czasu; w nim zapisujemy wszystko w bazie |
+| DST | zmiana czasu letni/zimowy — klasyczne źródło błędów w kalendarzach |
+| RRULE | standardowy zapis powtarzania, np. „co tydzień w poniedziałek i środę" |
+| ICS | standardowy format kalendarza, który rozumie iPhone i Google |
+
+**Frontend**
+
+| Pojęcie | Po ludzku |
+|---|---|
+| komponent | kawałek interfejsu zamknięty w funkcji, np. kafelek wydarzenia |
+| props | dane przekazywane komponentowi, jak argumenty funkcji |
+| hook | funkcja `use…` trzymająca logikę poza komponentem |
+| TanStack Query | biblioteka pobierająca dane z serwera i pilnująca ich aktualności |
+| optimistic update | pokazanie efektu kliknięcia od razu, zanim serwer odpowie |
+| OpenAPI / generowany klient | opis API tworzony automatycznie przez FastAPI; z niego powstają typy dla frontendu, więc obie strony nie mogą się rozjechać |
+| zmienna CSS | nazwana wartość, np. `--color-accent`; zmiana w jednym miejscu zmienia całą aplikację |
+| PWA | strona, którą da się zainstalować na telefonie jak aplikację |
+| Vite | narzędzie, które w trakcie pracy serwuje frontend i odświeża go po zapisaniu pliku, a na koniec buduje gotowe pliki |
+| proxy w Vite | `pnpm dev` przekazuje zapytania `/api/...` do backendu, więc frontend i API mają jeden adres i nie trzeba ustawiać CORS |
+| query key / mutacja | nazwa danych w pamięci TanStack Query (`['items']`) / operacja zmieniająca dane na serwerze (np. dodanie) |
+| `invalidateQueries` | oznacza dane jako nieaktualne, a TanStack Query sam pobiera je ponownie |
+| Vitest, jsdom | uruchamia testy frontendu; jsdom udaje przeglądarkę, żeby dało się renderować komponenty bez niej |
+| stub (`vi.stubGlobal`) | podmiana prawdziwej funkcji (np. `fetch`) na udawaną na czas testu |
+| `<dialog>` / `showModal()` | okienko wbudowane w przeglądarkę; samo obsługuje Escape i pilnuje fokusu |
+| `useRef` | uchwyt do prawdziwego elementu strony, gdy trzeba wywołać coś poza Reactem (np. przewinięcie) |
+| type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |
+| CSS Grid | układ strony w kolumnach i wierszach; z niego zbudowany jest tydzień |
+| oxlint | szybki linter JS/TS, który podsuwa generator Vite; ten sam rodzaj reguł co ESLint |
+
+**Hosting i jakość**
+
+| Pojęcie | Po ludzku |
+|---|---|
+| kontener / obraz | spakowane środowisko z kodem i wszystkim, czego potrzebuje; działa wszędzie tak samo |
+| Docker Compose | plik opisujący kilka kontenerów i jedna komenda, która je uruchamia |
+| Dockerfile | przepis na obraz: z jakiego obrazu startujemy, co kopiujemy, co instalujemy, co uruchamiamy |
+| budowanie wieloetapowe | Dockerfile z dwoma etapami: pierwszy (Node) buduje frontend, do drugiego (Caddy) trafiają tylko gotowe pliki |
+| healthcheck / `depends_on` | komenda sprawdzająca, czy kontener jest gotowy / „uruchom mnie po tamtym" (u nas: API czeka, aż baza przyjmuje połączenia) |
+| Caddy (reverse proxy) | serwer „z przodu": podaje frontend i przekazuje zapytania do backendu |
+| HTTPS | szyfrowane połączenie; wymagane m.in. do powiadomień |
+| Tailscale | prywatna sieć między moimi urządzeniami, bez wystawiania czegokolwiek publicznie |
+| hash hasła | hasło zapisane w postaci, z której nie da się go odczytać |
+| sesja | losowy identyfikator w ciasteczku, po którym serwer rozpoznaje zalogowanego |
+| argon2 | algorytm haszowania haseł, celowo wolny i pamięciożerny, żeby zgadywanie haseł trwało latami |
+| ciasteczko `HttpOnly` / `SameSite` | JavaScript na stronie nie może go odczytać / przeglądarka nie dołącza go do zapytań wysłanych z innych stron |
+| 401 / 429 | kody HTTP: „nie jesteś zalogowany" / „za dużo prób, poczekaj" |
+| lint (ruff, oxlint) | automatyczne wytykanie typowych błędów i niechlujstwa |
+| mypy | sprawdza, czy typy w Pythonie się zgadzają, bez uruchamiania kodu |
+| bootstrap | skrypt jednorazowej konfiguracji przy pierwszym uruchomieniu |
+| CI (GitHub Actions) | automat uruchamiający testy przy każdym wrzuceniu kodu |

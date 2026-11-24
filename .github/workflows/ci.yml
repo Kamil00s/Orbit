@@ -1,0 +1,77 @@
+# Runs on every push and pull request: the same checks as before saying "done" (CLAUDE.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read   # the checks only read the code
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:            # a real Postgres next to the tests, gone afterwards
+        image: postgres:17
+        env:
+          POSTGRES_USER: orbit
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: orbit
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orbit"
+          --health-interval 2s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://orbit:ci-only@localhost:5432/orbit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff check .
+      - run: mypy app
+      - run: pytest -q
+      # do the migrations build exactly what models.py describes?
+      - run: alembic upgrade head && alembic check
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  # What a stranger does on a clean machine
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env && ./scripts/bootstrap.sh
+      - run: docker compose up -d --build
+      # the API needs a moment for migrations, so curl tries again instead of failing at once
+      - run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health
+      - if: failure()
+        run: docker compose logs

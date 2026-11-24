@@ -1,0 +1,33 @@
+/* The only place with colors. Components use these variables, never raw values.
+   Dark theme is the default (SPEC.md, rule 6); a light theme will override these later. */
+:root {
+  --color-bg: #121317;
+  --color-surface: #1b1d23;
+  --color-border: #2b2e36;
+  --color-text: #e6e7ea;
+  --color-text-muted: #8c909a;
+  --color-accent: #8aa4ff;
+  --color-accent-text: #121317;
+  --color-warning: #d9a86c; /* calm, not alarm red */
+  --color-grid: #22252c;
+  --color-backdrop: rgb(0 0 0 / 55%);
+
+  /* one color per item type, used by components/item/itemTypes.ts */
+  --color-type-event: #8aa4ff;
+  --color-type-task: #7fc8a9;
+  --color-type-deadline: #d9a86c;
+  --color-type-exam: #e08f9b;
+  --color-type-goal: #b99cf0;
+  --color-type-spark: #e3c97a;
+  --color-type-habit: #74c3d6;
+  --color-type-note: #9aa0ad;
+
+  --radius: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 32px;
+  --duration: 200ms;
+  --hour-height: 48px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

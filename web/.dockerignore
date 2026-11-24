@@ -1,0 +1,3 @@
+# Not copied into the image (dependencies are installed fresh inside)
+node_modules
+dist

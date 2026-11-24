@@ -1,0 +1,5 @@
+# Tools for development and tests only — not needed to run the app
+pytest==9.2.0
+httpx2==2.16.2  # used by FastAPI TestClient
+ruff==0.17.5
+mypy==2.4.1
