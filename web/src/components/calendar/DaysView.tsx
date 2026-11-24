@@ -1,13 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 import type { Item } from '../../api/client'
 import { isTimed, itemsDueOn } from '../item/itemTime'
 import { DayColumn } from './DayColumn'
 import { DayHeader } from './DayHeader'
-import { toDayString, weekDays } from './days'
+import { toDayString } from './days'
 
 type Props = {
-  monday: Date
+  days: Date[]
   items: Item[]
   now: Date
   onSelectItem: (item: Item) => void
@@ -18,9 +18,8 @@ type Props = {
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour) // [0, 1, ..., 23]
 const FIRST_VISIBLE_HOUR = 7
 
-/** Seven days side by side. Only draws: data comes in props, clicks go out in callbacks. */
-export function WeekView({ monday, items, now, onSelectItem, onSelectTime, onSelectDay }: Props) {
-  const days = weekDays(monday)
+/** Days side by side: one or seven. Only draws: data comes in props, clicks go out in callbacks. */
+export function DaysView({ days, items, now, onSelectItem, onSelectTime, onSelectDay }: Props) {
   const timedItems = items.filter(isTimed)
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -31,7 +30,8 @@ export function WeekView({ monday, items, now, onSelectItem, onSelectTime, onSel
   }, [])
 
   return (
-    <div className="week">
+    // --day-count tells CSS how many columns to make
+    <div className="week" style={{ '--day-count': days.length } as CSSProperties}>
       <div className="week__row week__row--header">
         <div />
         {days.map((day) => (

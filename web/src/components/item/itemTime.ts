@@ -1,12 +1,18 @@
-import type { Item } from '../../api/client'
+import type { Item, TimedItem } from '../../api/client'
 import { toDayString, toTimeString } from '../calendar/days'
-
-// Extract picks from the union only those item types that have the field starts_at
-export type TimedItem = Extract<Item, { starts_at: string }>
 
 /** `item is TimedItem`: after this check TypeScript knows the item has hours. */
 export function isTimed(item: Item): item is TimedItem {
   return 'starts_at' in item
+}
+
+/** Suggested, but the owner of the calendar hasn't accepted it yet. */
+export function isWaiting(item: Item): boolean {
+  return isTimed(item) && item.proposed_by !== null
+}
+
+export function isDone(item: Item): boolean {
+  return !isTimed(item) && item.completed_at !== null
 }
 
 /** Items without an hour that belong to this day (the strip above the hours). */
@@ -20,15 +26,4 @@ export function hoursText(item: TimedItem): string {
   const start = toTimeString(new Date(item.starts_at))
   if (item.ends_at === null) return start
   return `${start}–${toTimeString(new Date(item.ends_at))}`
-}
-
-/** When an item is, in words: for the details panel. */
-export function whenText(item: Item): string {
-  if (isTimed(item)) return `${longDay(new Date(item.starts_at))}, ${hoursText(item)}`
-  if (item.due_at === null) return 'Bez terminu'
-  return longDay(new Date(`${item.due_at}T00:00`)) // T00:00 = local midnight; without it: UTC
-}
-
-function longDay(day: Date): string {
-  return day.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
 }

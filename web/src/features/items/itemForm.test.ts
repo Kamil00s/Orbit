@@ -1,13 +1,22 @@
 import { expect, test } from 'vitest'
 
-import { buildItem, EMPTY_FORM, formForDay, formForTime } from './itemForm'
+import type { Item } from '../../api/client'
+import {
+  buildItem,
+  buildSuggestion,
+  EMPTY_FORM,
+  formForDay,
+  formForItem,
+  formForTime,
+} from './itemForm'
 
-const EVENT_FORM = { ...formForTime(new Date('2026-11-24T10:00')), title: ' Wykład ' }
+const EVENT_FORM = { ...formForTime(new Date('2026-11-24T10:00')), title: ' Lecture ' }
 
 test('title alone makes a task without a date', () => {
   expect(buildItem({ ...EMPTY_FORM, title: 'x' })).toEqual({
     type: 'task',
     title: 'x',
+    category_id: null,
     due_at: null,
   })
 })
@@ -15,13 +24,19 @@ test('title alone makes a task without a date', () => {
 test('clicked day becomes the due day', () => {
   const form = { ...formForDay(new Date('2026-11-24T00:00')), title: 'x' }
 
-  expect(buildItem(form)).toEqual({ type: 'task', title: 'x', due_at: '2026-11-24' })
+  expect(buildItem(form)).toEqual({
+    type: 'task',
+    title: 'x',
+    category_id: null,
+    due_at: '2026-11-24',
+  })
 })
 
 test('clicked hour becomes the start in UTC; the end stays empty', () => {
   expect(buildItem(EVENT_FORM)).toEqual({
     type: 'event',
-    title: 'Wykład',
+    title: 'Lecture',
+    category_id: null,
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
   })
@@ -45,7 +60,50 @@ test('the same hour is another moment in summer and in winter', () => {
 test('hours typed before changing the type to a task are not sent', () => {
   expect(buildItem({ ...EVENT_FORM, type: 'task' })).toEqual({
     type: 'task',
-    title: 'Wykład',
+    title: 'Lecture',
+    category_id: null,
     due_at: '2026-11-24',
+  })
+})
+
+// Opening an item and saving it without changes must send back exactly what it had
+const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const UNIVERSITY = { id: 7, name: 'University', color: 'blue' }
+const DAY = { ...BASE, completed_at: null }
+const EVENT = { ...BASE, type: 'event' as const, proposed_by: null }
+
+test.each<[string, Item]>([
+  ['no date', { ...DAY, type: 'task', due_at: null }],
+  ['a day', { ...DAY, type: 'exam', due_at: '2026-11-24' }],
+  ['a category', { ...DAY, type: 'task', due_at: null, category: UNIVERSITY }],
+  ['no end', { ...EVENT, starts_at: '2026-11-24T09:00:00.000Z', ends_at: null }],
+  [
+    'over midnight',
+    {
+      ...EVENT,
+      starts_at: '2026-11-24T21:00:00.000Z',
+      ends_at: '2026-11-25T00:00:00.000Z',
+    },
+  ],
+  [
+    'over the clock change',
+    {
+      ...EVENT,
+      starts_at: '2026-03-28T22:00:00.000Z',
+      ends_at: '2026-03-29T02:00:00.000Z',
+    },
+  ],
+])('editing without changes keeps the item: %s', (_, item) => {
+  const { category_id, ...fields } = buildItem(formForItem(item))
+
+  expect(item).toMatchObject(fields)
+  expect(category_id).toBe(item.category?.id ?? null)
+})
+
+test('suggestion has only a title and hours; my category is not sent', () => {
+  expect(buildSuggestion({ ...EVENT_FORM, categoryId: '7', personId: '2' })).toEqual({
+    title: 'Lecture',
+    starts_at: '2026-11-24T09:00:00.000Z',
+    ends_at: null,
   })
 })

@@ -8,6 +8,7 @@ import { ME_KEY } from './hooks/useSession'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/calendar.css'
+import './styles/layout.css'
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({

@@ -1,25 +1,30 @@
-import { weekTitle } from '../../components/calendar/days'
+import {
+  CALENDAR_MODE_NAMES,
+  CALENDAR_MODES,
+  type CalendarMode,
+} from '../../components/calendar/calendarModes'
 
 type Props = {
-  monday: Date
+  mode: CalendarMode
+  day: Date
+  onChangeMode: (mode: CalendarMode) => void
   onPrevious: () => void
   onToday: () => void
   onNext: () => void
-  onLogout: () => void
 }
 
-export function CalendarHeader({ monday, onPrevious, onToday, onNext, onLogout }: Props) {
+export function CalendarHeader({ mode, day, onChangeMode, onPrevious, onToday, onNext }: Props) {
   return (
     <header className="calendar-header">
-      <h1 className="calendar-header__title">{weekTitle(monday)}</h1>
+      <h1 className="calendar-header__title">{CALENDAR_MODES[mode].title(day)}</h1>
       <button className="button button--outline" type="button" onClick={onToday}>
-        Dziś
+        Today
       </button>
       <button
         className="button button--outline"
         type="button"
         onClick={onPrevious}
-        aria-label="Poprzedni tydzień"
+        aria-label={`Previous ${mode}`}
       >
         ‹
       </button>
@@ -27,17 +32,23 @@ export function CalendarHeader({ monday, onPrevious, onToday, onNext, onLogout }
         className="button button--outline"
         type="button"
         onClick={onNext}
-        aria-label="Następny tydzień"
+        aria-label={`Next ${mode}`}
       >
         ›
       </button>
-      <button
-        className="button button--quiet calendar-header__logout"
-        type="button"
-        onClick={onLogout}
-      >
-        Wyloguj
-      </button>
+      <div className="calendar-header__modes">
+        {CALENDAR_MODE_NAMES.map((name) => (
+          <button
+            key={name}
+            className="button button--outline"
+            type="button"
+            aria-pressed={name === mode} // CSS highlights the chosen one
+            onClick={() => onChangeMode(name)}
+          >
+            {CALENDAR_MODES[name].label}
+          </button>
+        ))}
+      </div>
     </header>
   )
 }

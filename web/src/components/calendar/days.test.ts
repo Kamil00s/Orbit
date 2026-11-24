@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
 
-import { addDays, startOfWeek, toDayString, toTimeString, weekDays, weekTitle } from './days'
+import {
+  addDays,
+  fromDayString,
+  shortDay,
+  startOfWeek,
+  toDayString,
+  toTimeString,
+  weekDays,
+  weekTitle,
+} from './days'
 
 test('tests run in Polish time', () => {
   expect(new Date('2026-11-24T12:00:00Z').getHours()).toBe(13)
@@ -32,6 +41,14 @@ test('day text is local, also when UTC still has the day before', () => {
 })
 
 test('title names both months when the week covers two', () => {
-  expect(weekTitle(new Date('2026-11-23T00:00'))).toBe('listopad 2026')
-  expect(weekTitle(new Date('2026-11-30T00:00'))).toBe('listopad – grudzień 2026')
+  expect(weekTitle(new Date('2026-11-23T00:00'))).toBe('November 2026')
+  expect(weekTitle(new Date('2026-11-30T00:00'))).toBe('November – December 2026')
+})
+
+test('day text becomes local midnight and back', () => {
+  const day = fromDayString('2026-11-27')
+
+  expect(day.getHours()).toBe(0)
+  expect(toDayString(day)).toBe('2026-11-27')
+  expect(shortDay(day)).toMatch(/^Fri,? 27 Nov$/) // the comma depends on the browser version
 })

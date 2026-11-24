@@ -1,8 +1,7 @@
 import type { MouseEvent } from 'react'
 
-import type { Item } from '../../api/client'
+import type { Item, TimedItem } from '../../api/client'
 import { ItemChip } from '../item/ItemChip'
-import type { TimedItem } from '../item/itemTime'
 import { blocksForDay, MINUTES_IN_DAY, minutesOfDay } from './dayLayout'
 import { startOfDay } from './days'
 

@@ -1,4 +1,5 @@
-import type { TimedItem } from '../item/itemTime'
+import type { Item, TimedItem } from '../../api/client'
+import { isTimed, itemsDueOn } from '../item/itemTime'
 import { addDays, startOfDay } from './days'
 
 export const MINUTES_IN_DAY = 24 * 60
@@ -26,6 +27,15 @@ export function blocksForDay(items: TimedItem[], day: Date): Block[] {
     .sort((a, b) => a.start - b.start || b.end - a.end)
   placeSideBySide(blocks)
   return blocks
+}
+
+/** Everything on one day: first things without an hour, then events from the earliest. */
+export function itemsOnDay(items: Item[], day: Date): Item[] {
+  const events = items
+    .filter(isTimed)
+    .filter((item) => touchesDay(item, day))
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+  return [...itemsDueOn(items, day), ...events]
 }
 
 function touchesDay(item: TimedItem, day: Date): boolean {

@@ -1,0 +1,63 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+
+import type { DayItem } from '../../api/client'
+import { TaskList } from './TaskList'
+
+afterEach(cleanup) // remove the rendered component after each test
+
+const NOW = new Date('2026-11-24T12:00')
+const TASK: DayItem = {
+  id: 1,
+  type: 'exam',
+  title: 'Calculus',
+  category: { id: 7, name: 'University', color: 'blue' },
+  due_at: null,
+  completed_at: null,
+  created_at: '2026-11-17T10:00:00Z',
+}
+
+function renderList(items: DayItem[]) {
+  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn() }
+  render(<TaskList items={items} now={NOW} {...callbacks} />)
+  return callbacks
+}
+
+test('empty list says so', () => {
+  renderList([])
+
+  expect(screen.getByText(/No tasks yet/)).toBeDefined()
+})
+
+test('row shows type and category; only sections with items are visible', () => {
+  renderList([TASK])
+
+  expect(screen.getByText('Exam')).toBeDefined()
+  expect(screen.getByText('University')).toBeDefined()
+  expect(screen.getByText('No date')).toBeDefined()
+  expect(screen.queryByText('Today')).toBeNull()
+})
+
+test('item without category and day is fine', () => {
+  renderList([{ ...TASK, category: null }])
+
+  expect(screen.getByText('Calculus')).toBeDefined()
+})
+
+test('checkbox ticks, the rest of the row opens', () => {
+  const { onSelect, onToggle } = renderList([TASK])
+
+  fireEvent.click(screen.getByLabelText('Done: Calculus'))
+  expect(onToggle).toHaveBeenCalledWith(TASK)
+  expect(onSelect).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByText('Calculus'))
+  expect(onSelect).toHaveBeenCalledWith(TASK)
+})
+
+test('when everything is done, the list says so and keeps the done ones', () => {
+  renderList([{ ...TASK, completed_at: '2026-11-23T10:00:00Z' }])
+
+  expect(screen.getByText('All done.')).toBeDefined()
+  expect(screen.getByText('Done (1)')).toBeDefined()
+})

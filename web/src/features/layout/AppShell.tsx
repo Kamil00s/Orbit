@@ -1,0 +1,39 @@
+import { useState } from 'react'
+
+import { useLogout } from '../../hooks/useSession'
+import { useReceivedShares } from '../../hooks/useSharing'
+import { useVisibleCalendars } from '../../hooks/useVisibleCalendars'
+import { CalendarPage } from '../calendar/CalendarPage'
+import { CategorySection } from '../categories/CategorySection'
+import { CalendarsSection } from '../sharing/CalendarsSection'
+import { TasksPage } from '../tasks/TasksPage'
+import { Sidebar, type View } from './Sidebar'
+
+/** Everything after login: the sidebar and the chosen tab. The calendar is home. */
+export function AppShell() {
+  const [view, setView] = useState<View>('calendar')
+  const logout = useLogout()
+  const received = useReceivedShares()
+  const { visible, showPerson, hidePerson, toggleMine } = useVisibleCalendars()
+  const people = (received.data ?? []).map((share) => share.user)
+
+  return (
+    <div className="app-shell">
+      <Sidebar view={view} onChangeView={setView} onLogout={() => logout.mutate()}>
+        <CalendarsSection
+          people={people}
+          visible={visible}
+          onToggleMine={toggleMine}
+          onShowPerson={showPerson}
+          onHidePerson={hidePerson}
+        />
+        <CategorySection />
+      </Sidebar>
+      {view === 'calendar' ? (
+        <CalendarPage people={people} visible={visible} onShowPerson={showPerson} />
+      ) : (
+        <TasksPage />
+      )}
+    </div>
+  )
+}

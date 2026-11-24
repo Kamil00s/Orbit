@@ -73,15 +73,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/items/undated": {
+    "/api/items/without-hours": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Undated Items */
-        get: operations["list_undated_items_api_items_undated_get"];
+        /** List Day Items */
+        get: operations["list_day_items_api_items_without_hours_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -98,10 +98,223 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Update Item */
+        put: operations["update_item_api_items__item_id__put"];
         post?: never;
         /** Delete Item */
         delete: operations["delete_item_api_items__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/completed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Completed */
+        put: operations["set_completed_api_items__item_id__completed_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Categories */
+        get: operations["list_categories_api_categories_get"];
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Category */
+        put: operations["update_category_api_categories__category_id__put"];
+        post?: never;
+        /** Delete Category */
+        delete: operations["delete_category_api_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares/given": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shares Given
+         * @description People who see my calendar.
+         */
+        get: operations["list_shares_given_api_shares_given_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shares Received
+         * @description People whose calendars I see.
+         */
+        get: operations["list_shares_received_api_shares_received_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Share */
+        post: operations["create_share_api_shares_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shares/{share_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Share */
+        delete: operations["delete_share_api_shares__share_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared-calendars/{owner_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Shared Events */
+        get: operations["list_shared_events_api_shared_calendars__owner_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared-calendars/{owner_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Suggestion */
+        post: operations["create_suggestion_api_shared_calendars__owner_id__suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggestions */
+        get: operations["list_suggestions_api_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions/{item_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Suggestion */
+        post: operations["accept_suggestion_api_suggestions__item_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Suggestion */
+        delete: operations["delete_suggestion_api_suggestions__item_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -128,10 +341,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CategoryRead */
+        CategoryRead: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+        };
+        /**
+         * CategoryWrite
+         * @description What the client sends to create or edit a category.
+         */
+        CategoryWrite: {
+            /** Name */
+            name: string;
+            /** Color */
+            color: ("blue" | "green" | "yellow" | "orange" | "red" | "pink" | "purple" | "gray") | string;
+        };
+        /** CompletedWrite */
+        CompletedWrite: {
+            /** Completed */
+            completed: boolean;
+        };
         /** DeadlineCreate */
         DeadlineCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -146,6 +385,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -153,6 +393,8 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -161,13 +403,6 @@ export interface components {
         };
         /** EventCreate */
         EventCreate: {
-            /** Title */
-            title: string;
-            /**
-             * Type
-             * @constant
-             */
-            type: "event";
             /**
              * Starts At
              * Format: date-time
@@ -175,6 +410,15 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at?: string | null;
+            /** Title */
+            title: string;
+            /** Category Id */
+            category_id?: number | null;
+            /**
+             * Type
+             * @constant
+             */
+            type: "event";
         };
         /** EventRead */
         EventRead: {
@@ -182,6 +426,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -199,11 +444,14 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at: string | null;
+            proposed_by: components["schemas"]["UserRead"] | null;
         };
         /** ExamCreate */
         ExamCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -218,6 +466,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -225,6 +474,8 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -235,6 +486,8 @@ export interface components {
         GoalCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -249,6 +502,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -256,6 +510,8 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -271,6 +527,8 @@ export interface components {
         HabitCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -285,6 +543,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -292,6 +551,8 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -309,6 +570,8 @@ export interface components {
         NoteCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -323,6 +586,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -330,16 +594,62 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "note";
         };
+        /** ShareCreate */
+        ShareCreate: {
+            /** Username */
+            username: string;
+        };
+        /**
+         * ShareRead
+         * @description One share seen from one side. `user` is the other person.
+         */
+        ShareRead: {
+            /** Id */
+            id: number;
+            user: components["schemas"]["UserRead"];
+        };
+        /**
+         * SharedEventRead
+         * @description An event in someone else's calendar. Only what the viewer needs, no category.
+         */
+        SharedEventRead: {
+            /** Id */
+            id: number;
+            /**
+             * Type
+             * @constant
+             */
+            type: "event";
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            proposed_by: components["schemas"]["UserRead"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** SparkCreate */
         SparkCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -354,6 +664,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -361,16 +672,35 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "spark";
         };
+        /**
+         * SuggestionCreate
+         * @description An event for someone else's calendar. No category: categories belong to the owner.
+         */
+        SuggestionCreate: {
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Title */
+            title: string;
+        };
         /** TaskCreate */
         TaskCreate: {
             /** Title */
             title: string;
+            /** Category Id */
+            category_id?: number | null;
             /** Due At */
             due_at?: string | null;
             /**
@@ -386,6 +716,7 @@ export interface components {
             id: number;
             /** Title */
             title: string;
+            category: components["schemas"]["CategoryRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -393,6 +724,8 @@ export interface components {
             created_at: string;
             /** Due At */
             due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -401,6 +734,8 @@ export interface components {
         };
         /** UserRead */
         UserRead: {
+            /** Id */
+            id: number;
             /** Username */
             username: string;
         };
@@ -586,7 +921,7 @@ export interface operations {
             };
         };
     };
-    list_undated_items_api_items_undated_get: {
+    list_day_items_api_items_without_hours_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -603,7 +938,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"])[];
+                    "application/json": (components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"])[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_api_items__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCreate"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
                 };
             };
             /** @description Validation Error */
@@ -618,6 +990,473 @@ export interface operations {
         };
     };
     delete_item_api_items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_completed_api_items__item_id__completed_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletedWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_api_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_api_categories__category_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_category_api_categories__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shares_given_api_shares_given_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shares_received_api_shares_received_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_share_api_shares_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_share_api_shares__share_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                share_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shared_events_api_shared_calendars__owner_id__events_get: {
+        parameters: {
+            query: {
+                first_day: string;
+                last_day: string;
+            };
+            header?: never;
+            path: {
+                owner_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedEventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_suggestion_api_shared_calendars__owner_id__suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                owner_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedEventRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggestions_api_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_suggestion_api_suggestions__item_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_suggestion_api_suggestions__item_id__delete: {
         parameters: {
             query?: never;
             header?: never;

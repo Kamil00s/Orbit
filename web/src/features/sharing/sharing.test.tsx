@@ -1,0 +1,96 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+
+import type { Suggestion } from '../../api/client'
+import { CalendarsSection } from './CalendarsSection'
+import { ShareDialog } from './ShareDialog'
+import { SharedEventDialog } from './SharedEventDialog'
+import { SuggestionsDialog } from './SuggestionsDialog'
+
+beforeAll(() => {
+  // jsdom doesn't have showModal(); for tests it's enough that the dialog counts as open
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+})
+
+afterEach(cleanup)
+
+const ANNA = { id: 2, username: 'anna' }
+const SUGGESTION: Suggestion = {
+  id: 5,
+  type: 'event',
+  title: 'Dinner',
+  category: null,
+  starts_at: '2026-11-27T17:00:00Z',
+  ends_at: null,
+  proposed_by: ANNA,
+  created_at: '2026-11-24T10:00:00Z',
+}
+const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }
+
+test('suggestion shows what, when and from whom; both answers work', () => {
+  const onAccept = vi.fn()
+  const onDecline = vi.fn()
+  render(<SuggestionsDialog suggestions={[SUGGESTION]} {...{ onAccept, onDecline }} {...WINDOW} />)
+
+  expect(screen.getByText(/27 Nov, 18:00 · from anna/)).toBeDefined()
+  fireEvent.click(screen.getByText('Accept'))
+  fireEvent.click(screen.getByText('Decline'))
+
+  expect(onAccept).toHaveBeenCalledWith(SUGGESTION)
+  expect(onDecline).toHaveBeenCalledWith(SUGGESTION)
+})
+
+test('no suggestions: says so', () => {
+  render(<SuggestionsDialog suggestions={[]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
+
+  expect(screen.getByText('Nothing is waiting for you.')).toBeDefined()
+})
+
+test('sharing: adds a person and ends sharing in both directions', () => {
+  const onShare = vi.fn()
+  const onEnd = vi.fn()
+  const given = { id: 1, user: ANNA }
+  const received = { id: 2, user: { id: 3, username: 'ola' } }
+  render(<ShareDialog given={[given]} received={[received]} {...{ onShare, onEnd }} {...WINDOW} />)
+
+  fireEvent.change(screen.getByLabelText('Share with'), { target: { value: ' ewa ' } })
+  fireEvent.click(screen.getByText('Share'))
+  expect(onShare).toHaveBeenCalledWith('ewa')
+
+  fireEvent.click(screen.getByLabelText('Remove: anna'))
+  expect(onEnd).toHaveBeenCalledWith(given)
+  fireEvent.click(screen.getByLabelText('Leave: ola'))
+  expect(onEnd).toHaveBeenCalledWith(received)
+})
+
+test("someone else's event is read only; my waiting suggestion can be taken back", () => {
+  const onTakeBack = vi.fn()
+  const props = { ownerName: 'anna', onTakeBack, ...WINDOW }
+  const { rerender } = render(
+    <SharedEventDialog event={{ ...SUGGESTION, proposed_by: null }} {...props} />,
+  )
+  expect(screen.queryByText('Take back')).toBeNull()
+
+  rerender(<SharedEventDialog event={SUGGESTION} {...props} />)
+  fireEvent.click(screen.getByText('Take back'))
+
+  expect(onTakeBack).toHaveBeenCalledOnce()
+})
+
+test('checkboxes show and hide calendars', () => {
+  const callbacks = { onToggleMine: vi.fn(), onShowPerson: vi.fn(), onHidePerson: vi.fn() }
+  const people = [ANNA, { id: 3, username: 'ola' }]
+  render(
+    <CalendarsSection people={people} visible={{ mine: true, ownerIds: [3] }} {...callbacks} />,
+  )
+
+  fireEvent.click(screen.getByLabelText('My calendar'))
+  fireEvent.click(screen.getByLabelText('anna'))
+  fireEvent.click(screen.getByLabelText('ola'))
+
+  expect(callbacks.onToggleMine).toHaveBeenCalledOnce()
+  expect(callbacks.onShowPerson).toHaveBeenCalledWith(2)
+  expect(callbacks.onHidePerson).toHaveBeenCalledWith(3)
+})

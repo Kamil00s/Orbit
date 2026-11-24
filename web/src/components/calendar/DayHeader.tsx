@@ -1,6 +1,6 @@
 import type { Item } from '../../api/client'
 import { ItemChip } from '../item/ItemChip'
-import { startOfDay, toDayString } from './days'
+import { LOCALE, startOfDay, toDayString } from './days'
 
 type Props = {
   day: Date
@@ -17,7 +17,7 @@ export function DayHeader({ day, items, now, onSelectItem, onSelectDay }: Props)
   return (
     <div className="day-header">
       <div className={isToday ? 'day-header__name day-header__name--today' : 'day-header__name'}>
-        {day.toLocaleDateString('pl-PL', { weekday: 'short' })} <strong>{day.getDate()}</strong>
+        {day.toLocaleDateString(LOCALE, { weekday: 'short' })} <strong>{day.getDate()}</strong>
       </div>
       {items.map((item) => (
         <ItemChip key={item.id} item={item} onSelect={onSelectItem} />
@@ -25,7 +25,7 @@ export function DayHeader({ day, items, now, onSelectItem, onSelectDay }: Props)
       <button
         className="day-header__add"
         type="button"
-        aria-label={`Dodaj bez godziny, ${toDayString(day)}`}
+        aria-label={`Add without an hour, ${toDayString(day)}`}
         onClick={() => onSelectDay(day)}
       >
         +

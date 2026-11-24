@@ -1,6 +1,8 @@
 /* The only place with colors. Components use these variables, never raw values.
    Dark theme is the default (SPEC.md, rule 6); a light theme will override these later. */
 :root {
+  color-scheme: dark; /* the browser's own checkboxes, pickers and scrollbars in dark colors */
+
   --color-bg: #121317;
   --color-surface: #1b1d23;
   --color-border: #2b2e36;
@@ -12,15 +14,16 @@
   --color-grid: #22252c;
   --color-backdrop: rgb(0 0 0 / 55%);
 
-  /* one color per item type, used by components/item/itemTypes.ts */
-  --color-type-event: #8aa4ff;
-  --color-type-task: #7fc8a9;
-  --color-type-deadline: #d9a86c;
-  --color-type-exam: #e08f9b;
-  --color-type-goal: #b99cf0;
-  --color-type-spark: #e3c97a;
-  --color-type-habit: #74c3d6;
-  --color-type-note: #9aa0ad;
+  /* ready-made category colors, saved in the database by name (blue, green...) */
+  --color-category-blue: #8aa4ff;
+  --color-category-green: #7fc8a9;
+  --color-category-yellow: #e3c97a;
+  --color-category-orange: #e0a072;
+  --color-category-red: #e08f9b;
+  --color-category-pink: #e39bd0;
+  --color-category-purple: #b99cf0;
+  --color-category-gray: #9aa0ad;
+  --color-category-none: #5f6572; /* items without a category */
 
   --radius: 8px;
   --space-1: 4px;

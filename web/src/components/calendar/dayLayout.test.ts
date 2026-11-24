@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
-import type { TimedItem } from '../item/itemTime'
-import { blocksForDay } from './dayLayout'
+import type { Item, TimedItem } from '../../api/client'
+import { blocksForDay, itemsOnDay } from './dayLayout'
 
 const TUESDAY = new Date('2026-11-24T00:00')
 const WEDNESDAY = new Date('2026-11-25T00:00')
@@ -12,6 +12,8 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     id,
     type: 'event',
     title: `event ${id}`,
+    category: null,
+    proposed_by: null,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     created_at: '2026-11-17T10:00:00Z',
@@ -108,4 +110,35 @@ test('overlapping events share the width, and a free column is used again', () =
     [3, 1, 2],
     [4, 0, 1],
   ])
+})
+
+function task(id: number, day: string | null): Item {
+  return {
+    id,
+    type: 'task',
+    title: 'task',
+    category: null,
+    due_at: day,
+    completed_at: null,
+    created_at: '2026-11-17T10:00:00Z',
+  }
+}
+
+test('items on a day: without an hour first, then events from the earliest', () => {
+  const items = [event(2, '2026-11-24T15:00'), event(3, '2026-11-24T08:00'), task(1, '2026-11-24')]
+
+  expect(itemsOnDay(items, TUESDAY).map((item) => item.id)).toEqual([1, 3, 2])
+  expect(itemsOnDay(items, WEDNESDAY)).toEqual([])
+  expect(itemsOnDay([], TUESDAY)).toEqual([])
+})
+
+test('event over midnight is on both days; one that ends at midnight only on the first', () => {
+  const overMidnight = event(1, '2026-11-24T22:00', '2026-11-25T01:00')
+  const untilMidnight = event(2, '2026-11-24T22:00', '2026-11-25T00:00')
+
+  expect(itemsOnDay([overMidnight, untilMidnight], WEDNESDAY)).toEqual([overMidnight])
+})
+
+test('task without a day is on no day', () => {
+  expect(itemsOnDay([task(1, null)], TUESDAY)).toEqual([])
 })

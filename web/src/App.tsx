@@ -1,7 +1,7 @@
 import { isNotLoggedIn } from './api/client'
 import { ErrorMessage } from './components/ui/ErrorMessage'
 import { LoginForm } from './features/auth/LoginForm'
-import { CalendarPage } from './features/calendar/CalendarPage'
+import { AppShell } from './features/layout/AppShell'
 import { useLogin, useMe } from './hooks/useSession'
 
 /** Decides what to show: login screen or the app. The answer comes from GET /api/auth/me. */
@@ -10,7 +10,7 @@ export function App() {
   const login = useLogin()
 
   if (me.isPending) {
-    return <p className="status page">Ładowanie…</p>
+    return <p className="status page">Loading…</p>
   }
   if (isNotLoggedIn(me.error)) {
     return (
@@ -28,5 +28,5 @@ export function App() {
       </main>
     )
   }
-  return <CalendarPage />
+  return <AppShell />
 }

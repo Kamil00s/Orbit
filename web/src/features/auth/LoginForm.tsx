@@ -23,8 +23,8 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
           className="input"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="Login"
-          aria-label="Login"
+          placeholder="Username"
+          aria-label="Username"
           autoComplete="username"
           autoFocus
         />
@@ -33,12 +33,12 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Hasło"
-          aria-label="Hasło"
+          placeholder="Password"
+          aria-label="Password"
           autoComplete="current-password"
         />
         <button className="button" type="submit" disabled={isPending}>
-          Zaloguj
+          Log in
         </button>
         {errorMessage && <p className="status status--error">{errorMessage}</p>}
       </form>

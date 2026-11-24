@@ -6,7 +6,7 @@ type Props = {
 }
 
 /** Text field + button. Only the title is required (SPEC.md, rule 2). */
-export function AddItemForm({ onAdd, isSaving }: Props) {
+export function AddTaskForm({ onAdd, isSaving }: Props) {
   const [title, setTitle] = useState('')
 
   function handleSubmit(event: FormEvent) {
@@ -23,11 +23,11 @@ export function AddItemForm({ onAdd, isSaving }: Props) {
         className="input"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Co chcesz dodać?"
-        aria-label="Tytuł"
+        placeholder="Add a task"
+        aria-label="Title"
       />
       <button className="button" type="submit" disabled={isSaving}>
-        Dodaj
+        Add
       </button>
     </form>
   )
