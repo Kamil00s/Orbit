@@ -10,7 +10,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.domain import TimeSlot
+from app.domain import Repeat, TimeSlot
 
 # --- login and users ---
 
@@ -92,6 +92,7 @@ class NewTimes(BaseModel):
 
 class EventCreate(NewItem, NewTimes):
     type: Literal["event"]
+    repeat: Repeat | None = None  # Pydantic understands our dataclass and checks it too
 
 
 class TaskCreate(NewDayItem):
@@ -159,6 +160,10 @@ class EventRead(SavedItem):
     starts_at: datetime
     ends_at: datetime | None
     proposed_by: UserRead | None  # filled = waits for the owner's approval
+    repeat: Repeat | None
+    # Filled = one occurrence of a repeating event. All of them share the id of the series,
+    # so this day is what tells them apart.
+    occurrence_day: date | None
 
 
 class TaskRead(SavedDayItem):
@@ -199,6 +204,16 @@ ItemRead = Annotated[EventRead | AnyDayItem, Field(discriminator="type")]
 class CompletedWrite(BaseModel):
     completed: bool
 
+
+class QuickAddText(BaseModel):
+    """One sentence, like "lekarz jutro 9:00"."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+# "this" = only this one occurrence, "following" = this and all future ones
+Scope = Literal["this", "following"]
+
 # --- sharing ---
 
 
@@ -232,4 +247,5 @@ class SharedEventRead(BaseModel):
     starts_at: datetime
     ends_at: datetime | None
     proposed_by: UserRead | None
+    occurrence_day: date | None
     created_at: datetime

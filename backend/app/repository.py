@@ -15,11 +15,11 @@ def is_own(owner_id: int) -> ColumnElement[bool]:
 
 
 def happens_in(slot: TimeSlot) -> ColumnElement[bool]:
-    """Condition: the event overlaps with the slot."""
+    """Condition: the event overlaps with the slot. Not for repeating ones: see list_series."""
     starts_inside = (Item.starts_at >= slot.start) & (Item.starts_at < slot.end)
     # started earlier, still lasts (e.g. a party over midnight); never true when ends_at is empty
     lasts_into = (Item.starts_at < slot.start) & (Item.ends_at > slot.start)
-    return starts_inside | lasts_into
+    return Item.rrule.is_(None) & (starts_inside | lasts_into)
 
 
 def list_items_between(
@@ -29,6 +29,24 @@ def list_items_between(
     due_inside = Item.due_at.between(first_day, last_day)
     query = select(Item).where(is_own(owner_id), happens_in(slot) | due_inside)
     return list(session.scalars(query.order_by(Item.starts_at, Item.due_at, Item.id)))
+
+
+def list_series(session: Session, owner_id: int, before: datetime) -> list[Item]:
+    """Repeating events that began before this moment. When they happen, the rule tells."""
+    query = select(Item).where(
+        is_own(owner_id), Item.rrule.is_not(None), Item.starts_at < before
+    )
+    return list(session.scalars(query.order_by(Item.id)))
+
+
+def list_changed_occurrences(
+    session: Session, owner_id: int, series_id: int, since: datetime
+) -> list[Item]:
+    """Occurrences changed on their own (so they are separate items), from this moment on."""
+    query = select(Item).where(
+        is_own(owner_id), Item.series_id == series_id, Item.starts_at >= since
+    )
+    return list(session.scalars(query))
 
 
 def list_day_items(session: Session, owner_id: int) -> list[Item]:

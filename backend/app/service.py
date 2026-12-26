@@ -1,17 +1,28 @@
 import hashlib
 import secrets
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
+from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
 from app import repository
-from app.domain import LoginLimiter, slot_for_days
+from app.domain import (
+    LoginLimiter,
+    Occurrence,
+    Repeat,
+    Series,
+    TimeSlot,
+    parse_quick_add,
+    slot_for_days,
+)
 from app.models import CalendarShare, Category, Item, User
-from app.schemas import CategoryWrite, ItemCreate, SuggestionCreate
+from app.schemas import CategoryWrite, EventCreate, EventRead, ItemCreate, Scope, SuggestionCreate
 
 # --- errors: each one knows its HTTP status; main.py turns them into responses in one place ---
 
@@ -76,12 +87,64 @@ class EventCannotBeCompleted(AppError):
     message = "An event can't be marked as done"
 
 
+class OccurrenceNotFound(AppError):
+    status_code = 404
+    message = "This event does not happen on this day anymore"
+
+
+class InvalidRepeat(AppError):
+    status_code = 422
+    message = "The first day must fit the repeat: one of its weekdays, not after its end"
+
+
 class InvalidDayRange(AppError):
     status_code = 422
     message = "The last day can't be before the first one"
 
 
 # --- items ---
+
+
+def series_of(item: Item, timezone: ZoneInfo) -> Series | None:
+    """The repeating event as a domain object, or None when it doesn't repeat."""
+    if item.repeat is None or item.starts_at is None:
+        return None
+    return Series(item.starts_at, item.ends_at, item.repeat, item.skipped_days, timezone)
+
+
+def occurrence_read(item: Item, occurrence: Occurrence) -> EventRead:
+    """The series as it looks on one day: everything the same except the time."""
+    return EventRead.model_validate(item).model_copy(
+        update={
+            "starts_at": occurrence.starts_at,
+            "ends_at": occurrence.ends_at,
+            "occurrence_day": occurrence.day,
+        }
+    )
+
+
+def list_occurrences(
+    session: Session, owner_id: int, slot: TimeSlot, timezone: ZoneInfo
+) -> list[EventRead]:
+    """All repeating events of this person, worked out for the slot."""
+    result = []
+    for item in repository.list_series(session, owner_id, before=slot.end):
+        series = series_of(item, timezone)
+        if series is not None:
+            result += [occurrence_read(item, one) for one in series.occurrences_in(slot)]
+    return result
+
+
+def item_fields(data: ItemCreate) -> dict[str, Any]:
+    """The schema as columns of the table. They have the same names, except the repeat rule."""
+    fields = data.model_dump(exclude={"repeat"})
+    repeat = data.repeat if isinstance(data, EventCreate) else None  # only events repeat
+    fields["rrule"] = None if repeat is None else str(repeat)
+    return fields
+
+
+# TypeAdapter: lets us use Pydantic on a type that isn't a class, here "one of these schemas"
+ITEM_CREATE: TypeAdapter[ItemCreate] = TypeAdapter(ItemCreate)
 
 
 class ItemService:
@@ -100,34 +163,82 @@ class ItemService:
         self.timezone = timezone
         self.now = now
 
-    def list_items_between(self, first_day: date, last_day: date) -> list[Item]:
+    def list_items_between(self, first_day: date, last_day: date) -> list[Item | EventRead]:
         """Everything the calendar shows on these days (both included)."""
         if last_day < first_day:
             raise InvalidDayRange()
         slot = slot_for_days(first_day, last_day, self.timezone)
-        return repository.list_items_between(
+        items = repository.list_items_between(
             self.session, self.user.id, slot, first_day, last_day
         )
+        return [*items, *list_occurrences(self.session, self.user.id, slot, self.timezone)]
 
     def list_day_items(self) -> list[Item]:
         """Things without an hour, done or not (the Tasks tab)."""
         return repository.list_day_items(self.session, self.user.id)
 
     def create_item(self, data: ItemCreate) -> Item:
-        self._check_category(data.category_id)
-        # model_dump() = the schema as a dict; ** passes its fields as arguments:
-        # Item(type="task", title="...", due_at=...). Schema and table use the same names.
-        item = repository.add_item(
-            self.session, Item(owner_id=self.user.id, **data.model_dump())
-        )
+        item = self._add(data)
         self.session.commit()
         return item
+
+    def parse_quick_add(self, text: str) -> ItemCreate:
+        """What would be created from this sentence. Saves nothing."""
+        parsed = parse_quick_add(text, self.now(), self.timezone)
+        # only filled fields: a task must not get starts_at, not even an empty one
+        fields = {name: value for name, value in vars(parsed).items() if value is not None}
+        return ITEM_CREATE.validate_python(fields)
 
     def update_item(self, item_id: int, data: ItemCreate) -> Item:
         """Replaces the whole item with what the form holds now, also its type."""
         item = self._get_item(item_id)
-        self._check_category(data.category_id)
-        fields = data.model_dump()
+        self._replace(item, data)
+        self.session.commit()
+        return item
+
+    def update_occurrence(self, item_id: int, day: date, data: ItemCreate, scope: Scope) -> Item:
+        item, series, occurrence = self._get_occurrence(item_id, day)
+        if scope == "this":
+            if isinstance(data, EventCreate):
+                data = data.model_copy(update={"repeat": None})  # one occurrence doesn't repeat
+            changed = self._add(data)
+            changed.series_id = item.id
+            item.skipped_days = [*item.skipped_days, day]
+        elif not series.has_occurrence_before(day):
+            self._replace(item, data)  # nothing stays in the old series, so it isn't needed
+            changed = item
+        else:
+            changed = self._add(data)
+            changed.skipped_days = [skipped for skipped in item.skipped_days if skipped > day]
+            for other in self._changed_since(item, occurrence):
+                other.series_id = changed.id
+            self._end_before(item, series.repeat, day)
+        self.session.commit()
+        return changed
+
+    def delete_occurrence(self, item_id: int, day: date, scope: Scope) -> None:
+        item, series, occurrence = self._get_occurrence(item_id, day)
+        if scope == "this":
+            item.skipped_days = [*item.skipped_days, day]
+        else:
+            for other in self._changed_since(item, occurrence):
+                repository.delete_item(self.session, other)
+            if series.has_occurrence_before(day):
+                self._end_before(item, series.repeat, day)
+            else:
+                repository.delete_item(self.session, item)
+        self.session.commit()
+
+    def _add(self, data: ItemCreate) -> Item:
+        self._check(data)
+        # ** passes the dict as arguments: Item(type="task", title="...", due_at=...)
+        return repository.add_item(
+            self.session, Item(owner_id=self.user.id, **item_fields(data))
+        )
+
+    def _replace(self, item: Item, data: ItemCreate) -> None:
+        self._check(data)
+        fields = item_fields(data)
         item.type = fields["type"]
         item.title = fields["title"]
         item.category_id = fields["category_id"]
@@ -136,10 +247,28 @@ class ItemService:
         item.starts_at = fields.get("starts_at")
         item.ends_at = fields.get("ends_at")
         item.due_at = fields.get("due_at")
+        item.rrule = fields["rrule"]
+        if item.rrule is None:
+            item.skipped_days = []  # nothing to skip anymore
         if item.starts_at is not None:
             item.completed_at = None  # became an event, and events are never "done"
-        self.session.commit()
-        return item
+
+    def _get_occurrence(self, item_id: int, day: date) -> tuple[Item, Series, Occurrence]:
+        item = self._get_item(item_id)
+        series = series_of(item, self.timezone)
+        occurrence = None if series is None else series.occurrence_on(day)
+        if series is None or occurrence is None:
+            raise OccurrenceNotFound()
+        return item, series, occurrence
+
+    def _changed_since(self, item: Item, occurrence: Occurrence) -> list[Item]:
+        return repository.list_changed_occurrences(
+            self.session, self.user.id, item.id, since=occurrence.starts_at
+        )
+
+    def _end_before(self, item: Item, repeat: Repeat, day: date) -> None:
+        # replace() = a copy of a dataclass with some fields changed
+        item.rrule = str(replace(repeat, until=day - timedelta(days=1)))
 
     def set_completed(self, item_id: int, completed: bool) -> Item:
         item = self._get_item(item_id)
@@ -159,11 +288,15 @@ class ItemService:
             raise ItemNotFound()
         return item
 
-    def _check_category(self, category_id: int | None) -> None:
-        if category_id is None:
-            return
-        if repository.get_category(self.session, self.user.id, category_id) is None:
-            raise CategoryNotFound()
+    def _check(self, data: ItemCreate) -> None:
+        """What the schema can't check by itself, because it needs the database or timezone."""
+        if data.category_id is not None:
+            if repository.get_category(self.session, self.user.id, data.category_id) is None:
+                raise CategoryNotFound()
+        if isinstance(data, EventCreate) and data.repeat is not None:
+            first_day = data.starts_at.astimezone(self.timezone).date()
+            if not data.repeat.allows_start_on(first_day):
+                raise InvalidRepeat()
 
 
 # --- categories ---
@@ -245,13 +378,16 @@ class ShareService:
         repository.delete_share(self.session, share)
         self.session.commit()
 
-    def list_events(self, owner_id: int, first_day: date, last_day: date) -> list[Item]:
+    def list_events(
+        self, owner_id: int, first_day: date, last_day: date
+    ) -> list[Item | EventRead]:
         """Events from someone else's calendar."""
         self._check_access(owner_id)
         if last_day < first_day:
             raise InvalidDayRange()
         slot = slot_for_days(first_day, last_day, self.timezone)
-        return repository.list_shared_events(self.session, owner_id, self.user.id, slot)
+        events = repository.list_shared_events(self.session, owner_id, self.user.id, slot)
+        return [*events, *list_occurrences(self.session, owner_id, slot, self.timezone)]
 
     def suggest(self, owner_id: int, data: SuggestionCreate) -> Item:
         """Puts an event in someone else's calendar, but it waits for their approval."""

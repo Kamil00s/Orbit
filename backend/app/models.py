@@ -1,9 +1,10 @@
 from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import ARRAY, Date, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.domain import Repeat, parse_repeat
 
 
 class User(Base):
@@ -54,6 +55,16 @@ class Item(Base):
     # A moment in time, only for things that happen at a specific hour. Always in UTC.
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Filled = repeats. starts_at/ends_at are then the first occurrence; the rest is worked out
+    # from this rule when someone looks at the calendar (domain.Series), never saved.
+    rrule: Mapped[str | None] = mapped_column(String(200))
+    # Days when the series doesn't happen: deleted, or changed into a separate item.
+    # Always assign a new list: SQLAlchemy doesn't notice .append().
+    skipped_days: Mapped[list[date]] = mapped_column(
+        ARRAY(Date), default=list, server_default="{}"
+    )
+    # Filled = it was one occurrence of that series and was changed on its own
+    series_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"))
     # A calendar day without an hour ("until Friday"). A plain date has no timezone,
     # so it can't slip to the previous day when converted — unlike midnight in UTC.
     due_at: Mapped[date | None]
@@ -68,6 +79,14 @@ class Item(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    @property
+    def repeat(self) -> Repeat | None:
+        return None if self.rrule is None else parse_repeat(self.rrule)
+
+    @property
+    def occurrence_day(self) -> date | None:
+        return None  # a row is never a single occurrence; the service fills it in for those
 
 
 class CalendarShare(Base):

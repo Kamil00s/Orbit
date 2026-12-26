@@ -17,6 +17,8 @@ from app.schemas import (
     ItemCreate,
     ItemRead,
     LoginRequest,
+    QuickAddText,
+    Scope,
     ShareCreate,
     SharedEventRead,
     ShareRead,
@@ -125,7 +127,9 @@ items_router = APIRouter(
 
 
 @items_router.get("", response_model=list[ItemRead])
-def list_items_between(first_day: date, last_day: date, service: ItemServiceDep) -> list[Item]:
+def list_items_between(
+    first_day: date, last_day: date, service: ItemServiceDep
+) -> list[Item | EventRead]:
     return service.list_items_between(first_day, last_day)
 
 
@@ -137,6 +141,13 @@ def list_day_items(service: ItemServiceDep) -> list[Item]:
 @items_router.post("", status_code=201, response_model=ItemRead)
 def create_item(data: ItemCreate, service: ItemServiceDep) -> Item:
     return service.create_item(data)
+
+
+# POST, although it saves nothing: the text goes in the body, so it doesn't land in server logs
+@items_router.post("/quick-add", response_model=ItemCreate)
+def parse_quick_add(data: QuickAddText, service: ItemServiceDep) -> ItemCreate:
+    """What we understood from a sentence, ready to be sent to POST /api/items."""
+    return service.parse_quick_add(data.text)
 
 
 # PUT = "replace the whole thing", so it takes the same data as creating
@@ -153,6 +164,21 @@ def set_completed(item_id: int, data: CompletedWrite, service: ItemServiceDep) -
 @items_router.delete("/{item_id}", status_code=204)
 def delete_item(item_id: int, service: ItemServiceDep) -> None:
     service.delete_item(item_id)
+
+
+# One occurrence of a repeating event. `day` says which one, `scope` is in the address: ?scope=this
+
+
+@items_router.put("/{item_id}/occurrences/{day}", response_model=ItemRead)
+def update_occurrence(
+    item_id: int, day: date, scope: Scope, data: ItemCreate, service: ItemServiceDep
+) -> Item:
+    return service.update_occurrence(item_id, day, data, scope)
+
+
+@items_router.delete("/{item_id}/occurrences/{day}", status_code=204)
+def delete_occurrence(item_id: int, day: date, scope: Scope, service: ItemServiceDep) -> None:
+    service.delete_occurrence(item_id, day, scope)
 
 
 # --- /api/categories: every endpoint here requires login ---
@@ -228,7 +254,7 @@ shared_calendars_router = APIRouter(
 @shared_calendars_router.get("/{owner_id}/events", response_model=list[SharedEventRead])
 def list_shared_events(
     owner_id: int, first_day: date, last_day: date, service: ShareServiceDep
-) -> list[Item]:
+) -> list[Item | EventRead]:
     return service.list_events(owner_id, first_day, last_day)
 
 

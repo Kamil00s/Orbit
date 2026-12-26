@@ -1,8 +1,12 @@
 """Pure logic: no database, no network, current time comes in as an argument."""
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Literal, get_args
 from zoneinfo import ZoneInfo
+
+from dateutil.rrule import rrulestr
 
 
 @dataclass(frozen=True, order=True)
@@ -34,6 +38,298 @@ def slot_for_days(first_day: date, last_day: date, timezone: ZoneInfo) -> TimeSl
         start=datetime.combine(first_day, time.min, tzinfo=timezone).astimezone(UTC),
         end=datetime.combine(day_after, time.min, tzinfo=timezone).astimezone(UTC),
     )
+
+
+# --- repeating events ---
+
+Frequency = Literal["daily", "weekly", "monthly", "yearly"]
+FREQUENCIES: tuple[Frequency, ...] = get_args(Frequency)  # the same words as a normal tuple
+WEEKDAY_CODES = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")  # as RRULE calls them
+
+
+@dataclass(frozen=True)
+class Repeat:
+    """How an event repeats: "every 2 weeks on Monday and Wednesday, until 31 January"."""
+
+    frequency: Frequency
+    interval: int = 1  # 2 = every second day / week / month / year
+    weekdays: tuple[int, ...] = ()  # 0 = Monday; only for weekly
+    until: date | None = None  # the last day, included; empty = forever
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.interval <= 99:
+            raise ValueError("the interval must be between 1 and 99")
+        if (self.frequency == "weekly") != (len(self.weekdays) > 0):
+            raise ValueError("weekly needs weekdays, other frequencies can't have them")
+        if any(weekday not in range(7) for weekday in self.weekdays):
+            raise ValueError("weekdays are numbers from 0 (Monday) to 6 (Sunday)")
+
+    def __str__(self) -> str:
+        """As an RRULE, the standard text that calendars use. This is what the database keeps."""
+        parts = [f"FREQ={self.frequency.upper()}", f"INTERVAL={self.interval}"]
+        if self.weekdays:
+            parts.append("BYDAY=" + ",".join(WEEKDAY_CODES[day] for day in self.weekdays))
+        if self.until is not None:
+            parts.append(f"UNTIL={self.until:%Y%m%d}T235959")
+        return ";".join(parts)
+
+    def allows_start_on(self, day: date) -> bool:
+        """The first occurrence must fit the rule, otherwise it would never be shown."""
+        fits_weekday = not self.weekdays or day.weekday() in self.weekdays
+        return fits_weekday and (self.until is None or day <= self.until)
+
+
+def parse_repeat(rrule: str) -> Repeat:
+    """The opposite of str(repeat). Reads only texts made by Repeat, not any RRULE."""
+    parts = dict(part.split("=") for part in rrule.split(";"))  # {"FREQ": "WEEKLY", ...}
+    [frequency] = [name for name in FREQUENCIES if name.upper() == parts["FREQ"]]
+    codes = parts["BYDAY"].split(",") if "BYDAY" in parts else []
+    until = parts.get("UNTIL")
+    return Repeat(
+        frequency=frequency,
+        interval=int(parts["INTERVAL"]),
+        weekdays=tuple(WEEKDAY_CODES.index(code) for code in codes),
+        until=datetime.strptime(until[:8], "%Y%m%d").date() if until else None,
+    )
+
+
+@dataclass(frozen=True)
+class Occurrence:
+    """One time when a repeating event happens. `day` is its name: at most one a day exists."""
+
+    day: date
+    starts_at: datetime
+    ends_at: datetime | None
+
+    def overlaps(self, slot: TimeSlot) -> bool:
+        if self.starts_at in slot:
+            return True
+        # started earlier, still lasts
+        return (
+            self.ends_at is not None and self.starts_at < slot.start and self.ends_at > slot.start
+        )
+
+
+@dataclass(frozen=True)
+class Series:
+    """A repeating event. Its occurrences are never saved: we work them out when asked."""
+
+    starts_at: datetime  # the first occurrence
+    ends_at: datetime | None
+    repeat: Repeat
+    skipped_days: list[date]  # occurrences that were deleted or changed on their own
+    timezone: ZoneInfo
+
+    def occurrences_in(self, slot: TimeSlot) -> list[Occurrence]:
+        """Occurrences that overlap with the slot, also those that started before it."""
+        duration = self.ends_at - self.starts_at if self.ends_at is not None else timedelta()
+        first_day = (slot.start - duration).astimezone(self.timezone).date()
+        last_day = slot.end.astimezone(self.timezone).date()
+        return [
+            occurrence
+            for occurrence in self._between(first_day, last_day)
+            if occurrence.overlaps(slot)
+        ]
+
+    def occurrence_on(self, day: date) -> Occurrence | None:
+        found = self._between(day, day)
+        return found[0] if found else None
+
+    def has_occurrence_before(self, day: date) -> bool:
+        first_day = self.starts_at.astimezone(self.timezone).date()
+        return len(self._between(first_day, day - timedelta(days=1))) > 0
+
+    def _between(self, first_day: date, last_day: date) -> list[Occurrence]:
+        # The rule is worked out on the clock on the wall (no timezone), and only then we ask
+        # what moment that is. That's why 10:00 stays 10:00 after the clock change.
+        local_start = self.starts_at.astimezone(self.timezone).replace(tzinfo=None)
+        rule = rrulestr(str(self.repeat), dtstart=local_start)
+        moments = rule.between(
+            datetime.combine(first_day, time.min),
+            datetime.combine(last_day, time.max),
+            inc=True,  # include the edges
+        )
+        return [
+            self._occurrence(moment) for moment in moments if moment.date() not in self.skipped_days
+        ]
+
+    def _occurrence(self, local_start: datetime) -> Occurrence:
+        starts_at = local_start.replace(tzinfo=self.timezone).astimezone(UTC)
+        # The same length every time. Not "the same end hour": at night of the clock change
+        # the end could land before the start.
+        ends_at = starts_at + (self.ends_at - self.starts_at) if self.ends_at is not None else None
+        return Occurrence(day=local_start.date(), starts_at=starts_at, ends_at=ends_at)
+
+
+# --- quick add: "egzamin z analizy 12 lutego" -> what kind of thing and when ---
+
+MONTHS = (
+    "stycznia lutego marca kwietnia maja czerwca "
+    "lipca sierpnia września października listopada grudnia"
+).split()
+WEEKDAYS = (  # from Monday; every form that people write
+    "pn|pon|poniedziałek|poniedziałku|poniedziałki",
+    "wt|wtorek|wtorku|wtorki",
+    "śr|środa|środę|środy",
+    "czw|czwartek|czwartku|czwartki",
+    "pt|piątek|piątku|piątki",
+    "sob|sobota|sobotę|soboty",
+    "nd|ndz|niedziela|niedzielę|niedzieli|niedziele",
+)
+RELATIVE_DAYS = {"dziś": 0, "dzisiaj": 0, "jutro": 1, "jutra": 1, "pojutrze": 2}
+QuickAddType = Literal["event", "task", "exam", "deadline"]
+TYPE_WORDS: dict[str, QuickAddType] = {
+    "egzamin": "exam",
+    "kolokwium": "exam",
+    "deadline": "deadline",
+}
+
+# Regular expressions: patterns of text. (?:...) groups without remembering, (...) remembers,
+# \b and (?!\w) = the word starts/ends here, so "pt" is not found inside "optyk".
+CLOCK = r"([01]?\d|2[0-3]):([0-5]\d)"
+WEEKDAY = f"(?:{'|'.join(WEEKDAYS)})"
+PREFIX = r"\b(?:(?:do|na|w|we) )?"  # "do piątku": the small word goes away with the day
+HOURS = re.compile(rf"(?<![\d:])(?:\b(?:o|od) )?{CLOCK}(?: ?(?:-|–|do) ?{CLOCK})?(?![\d:])", re.I)
+FULL_HOUR = re.compile(r"\bo ([01]?\d|2[0-3])(?![\w:.])", re.I)  # "o 17"
+DATE_IN_WORDS = re.compile(rf"{PREFIX}(\d{{1,2}}) ({'|'.join(MONTHS)})(?: (\d{{4}}))?(?!\w)", re.I)
+DATE_IN_NUMBERS = re.compile(rf"{PREFIX}(\d{{1,2}})\.(\d{{2}})(?:\.(\d{{4}}))?(?![\w.])", re.I)
+RELATIVE_DAY = re.compile(rf"{PREFIX}({'|'.join(RELATIVE_DAYS)})(?!\w)", re.I)
+IN_SOME_TIME = re.compile(r"\bza (?:(\d{1,3}) )?(dzień|dni|tydzień|tygodnie|tygodni)(?!\w)", re.I)
+ONE_WEEKDAY = re.compile(rf"{PREFIX}({WEEKDAY})(?!\w)", re.I)
+EVERY_DAY = re.compile(r"\bcodziennie(?!\w)", re.I)
+NEXT_WEEKDAY = rf"(?:,? (?:i )?{WEEKDAY})"  # " śr", ", śr", " i środy"
+EVERY_WEEKDAY = re.compile(  # "co środę" or at least two days: "pn śr pt", "wtorki i czwartki"
+    rf"\b(?:co {WEEKDAY}{NEXT_WEEKDAY}*|{WEEKDAY}{NEXT_WEEKDAY}+)(?!\w)", re.I
+)
+
+
+@dataclass(frozen=True)
+class QuickAdd:
+    """What we understood from one sentence. Either an hour (event), or at most a day."""
+
+    type: QuickAddType
+    title: str
+    due_at: date | None = None
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    repeat: Repeat | None = None
+
+
+def parse_quick_add(text: str, now: datetime, timezone: ZoneInfo) -> QuickAdd:
+    """Cuts the recognized pieces (hours, then days) out of the text; what stays is the title.
+
+    Anything not understood just stays in the title, so nothing the user typed gets lost.
+    """
+    text = " ".join(text.split())  # single spaces, so the patterns stay simple
+    today = now.astimezone(timezone).date()
+
+    type: QuickAddType = TYPE_WORDS.get(text.split(" ")[0].lower(), "task")
+    hours, rest = find_hours(text)
+    if type != "task" or hours is None:  # exams and deadlines have no hour (yet)
+        day, rest = find_day(text, today, earliest=today)
+        return QuickAdd(type=type, title=clean_title(rest, text), due_at=day)
+
+    start, end = hours
+    is_still_ahead = datetime.combine(today, start, timezone) > now
+    earliest = today if is_still_ahead else today + timedelta(days=1)
+    repeat, rest = find_repeat(rest)
+    if repeat is not None:
+        day = next_weekday(earliest, repeat.weekdays or tuple(range(7)))
+    else:
+        day, rest = find_day(rest, today, earliest)
+
+    starts_at = datetime.combine(day or earliest, start, timezone).astimezone(UTC)
+    ends_at = None
+    if end is not None:
+        ends_at = datetime.combine(day or earliest, end, timezone).astimezone(UTC)
+        if ends_at <= starts_at:  # 22:00-1:00 ends on the next day
+            next_day = (day or earliest) + timedelta(days=1)
+            ends_at = datetime.combine(next_day, end, timezone).astimezone(UTC)
+    return QuickAdd("event", clean_title(rest, text), None, starts_at, ends_at, repeat)
+
+
+def cut(pattern: re.Pattern[str], text: str) -> tuple[re.Match[str] | None, str]:
+    """Finds the pattern and returns it together with the text without it."""
+    match = pattern.search(text)
+    if match is None:
+        return None, text
+    return match, " ".join((text[: match.start()] + " " + text[match.end() :]).split())
+
+
+def clean_title(rest: str, text: str) -> str:
+    return rest.strip(" ,.-–") or text  # only "jutro" was typed -> better than no title
+
+
+def find_hours(text: str) -> tuple[tuple[time, time | None] | None, str]:
+    match, rest = cut(HOURS, text)
+    if match is not None:
+        hour, minute, end_hour, end_minute = match.groups()  # the end may be missing (None)
+        end = None if end_hour is None else time(int(end_hour), int(end_minute))
+        return (time(int(hour), int(minute)), end), rest
+    match, rest = cut(FULL_HOUR, text)
+    if match is not None:
+        return (time(int(match[1])), None), rest
+    return None, text
+
+
+def find_repeat(text: str) -> tuple[Repeat | None, str]:
+    match, rest = cut(EVERY_DAY, text)
+    if match is not None:
+        return Repeat("daily"), rest
+    match, rest = cut(EVERY_WEEKDAY, text)
+    if match is not None:
+        words = re.findall(WEEKDAY + r"(?!\w)", match[0], re.I)
+        weekdays = sorted({weekday_number(word) for word in words})  # a set: no duplicates
+        return Repeat("weekly", weekdays=tuple(weekdays)), rest
+    return None, text
+
+
+def find_day(text: str, today: date, earliest: date) -> tuple[date | None, str]:
+    """`earliest` matters for weekdays: at 10:00 on Tuesday "wt 9:00" is the next Tuesday."""
+    match, rest = cut(DATE_IN_WORDS, text)
+    if match is not None:
+        day = make_date(match[3], MONTHS.index(match[2].lower()) + 1, int(match[1]), today)
+        return day, (text if day is None else rest)  # "31 lutego" stays in the title
+    match, rest = cut(DATE_IN_NUMBERS, text)
+    if match is not None:
+        day = make_date(match[3], int(match[2]), int(match[1]), today)
+        return day, (text if day is None else rest)
+    match, rest = cut(RELATIVE_DAY, text)
+    if match is not None:
+        return today + timedelta(days=RELATIVE_DAYS[match[1].lower()]), rest
+    match, rest = cut(IN_SOME_TIME, text)
+    if match is not None:
+        days_in_unit = 1 if match[2].lower() in ("dzień", "dni") else 7
+        return today + timedelta(days=int(match[1] or 1) * days_in_unit), rest
+    match, rest = cut(ONE_WEEKDAY, text)
+    if match is not None:
+        return next_weekday(earliest, (weekday_number(match[1]),)), rest
+    return None, text
+
+
+def make_date(year: str | None, month: int, day: int, today: date) -> date | None:
+    """Without a year: the nearest such day, today or later. None when there's no such day."""
+    try:
+        if year is not None:
+            return date(int(year), month, day)
+        this_year = date(today.year, month, day)
+        return this_year if this_year >= today else date(today.year + 1, month, day)
+    except ValueError:
+        return None
+
+
+def weekday_number(word: str) -> int:
+    [number] = [index for index, forms in enumerate(WEEKDAYS) if word.lower() in forms.split("|")]
+    return number
+
+
+def next_weekday(earliest: date, weekdays: tuple[int, ...]) -> date:
+    """The nearest day, `earliest` included, that is one of these weekdays."""
+    next_week = [earliest + timedelta(days=count) for count in range(7)]
+    return next(day for day in next_week if day.weekday() in weekdays)
+
+
+# --- login ---
 
 
 class LoginLimiter:
