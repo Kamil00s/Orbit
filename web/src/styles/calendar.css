@@ -7,6 +7,14 @@
   padding: var(--space-3);
 }
 
+/* the days or the month; it exists to catch swipes */
+.calendar-page__view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .calendar-page__hint {
   position: absolute;
   bottom: var(--space-4);
@@ -399,6 +407,8 @@
   width: 100%;
   min-width: 0;
   touch-action: manipulation; /* no zooming when it's held on a phone */
+  -webkit-touch-callout: none; /* holding is for dragging, not for the iPhone's menu */
+  user-select: none;
 }
 
 .drag-overlay .item-chip {

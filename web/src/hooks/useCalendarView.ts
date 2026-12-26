@@ -6,9 +6,13 @@ import { fromDayString, startOfDay, toDayString } from '../components/calendar/d
 const MODE_KEY = 'orbit.calendarMode'
 const DAY_KEY = 'orbit.calendarDay'
 
+const PHONE_WIDTH = 700 // the same as in styles/phone.css
+
 function loadMode(): CalendarMode {
   const saved = localStorage.getItem(MODE_KEY)
-  return CALENDAR_MODE_NAMES.find((name) => name === saved) ?? 'week'
+  // nothing chosen yet: seven days would be too narrow on a phone
+  const firstMode = window.innerWidth <= PHONE_WIDTH ? 'day' : 'week'
+  return CALENDAR_MODE_NAMES.find((name) => name === saved) ?? firstMode
 }
 
 function loadDay(): Date {

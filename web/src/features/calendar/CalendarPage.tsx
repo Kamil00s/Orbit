@@ -13,6 +13,7 @@ import { useNow } from '../../hooks/useNow'
 import { useMe } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useSharedEvents } from '../../hooks/useSharing'
+import { useSwipe } from '../../hooks/useSwipe'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { formForDay, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
@@ -61,6 +62,7 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
   const goBack = () => changeDay(move(day, -1))
   const goToToday = () => changeDay(startOfDay(now))
   const goForward = () => changeDay(move(day, 1))
+  const swipe = useSwipe(goForward, goBack) // to the left = forward, like turning a page
   useShortcuts({
     arrowleft: goBack,
     arrowright: goForward,
@@ -88,29 +90,31 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
       {items.isError && <ErrorMessage error={items.error} />}
       {items.isSuccess && (
         <CalendarDrag>
-          {mode === 'month' ? (
-            <MonthView
-              month={day}
-              days={days}
-              items={shownItems}
-              now={now}
-              onSelectItem={setSelectedItem}
-              onToggleItem={toggleItem}
-              onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-              onOpenDay={openDay}
-            />
-          ) : (
-            <DaysView
-              days={days}
-              items={shownItems}
-              now={now}
-              onSelectItem={setSelectedItem}
-              onToggleItem={toggleItem}
-              onSelectTime={(moment) => setNewItem(formForTime(moment))}
-              onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-              onOpenDay={openDay}
-            />
-          )}
+          <div className="calendar-page__view" {...swipe}>
+            {mode === 'month' ? (
+              <MonthView
+                month={day}
+                days={days}
+                items={shownItems}
+                now={now}
+                onSelectItem={setSelectedItem}
+                onToggleItem={toggleItem}
+                onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
+                onOpenDay={openDay}
+              />
+            ) : (
+              <DaysView
+                days={days}
+                items={shownItems}
+                now={now}
+                onSelectItem={setSelectedItem}
+                onToggleItem={toggleItem}
+                onSelectTime={(moment) => setNewItem(formForTime(moment))}
+                onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
+                onOpenDay={openDay}
+              />
+            )}
+          </div>
         </CalendarDrag>
       )}
       {setCompleted.isError && (

@@ -56,8 +56,14 @@ export function MonthDay({
             {day.getDate()}
           </button>
           {hiddenCount > 0 && (
-            <button className="more-button" type="button" onClick={() => onOpenDay(day)}>
-              +{hiddenCount} more
+            <button
+              className="more-button"
+              type="button"
+              aria-label={`${hiddenCount} more`} // on a phone only the number is visible
+              onClick={() => onOpenDay(day)}
+            >
+              +{hiddenCount}
+              <span className="more-button__word"> more</span>
             </button>
           )}
         </div>

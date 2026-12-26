@@ -22,6 +22,21 @@
   overflow-y: auto;
 }
 
+.sidebar .sidebar__more {
+  display: none; /* only on a phone */
+}
+
+.sidebar__menu {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sidebar__waiting:empty {
+  display: none; /* no invitations -> no empty gap */
+}
+
 .sidebar__logo {
   margin: 0;
   padding: 0 var(--space-2);

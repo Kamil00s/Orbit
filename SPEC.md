@@ -195,7 +195,7 @@ zadzwonić do dziekanatu
 
 ## 7. Interfejs
 
-- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie nawigacja ląduje na dole.
+- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Dzień, tydzień i miesiąc zawsze mieszczą się w oknie: godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
@@ -324,6 +324,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | SVG | obrazek zapisany jako tekst (linie i kształty), ostry w każdym rozmiarze; tak zrobione są logo i ikony |
 | mapa aktywności (heatmap) | kwadracik na każdy dzień, tym mocniejszy kolor, im więcej razy coś się odbyło |
 | `--index` w CSS | własna zmienna ustawiana z Reacta; dzięki niej każdy słupek rusza chwilę po poprzednim |
+| PWA, manifest | strona, którą można dodać do ekranu telefonu jak aplikację; plik manifestu podaje jej nazwę, ikonę i to, że ma się otwierać na pełnym ekranie |
+| safe area | miejsce, które iPhone zabiera na zegar i pasek na dole; CSS zna je jako `env(safe-area-inset-…)` |
 | Fontsource | czcionka jako paczka pnpm; wysyła ją nasz serwer, a nie Google |
 
 **Frontend**

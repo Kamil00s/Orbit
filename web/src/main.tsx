@@ -11,6 +11,7 @@ import './styles/global.css'
 import './styles/calendar.css'
 import './styles/layout.css'
 import './styles/stats.css'
+import './styles/phone.css' // last, because it changes the ones above
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({

@@ -30,6 +30,7 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
           placeholder="Username"
           aria-label="Username"
           autoComplete="username"
+          autoCapitalize="none" // a phone would start with a capital letter
           autoFocus
         />
         <input

@@ -59,11 +59,11 @@ export const TOUR_STEPS: TourStep[] = [
       'an hour. Tick a person to lay their calendar over yours.',
   },
   {
-    target: 'tabs', // the Invitations button appears there
+    target: 'tabs', // the Invitations button appears next to them
     title: 'Events together',
     text:
-      'Open an event and tick people under Invite. Invitations to you show up here. After ' +
-      '“Accept” the event is in both calendars, but only its owner can edit it.',
+      'Open an event and tick people under Invite. Invitations to you show up next to ' +
+      'the tabs. After “Accept” the event is in both calendars, but only its owner can edit it.',
   },
   {
     target: 'categories',
@@ -74,7 +74,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'calendar-apps',
     title: 'Apple Calendar and others',
     text:
-      'Create a secret link here to see your Orbit calendar in another app. There you can only ' +
+      '“Calendar apps” makes a secret link to see your Orbit calendar in another app. There you can only ' +
       'read it; changes are made in Orbit.',
   },
   {

@@ -193,6 +193,7 @@ body {
 
 .item-form__hours .input {
   flex: 1;
+  min-width: 0; /* may get narrower than the browser would like */
 }
 
 .item-form__repeat {

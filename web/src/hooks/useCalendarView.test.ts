@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { startOfDay } from '../components/calendar/days'
 import { useCalendarView } from './useCalendarView'
@@ -16,6 +16,12 @@ function viewAfterRefresh() {
 
 test('at the beginning it shows this week', () => {
   expect(viewAfterRefresh()).toMatchObject({ mode: 'week', day: startOfDay(new Date()) })
+})
+
+test('on a phone it starts with one day', () => {
+  vi.stubGlobal('innerWidth', 390)
+  expect(viewAfterRefresh().mode).toBe('day')
+  vi.unstubAllGlobals()
 })
 
 test('mode and day are remembered after a refresh', () => {

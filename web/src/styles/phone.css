@@ -1,0 +1,218 @@
+/* What is different on a phone. Loaded last, so these rules win over the same ones elsewhere.
+   env(safe-area-inset-...) = room that the iPhone takes for its clock and the bar at the bottom */
+@media (max-width: 700px) {
+  /* --- the chosen tab on top, the tabs under the thumb --- */
+
+  .app-shell {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: 100dvh; /* d = dynamic: without the part covered by the browser's bar */
+  }
+
+  .app-shell > main {
+    margin: 0;
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+    border: none;
+    border-radius: 0;
+  }
+
+  .sidebar {
+    position: relative; /* the menu below is placed relative to it */
+    order: 1; /* after the tab, although it comes first in the HTML */
+    padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    overflow: visible;
+  }
+
+  .sidebar__logo {
+    display: none;
+  }
+
+  .sidebar nav {
+    display: flex;
+  }
+
+  .sidebar nav .sidebar__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+  }
+
+  .sidebar nav .sidebar__item:hover {
+    background: none; /* on a phone "hover" stays after a tap */
+  }
+
+  .sidebar nav .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sidebar nav [aria-current='page'],
+  .sidebar nav [aria-expanded='true'] {
+    background: none;
+    color: var(--color-text);
+  }
+
+  .sidebar nav [aria-expanded='true'] .icon {
+    color: var(--color-accent);
+  }
+
+  .sidebar__dot {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 10px);
+    width: 8px;
+    height: 8px;
+    background: var(--color-accent);
+    border-radius: 50%;
+  }
+
+  /* everything else from the sidebar: a screen over the tab */
+  .sidebar__menu {
+    display: none;
+  }
+
+  .sidebar__menu--open {
+    position: absolute;
+    z-index: 1; /* above the tab, which comes later in the HTML */
+    right: 0;
+    bottom: 100%; /* it stands on the tabs... */
+    left: 0;
+    height: calc(100dvh - 100%); /* ...and takes the whole screen except them */
+    display: flex;
+    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3) var(--space-3);
+    background: var(--color-bg);
+    overflow-y: auto;
+    animation: fade-in var(--duration);
+  }
+
+  .sidebar__menu .sidebar__item {
+    padding-block: 10px; /* easier to hit with a finger */
+  }
+
+  .undo {
+    bottom: calc(72px + env(safe-area-inset-bottom)); /* above the tabs */
+    width: max-content;
+  }
+
+  .tour {
+    height: 100dvh;
+  }
+
+  /* the iPhone zooms the page when a field has letters smaller than 16px */
+  .input {
+    font-size: 16px;
+  }
+
+  /* --- calendar --- */
+
+  .calendar-page {
+    padding: var(--space-2);
+  }
+
+  .calendar-top__name {
+    display: none; /* the calendars are listed under "More" */
+  }
+
+  .calendar-header {
+    flex-wrap: wrap;
+  }
+
+  .calendar-header__title {
+    flex-basis: 100%; /* a line of its own */
+  }
+
+  .calendar-header .button {
+    padding-inline: 12px;
+  }
+
+  .week__row {
+    grid-template-columns: 40px repeat(var(--day-count), minmax(0, 1fr));
+  }
+
+  .week__hour {
+    padding-right: var(--space-1);
+    font-size: 0.7rem;
+  }
+
+  /* seven days are narrow: titles matter more than hours and margins */
+  .more-button__word,
+  .month-day .item-chip__time,
+  .month-day .item-chip__check {
+    display: none;
+  }
+
+  .month-day .item-chip__open {
+    padding-inline: var(--space-1);
+    font-size: 0.7rem;
+  }
+
+  /* --- tasks --- */
+
+  .item-row__check {
+    width: 22px;
+    height: 22px;
+  }
+
+  .item-row__open {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* --- stats --- */
+
+  .week-bars {
+    gap: var(--space-1);
+  }
+
+  .week-bars__day {
+    white-space: nowrap;
+  }
+
+  .week-bars li:nth-child(odd) .week-bars__day {
+    visibility: hidden; /* a date under every second bar */
+  }
+
+  .week-bars li {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .week-bars__day {
+    align-self: center;
+  }
+
+  /* half a year instead of a year: 26 weeks x 7 days are hidden */
+  .year-map__months span:nth-child(-n + 26),
+  .year-map__day:nth-child(-n + 182) {
+    display: none;
+  }
+}
+
+/* A touch screen: there is no mouse to point with, so nothing can wait for it */
+@media (hover: none) {
+  .day-header {
+    container-type: inline-size; /* lets @container below ask how wide the day is */
+  }
+
+  .day-header__add {
+    opacity: 1;
+  }
+
+  @container (max-width: 80px) {
+    .day-header__add {
+      display: none; /* a week on a phone: it would cover the date */
+    }
+
+    .day-header .item-chip__check {
+      display: none; /* and this one the title; tick it in the day view */
+    }
+  }
+
+  .day-column__resize {
+    height: 14px;
+  }
+}

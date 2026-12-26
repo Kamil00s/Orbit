@@ -82,7 +82,7 @@ test('a full day shows three items and opens the rest in the day view', () => {
   )
 
   expect(screen.queryByText('four')).toBeNull()
-  fireEvent.click(screen.getByText('+2 more'))
+  fireEvent.click(screen.getByRole('button', { name: '2 more' }))
 
   expect(onOpenDay).toHaveBeenCalledWith(new Date('2026-11-27T00:00'))
   expect(onSelectDay).not.toHaveBeenCalled()
@@ -101,7 +101,7 @@ test('taller window shows more items, a very low one still shows one', () => {
   gridHeight = 60
   renderMonth(items)
   expect(screen.getByText('one')).toBeDefined()
-  expect(screen.getByText('+3 more')).toBeDefined()
+  expect(screen.getByRole('button', { name: '3 more' })).toBeDefined()
 })
 
 test('click on an empty place adds, on an item selects it, on a number opens the day', () => {

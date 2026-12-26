@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { Logo } from '../../components/ui/Logo'
+import { useInvitations } from '../../hooks/useInvitations'
+import { useSuggestions } from '../../hooks/useSharing'
 import { useTheme } from '../../hooks/useTheme'
 import { Invitations } from '../sharing/Invitations'
 import { Suggestions } from '../sharing/Suggestions'
@@ -23,8 +25,26 @@ const VIEWS: { name: View; label: string; icon: IconName }[] = [
   { name: 'stats', label: 'Stats', icon: 'stats' },
 ]
 
+/** On a computer: a column on the left. On a phone (phone.css): tabs at the bottom, and the rest
+ * of the column becomes a screen opened with the "More" button. */
 export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout, children }: Props) {
   const { theme, toggleTheme } = useTheme()
+  const [isMenuOpen, setIsMenuOpen] = useState(false) // matters only on a phone
+  const invitations = useInvitations()
+  const suggestions = useSuggestions()
+  // On a phone they are hidden under "More", so the button gets a dot
+  const isSomethingWaiting =
+    (invitations.data ?? []).length > 0 || (suggestions.data ?? []).length > 0
+
+  function choose(chosen: View) {
+    setIsMenuOpen(false)
+    onChangeView(chosen)
+  }
+
+  function startTour() {
+    setIsMenuOpen(false) // the bubbles point at what is under it
+    onStartTour()
+  }
 
   return (
     <aside className="sidebar">
@@ -37,39 +57,54 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
             key={name}
             className="sidebar__item"
             type="button"
-            aria-current={view === name ? 'page' : undefined} // CSS highlights the current one
-            onClick={() => onChangeView(name)}
+            aria-current={view === name && !isMenuOpen ? 'page' : undefined} // highlighted by CSS
+            onClick={() => choose(name)}
           >
             <Icon name={icon} />
             {label}
           </button>
         ))}
-        <Invitations />
-        <Suggestions />
-      </nav>
-      {children}
-      <div className="sidebar__bottom">
-        <button className="sidebar__item" type="button" onClick={toggleTheme}>
-          <Icon name="theme" />
-          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-        </button>
         <button
-          className="sidebar__item"
+          className="sidebar__item sidebar__more"
           type="button"
-          onClick={onOpenFeed}
-          data-tour="calendar-apps"
+          aria-expanded={isMenuOpen}
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          data-tour="more"
         >
-          <Icon name="link" />
-          Calendar apps
+          <Icon name="more" />
+          More
+          {isSomethingWaiting && <span className="sidebar__dot" />}
         </button>
-        <button className="sidebar__item" type="button" onClick={onStartTour}>
-          <Icon name="help" />
-          How it works
-        </button>
-        <button className="sidebar__item" type="button" onClick={onLogout}>
-          <Icon name="logout" />
-          Log out
-        </button>
+      </nav>
+      <div className={isMenuOpen ? 'sidebar__menu sidebar__menu--open' : 'sidebar__menu'}>
+        <div className="sidebar__waiting">
+          <Invitations />
+          <Suggestions />
+        </div>
+        {children}
+        <div className="sidebar__bottom">
+          <button className="sidebar__item" type="button" onClick={toggleTheme}>
+            <Icon name="theme" />
+            {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          </button>
+          <button
+            className="sidebar__item"
+            type="button"
+            onClick={onOpenFeed}
+            data-tour="calendar-apps"
+          >
+            <Icon name="link" />
+            Calendar apps
+          </button>
+          <button className="sidebar__item" type="button" onClick={startTour}>
+            <Icon name="help" />
+            How it works
+          </button>
+          <button className="sidebar__item" type="button" onClick={onLogout}>
+            <Icon name="logout" />
+            Log out
+          </button>
+        </div>
       </div>
     </aside>
   )
