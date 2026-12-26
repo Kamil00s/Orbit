@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Orbit</title>
+    <script>
+      // Before anything is drawn, so the light theme doesn't start with a dark flash.
+      // The rest of the theme code is in src/hooks/useTheme.ts.
+      if (localStorage.getItem('orbit.theme') === 'light') {
+        document.documentElement.dataset.theme = 'light'
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

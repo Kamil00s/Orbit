@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useTheme } from '../../hooks/useTheme'
 import { Invitations } from '../sharing/Invitations'
 import { Suggestions } from '../sharing/Suggestions'
 
@@ -20,6 +21,8 @@ const VIEWS: { name: View; label: string }[] = [
 ]
 
 export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout, children }: Props) {
+  const { theme, toggleTheme } = useTheme()
+
   return (
     <aside className="sidebar">
       <p className="sidebar__logo">Orbit</p>
@@ -40,6 +43,9 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
       </nav>
       {children}
       <div className="sidebar__bottom">
+        <button className="sidebar__item" type="button" onClick={toggleTheme}>
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </button>
         <button
           className="sidebar__item"
           type="button"

@@ -1,11 +1,14 @@
 /* The only place with colors. Components use these variables, never raw values.
-   Dark theme is the default (SPEC.md, rule 6); a light theme will override these later. */
+   Dark theme is the default (SPEC.md, rule 6); the light one is at the bottom. */
 :root {
   color-scheme: dark; /* the browser's own checkboxes, pickers and scrollbars in dark colors */
 
   --color-bg: #121317;
   --color-surface: #1b1d23;
   --color-border: #2b2e36;
+  --color-sidebar: #181a2a; /* a bit of navy, so the sidebar stands apart from the calendar */
+  --color-sidebar-active: #282c4a;
+  --color-today: #171a27; /* background of today in the calendar */
   --color-text: #e6e7ea;
   --color-text-muted: #8c909a;
   --color-accent: #8aa4ff;
@@ -32,4 +35,34 @@
   --space-4: 32px;
   --duration: 200ms;
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* data-theme is set on <html> by useTheme. Only colors change; whatever is not here stays.
+   Category colors are darker than above, because now they lie on white. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: #fbfbfd;
+  --color-surface: #f0f1f6;
+  --color-border: #d5d8e2;
+  --color-sidebar: #e9ebf7;
+  --color-sidebar-active: #d5daf5;
+  --color-today: #f1f3fe;
+  --color-text: #1d1f27;
+  --color-text-muted: #5c6170;
+  --color-accent: #4059c9;
+  --color-accent-text: #ffffff;
+  --color-warning: #925a12;
+  --color-grid: #e4e6ee;
+  --color-backdrop: rgb(30 33 48 / 45%);
+
+  --color-category-blue: #4a66d8;
+  --color-category-green: #2f8f68;
+  --color-category-yellow: #b08a16;
+  --color-category-orange: #c26a2c;
+  --color-category-red: #c4485a;
+  --color-category-pink: #bb4fa2;
+  --color-category-purple: #7a55cc;
+  --color-category-gray: #6d7382;
+  --color-category-none: #8a90a0;
 }

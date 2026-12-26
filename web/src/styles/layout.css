@@ -11,6 +11,7 @@
   gap: var(--space-4);
   min-height: 0;
   padding: var(--space-3);
+  background: var(--color-sidebar);
   border-right: 1px solid var(--color-border);
   overflow-y: auto;
 }
@@ -18,6 +19,7 @@
 .sidebar__logo {
   margin: 0;
   padding: 0 var(--space-2);
+  color: var(--color-accent);
   font-size: 1.2rem;
   font-weight: 600;
 }
@@ -32,6 +34,7 @@
 
 .sidebar__heading h2 {
   margin: 0;
+  color: var(--color-accent);
   font-size: 0.85rem;
   font-weight: 500;
 }
@@ -66,11 +69,12 @@
 .sidebar__item:hover,
 .sidebar__add:hover,
 .sidebar__item[aria-current='page'] {
-  background: var(--color-surface);
+  background: var(--color-sidebar-active);
 }
 
 .sidebar__item[aria-current='page'] {
   color: var(--color-accent);
+  box-shadow: inset 3px 0 var(--color-accent); /* a colored line on the left edge */
 }
 
 .sidebar__item:focus-visible,

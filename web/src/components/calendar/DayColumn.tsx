@@ -37,7 +37,11 @@ export function DayColumn({ day, items, range, now, onSelectItem, onSelectTime }
   }
 
   return (
-    <div ref={setNodeRef} className="day-column" onClick={handleClick}>
+    <div
+      ref={setNodeRef}
+      className={isToday ? 'day-column day-column--today' : 'day-column'}
+      onClick={handleClick}
+    >
       {cutBlocks(blocksForDay(items, day), range).map((block) => (
         <TimedBlock
           key={itemKey(block.item)}

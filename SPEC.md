@@ -197,7 +197,7 @@ zadzwonić do dziekanatu
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Dzień, tydzień i miesiąc zawsze mieszczą się w oknie: godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
-- **Wygląd:** ciemny motyw domyślny (jasny dostępny), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
+- **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
 - **Klawiatura:** `N` szybkie dodawanie, `T` dziś, `←`/`→` wstecz/dalej, `D`/`W`/`M` widok, `?` przewodnik. Później: paleta poleceń pod `Ctrl+K`.
 - **Przewodnik w dymkach:** „How it works” na dole paska po lewej pokazuje po kolei, do czego służą części ekranu. Nowa funkcja = nowy wpis w `tourSteps.ts`.

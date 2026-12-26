@@ -37,7 +37,7 @@ export function DayHeader({
   const hiddenCount = items.length - shownItems.length
 
   return (
-    <div ref={setNodeRef} className="day-header">
+    <div ref={setNodeRef} className={isToday ? 'day-header day-header--today' : 'day-header'}>
       <div className={isToday ? 'day-header__name day-header__name--today' : 'day-header__name'}>
         {day.toLocaleDateString(LOCALE, { weekday: 'short' })} <strong>{day.getDate()}</strong>
         <button
