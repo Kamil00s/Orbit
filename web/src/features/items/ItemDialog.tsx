@@ -5,8 +5,9 @@ import { CategorySelect } from '../../components/category/CategorySelect'
 import { ITEM_TYPE_NAMES, ITEM_TYPES } from '../../components/item/itemTypes'
 import { Dialog } from '../../components/ui/Dialog'
 import { HoursFields } from './HoursFields'
-import { buildItem, buildSuggestion, type ItemForm } from './itemForm'
+import { buildItem, buildSuggestion, withDay, type ItemForm } from './itemForm'
 import { PersonSelect } from './PersonSelect'
+import { RepeatFields } from './RepeatFields'
 
 type Props = {
   title: string
@@ -96,13 +97,14 @@ export function ItemDialog({
           className="input"
           type="date"
           value={form.day}
-          onChange={(event) => change({ day: event.target.value })}
+          onChange={(event) => setForm(withDay(form, event.target.value))}
           aria-label="Day"
           required={hasHours}
         />
         {hasHours && (
           <HoursFields startTime={form.startTime} endTime={form.endTime} onChange={change} />
         )}
+        {hasHours && !isSuggestion && <RepeatFields form={form} onChange={change} />}
         {errorMessage && <p className="status status--error">{errorMessage}</p>}
         <div className="dialog__actions">
           <button className="button" type="submit" disabled={isSaving}>

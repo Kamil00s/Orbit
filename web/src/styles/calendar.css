@@ -20,18 +20,37 @@
   pointer-events: none; /* clicks go through to the hours below */
 }
 
+/* name of the calendar on the left, quick add on the rest */
+.calendar-top {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.calendar-top__name {
+  flex-shrink: 0;
+  max-width: 45%;
+  margin: 0;
+  padding-top: var(--space-1);
+  font-size: 1.4rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .calendar-header {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .calendar-header__title {
-  min-width: 380px; /* fits the longest title, so the arrows stay in place */
+  min-width: 300px; /* fits the longest title, so the arrows stay in place */
   margin: 0;
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 500;
 }
 
 .calendar-header__modes {
@@ -54,42 +73,65 @@
   min-height: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow-y: auto; /* needed only in a very low window, normally everything fits */
   animation: fade-in var(--duration);
 }
 
-/* hours + equal days (DaysView sets --day-count: 1 or 7); the header and the body use the same columns */
+/* hours + equal days (DaysView sets --day-count: 1 or 7); header and hours use the same columns */
 .week__row {
   display: grid;
   grid-template-columns: 56px repeat(var(--day-count), minmax(0, 1fr));
 }
 
 .week__row--header {
-  max-height: 40%;
   border-bottom: 1px solid var(--color-border);
-  overflow-y: auto;
-  scrollbar-gutter: stable; /* same room for the scrollbar as in the body -> columns line up */
 }
 
+/* takes all the height that is left; 14px per hour is the least that can still be read */
 .week__row--hours {
-  height: calc(24 * var(--hour-height));
+  flex: 1;
+  min-height: calc(var(--hour-count) * 14px);
 }
 
-.week__body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+.week__hours {
+  display: flex;
+  flex-direction: column;
 }
 
 .week__hour {
-  height: var(--hour-height);
+  flex: 1; /* all hours share the height equally */
+  min-height: 0;
   padding-right: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.75rem;
   line-height: 1;
   text-align: right;
   transform: translateY(-0.4em); /* the label sits on its line */
+}
+
+.week__hour:first-child {
+  transform: translateY(3px); /* above it there is no room */
+}
+
+.week__night {
+  align-self: start;
+  padding: var(--space-2) 0;
+  background: none;
+  color: var(--color-text-muted);
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.week__night[aria-pressed='true'],
+.week__night:hover {
+  color: var(--color-accent);
+}
+
+.week__night:focus-visible,
+.more-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .day-header {
@@ -102,7 +144,8 @@
 }
 
 .day-header__name {
-  padding: var(--space-1);
+  position: relative;
+  padding: 2px var(--space-1);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -111,8 +154,18 @@
   color: var(--color-accent);
 }
 
+/* one under another in the week; side by side in the wide day view */
+.day-header__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 2px;
+}
+
 .day-header__add {
-  padding: 0;
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px var(--space-2);
   background: none;
   color: var(--color-text-muted);
   border: none;
@@ -128,22 +181,75 @@
   opacity: 1;
 }
 
+.more-button {
+  padding: 0 var(--space-1);
+  background: none;
+  color: var(--color-text-muted);
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.more-button:hover {
+  color: var(--color-text);
+}
+
 .day-column {
   position: relative; /* blocks inside are placed relative to the day */
   border-left: 1px solid var(--color-grid);
   /* a line every hour, drawn as a repeating background instead of 168 elements */
   background-image: linear-gradient(var(--color-grid) 1px, transparent 1px);
-  background-size: 100% var(--hour-height);
+  background-size: 100% calc(100% / var(--hour-count));
   cursor: pointer;
 }
 
 .day-column__block {
   position: absolute;
+  container-type: size; /* lets @container below ask how tall it is */
   padding: 1px;
 }
 
 .day-column__block .item-chip {
   height: 100%;
+}
+
+/* a low block has room for one line: title and hours next to each other.
+   @container asks about the size of the block, not of the window (that would be @media) */
+@container (max-height: 36px) {
+  .day-column__block .item-chip {
+    flex-direction: row;
+    gap: var(--space-1);
+    padding-block: 0;
+  }
+
+  .day-column__block .item-chip__title {
+    flex-shrink: 1;
+  }
+}
+
+/* half an hour in a low window */
+@container (max-height: 18px) {
+  .day-column__block .item-chip,
+  .day-column__block .item-chip__time {
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+}
+
+.day-column__block .draggable {
+  height: 100%;
+}
+
+/* the bottom edge of an event: grab it to change the length */
+.day-column__resize {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  cursor: ns-resize;
 }
 
 .day-column__now {
@@ -177,16 +283,12 @@
   color: var(--color-text-muted);
   font-size: 0.85rem;
   text-align: center;
-  overflow-y: hidden; /* scrollbar-gutter works only together with overflow */
-  scrollbar-gutter: stable; /* the same trick as in the week: names line up with days */
 }
 
 .month__grid {
   flex: 1;
-  grid-auto-rows: minmax(116px, 1fr); /* equal weeks; on a low screen they scroll */
+  grid-auto-rows: minmax(0, 1fr); /* equal weeks, together as tall as the window */
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 .month-day {
@@ -210,7 +312,13 @@
   cursor: default;
 }
 
-.month-day__button {
+.month-day__top {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.month-day__number {
   padding: 0 var(--space-1);
   background: none;
   color: var(--color-text-muted);
@@ -221,11 +329,11 @@
   cursor: pointer;
 }
 
-.month-day__button:hover {
+.month-day__number:hover {
   color: var(--color-text);
 }
 
-.month-day__button:focus-visible {
+.month-day__number:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
@@ -243,6 +351,27 @@
 
 .month-day .item-chip__title {
   flex-shrink: 1; /* a long title gives way, the hour stays visible */
+}
+
+.month-day--over {
+  background: var(--color-surface);
+}
+
+/* --- dragging --- */
+
+.draggable {
+  width: 100%;
+  min-width: 0;
+  touch-action: manipulation; /* no zooming when it's held on a phone */
+}
+
+.drag-overlay .item-chip {
+  height: 100%; /* as tall as the original */
+}
+
+/* the original stays in its place, pale; a copy follows the pointer */
+.draggable--active {
+  opacity: 0.35;
 }
 
 /* --- item --- */

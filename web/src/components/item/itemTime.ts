@@ -6,6 +6,21 @@ export function isTimed(item: Item): item is TimedItem {
   return 'starts_at' in item
 }
 
+/** Filled for one occurrence of a repeating event: the day that names it. */
+export function occurrenceDay(item: Item): string | null {
+  return isTimed(item) ? item.occurrence_day : null
+}
+
+/** Unique name for React's `key`. Occurrences share the id of their series, so the day is added. */
+export function itemKey(item: Item): string {
+  return `${item.id} ${occurrenceDay(item) ?? ''}`
+}
+
+/** Someone else's event can only be looked at. */
+export function canBeMoved(item: Item): boolean {
+  return !isTimed(item) || item.sharedBy === undefined
+}
+
 /** Suggested, but the owner of the calendar hasn't accepted it yet. */
 export function isWaiting(item: Item): boolean {
   return isTimed(item) && item.proposed_by !== null

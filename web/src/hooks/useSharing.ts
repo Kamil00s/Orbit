@@ -41,7 +41,7 @@ export function useSuggestions() {
 
 /** Someone else's event in the shape the calendar draws, with a note whose it is. */
 function toTimedItem(event: SharedEvent, owner: User): TimedItem {
-  return { ...event, category: null, sharedBy: owner }
+  return { ...event, category: null, repeat: null, sharedBy: owner }
 }
 
 /**

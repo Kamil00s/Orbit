@@ -1,0 +1,64 @@
+import type { Item, ItemCreate, TimedItem } from '../../api/client'
+import type { DragData, DropData } from '../../components/calendar/dragData'
+import { toDayString } from '../../components/calendar/days'
+import { isTimed } from '../../components/item/itemTime'
+import { buildItem, formForItem, withDay } from '../items/itemForm'
+
+const STEP = 15 // dragging moves by quarters of an hour
+const MINUTE = 60_000 // in milliseconds
+const DAY = 24 * 60 * MINUTE
+const MINUTES_WITHOUT_END = 60 // an event with no end is drawn as one hour, so we resize from that
+
+/**
+ * The item after it was dropped, as data for the API. Null = nothing changes.
+ * `minutes`: how far down it was dragged, in the scale of the hours.
+ */
+export function dropItem(drag: DragData, drop: DropData, minutes: number): ItemCreate | null {
+  const { item } = drag
+  if (!isTimed(item)) return moveToDay(item, drop.day)
+  if (drag.kind === 'resize') return resize(item, roundToStep(minutes))
+  if (drop.kind === 'strip') return null // an event must keep its hour
+  const movedMinutes = drop.kind === 'hours' ? roundToStep(minutes) : 0
+  // Math.round: between two midnights there can be 23 or 25 hours (clock change)
+  const movedDays = Math.round((drop.day.getTime() - drag.day.getTime()) / DAY)
+  return moveEvent(item, movedDays, movedMinutes)
+}
+
+function roundToStep(minutes: number): number {
+  return Math.round(minutes / STEP) * STEP
+}
+
+function moveToDay(item: Item, day: Date): ItemCreate | null {
+  const form = formForItem(item)
+  const newDay = toDayString(day)
+  return form.day === newDay ? null : buildItem({ ...form, day: newDay })
+}
+
+function moveEvent(item: TimedItem, days: number, minutes: number): ItemCreate | null {
+  if (days === 0 && minutes === 0) return null
+  const start = new Date(item.starts_at)
+  // setDate/setMinutes move the clock on the wall: 10:00 stays 10:00 over the clock change
+  start.setDate(start.getDate() + days)
+  start.setMinutes(start.getMinutes() + minutes)
+  const end = item.ends_at === null ? null : new Date(start.getTime() + duration(item))
+  return withTimes(item, start, end)
+}
+
+function resize(item: TimedItem, minutes: number): ItemCreate | null {
+  if (minutes === 0) return null
+  const start = new Date(item.starts_at)
+  const length = Math.max(duration(item) + minutes * MINUTE, STEP * MINUTE) // never below 15 min
+  return withTimes(item, start, new Date(start.getTime() + length))
+}
+
+function duration(item: TimedItem): number {
+  if (item.ends_at === null) return MINUTES_WITHOUT_END * MINUTE
+  return new Date(item.ends_at).getTime() - new Date(item.starts_at).getTime()
+}
+
+/** Everything as it was (title, category, repeating), only the times are new. */
+function withTimes(item: TimedItem, start: Date, end: Date | null): ItemCreate | null {
+  const data = buildItem(withDay(formForItem(item), toDayString(start)))
+  if (!('starts_at' in data)) return null // never happens for an event; TypeScript can't know
+  return { ...data, starts_at: start.toISOString(), ends_at: end && end.toISOString() }
+}

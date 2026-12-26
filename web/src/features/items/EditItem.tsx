@@ -1,8 +1,12 @@
-import type { Item } from '../../api/client'
+import { useState } from 'react'
+
+import type { Item, ItemCreate, Scope } from '../../api/client'
+import { occurrenceDay } from '../../components/item/itemTime'
 import { useCategories } from '../../hooks/useCategories'
 import { useDeleteItem, useUpdateItem } from '../../hooks/useItems'
 import { ItemDialog } from './ItemDialog'
 import { formForItem } from './itemForm'
+import { ScopeDialog } from './ScopeDialog'
 
 type Props = { item: Item; onClose: () => void }
 
@@ -11,18 +15,52 @@ export function EditItem({ item, onClose }: Props) {
   const categories = useCategories()
   const updateItem = useUpdateItem()
   const deleteItem = useDeleteItem()
-  const error = updateItem.error ?? deleteItem.error
+  // Repeating event: what the user wants to do, while we ask "only this or all future?"
+  const [waitingSave, setWaitingSave] = useState<ItemCreate | null>(null)
+  const [isDeleteWaiting, setIsDeleteWaiting] = useState(false)
+  const isOccurrence = occurrenceDay(item) !== null
+  const isSaving = updateItem.isPending || deleteItem.isPending
+  const errorMessage = (updateItem.error ?? deleteItem.error)?.message ?? null
+
+  function save(data: ItemCreate, scope: Scope) {
+    updateItem.mutate({ item, data, scope }, { onSuccess: onClose })
+  }
+
+  function remove(scope: Scope) {
+    deleteItem.mutate({ item, scope }, { onSuccess: onClose })
+  }
 
   return (
-    <ItemDialog
-      title="Edit"
-      initialForm={formForItem(item)}
-      categories={categories.data ?? []}
-      onSave={(data) => updateItem.mutate({ id: item.id, data }, { onSuccess: onClose })}
-      onDelete={() => deleteItem.mutate(item.id, { onSuccess: onClose })}
-      onClose={onClose}
-      isSaving={updateItem.isPending || deleteItem.isPending}
-      errorMessage={error?.message ?? null}
-    />
+    <>
+      <ItemDialog
+        title="Edit"
+        initialForm={formForItem(item)}
+        categories={categories.data ?? []}
+        onSave={(data) => (isOccurrence ? setWaitingSave(data) : save(data, 'this'))}
+        onDelete={() => (isOccurrence ? setIsDeleteWaiting(true) : remove('this'))}
+        onClose={onClose}
+        isSaving={isSaving}
+        errorMessage={errorMessage}
+      />
+      {waitingSave !== null && (
+        <ScopeDialog
+          title="Save repeating event"
+          note="“Only this event” keeps the way it repeats unchanged."
+          onChoose={(scope) => save(waitingSave, scope)}
+          onClose={() => setWaitingSave(null)}
+          isSaving={isSaving}
+          errorMessage={errorMessage}
+        />
+      )}
+      {isDeleteWaiting && (
+        <ScopeDialog
+          title="Delete repeating event"
+          onChoose={remove}
+          onClose={() => setIsDeleteWaiting(false)}
+          isSaving={isSaving}
+          errorMessage={errorMessage}
+        />
+      )}
+    </>
   )
 }

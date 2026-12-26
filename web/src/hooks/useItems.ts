@@ -3,26 +3,32 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createItem,
   deleteItem,
+  deleteOccurrence,
   fetchDayItems,
   fetchItemsBetween,
   setCompleted,
   updateItem,
+  updateOccurrence,
   type DayItem,
+  type Item,
   type ItemCreate,
+  type Scope,
 } from '../api/client'
 import { toDayString } from '../components/calendar/days'
+import { isTimed, itemKey, occurrenceDay } from '../components/item/itemTime'
 
 // The query key is the name of this data in TanStack Query's cache. All item keys start with
 // 'items', so invalidating ['items'] refreshes every list at once.
 export const ITEMS_KEY = ['items']
 const DAY_ITEMS_KEY = [...ITEMS_KEY, 'without-hours']
+const BETWEEN_KEY = [...ITEMS_KEY, 'between'] // beginning of the key of every calendar range
 
 /** Items on these days. Every range has its own key, so a visited week is remembered. */
 export function useItemsBetween(first: Date, last: Date) {
   const firstDay = toDayString(first)
   const lastDay = toDayString(last)
   return useQuery({
-    queryKey: [...ITEMS_KEY, 'between', firstDay, lastDay],
+    queryKey: [...BETWEEN_KEY, firstDay, lastDay],
     queryFn: () => fetchItemsBetween(firstDay, lastDay),
   })
 }
@@ -41,19 +47,56 @@ export function useCreateItem() {
   })
 }
 
+type Update = { item: Item; data: ItemCreate; scope: Scope }
+
+/** A repeating event has its own address, because we must say which occurrence we mean. */
+function sendUpdate({ item, data, scope }: Update): Promise<Item> {
+  const day = occurrenceDay(item)
+  return day === null ? updateItem(item.id, data) : updateOccurrence(item.id, day, scope, data)
+}
+
+/** How the item will look after the change. A changed type waits for the server's answer. */
+export function applyChange(item: Item, data: ItemCreate): Item {
+  if (isTimed(item) && 'starts_at' in data) {
+    const { title, starts_at, ends_at = null } = data
+    return { ...item, title, starts_at, ends_at }
+  }
+  if (!isTimed(item) && !('starts_at' in data)) {
+    return { ...item, title: data.title, due_at: data.due_at ?? null }
+  }
+  return item
+}
+
+/** Optimistic, like ticking a task below: a dragged item must not jump back for a moment. */
 export function useUpdateItem() {
   const queryClient = useQueryClient()
   return useMutation({
-    // mutationFn takes one argument, so id and data come together in one object
-    mutationFn: ({ id, data }: { id: number; data: ItemCreate }) => updateItem(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+    mutationFn: sendUpdate,
+    onMutate: async ({ item, data }) => {
+      await queryClient.cancelQueries({ queryKey: BETWEEN_KEY })
+      // "Queries", not "Query": the item can be in a remembered week and in a remembered month
+      const previous = queryClient.getQueriesData<Item[]>({ queryKey: BETWEEN_KEY })
+      queryClient.setQueriesData<Item[]>({ queryKey: BETWEEN_KEY }, (items) =>
+        items?.map((old) => (itemKey(old) === itemKey(item) ? applyChange(old, data) : old)),
+      )
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      for (const [queryKey, items] of context?.previous ?? []) {
+        queryClient.setQueryData(queryKey, items)
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
   })
 }
 
 export function useDeleteItem() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: deleteItem,
+    mutationFn: ({ item, scope }: { item: Item; scope: Scope }) => {
+      const day = occurrenceDay(item)
+      return day === null ? deleteItem(item.id) : deleteOccurrence(item.id, day, scope)
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
   })
 }

@@ -17,6 +17,8 @@ const EVENT: TimedItem = {
   starts_at: '2026-11-24T09:00:00Z',
   ends_at: null,
   proposed_by: null,
+  repeat: null,
+  occurrence_day: null,
 }
 const TASK: Item = {
   ...BASE,
@@ -28,7 +30,7 @@ const TASK: Item = {
 }
 
 function renderWeek(items: Item[], days = weekDays(MONDAY)) {
-  const callbacks = { onSelectItem: vi.fn(), onSelectTime: vi.fn(), onSelectDay: vi.fn() }
+  const callbacks = { onSelectItem: vi.fn(), onSelectTime: vi.fn(), onSelectDay: vi.fn(), onOpenDay: vi.fn() }
   const now = new Date('2026-11-24T12:00')
   const { container } = render(
     <DaysView days={days} items={items} now={now} {...callbacks} />,
@@ -68,9 +70,9 @@ test('click on an event selects it and does not start a new one', () => {
 test('click on an empty place picks the half hour that was clicked', () => {
   const { columns, onSelectTime } = renderWeek([])
   // jsdom draws nothing, so every element has size 0: we say how tall the column is
-  columns[1].getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440)
+  columns[1].getBoundingClientRect = () => new DOMRect(0, 0, 100, 16 * 60) // 16 hours, from 7:00
 
-  fireEvent.click(columns[1], { clientY: 10 * 60 + 47 })
+  fireEvent.click(columns[1], { clientY: 3 * 60 + 47 })
 
   expect(onSelectTime).toHaveBeenCalledWith(new Date('2026-11-24T10:30'))
 })

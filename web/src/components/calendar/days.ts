@@ -14,10 +14,14 @@ export function addDays(day: Date, count: number): Date {
   return result
 }
 
+/** 0 = Monday, like in the backend. JavaScript counts from Sunday. */
+export function weekdayOf(day: Date): number {
+  return (day.getDay() + 6) % 7
+}
+
 /** Monday of the week that contains this moment. */
 export function startOfWeek(moment: Date): Date {
-  const daysSinceMonday = (moment.getDay() + 6) % 7 // getDay(): Sunday is 0, Monday is 1
-  return addDays(startOfDay(moment), -daysSinceMonday)
+  return addDays(startOfDay(moment), -weekdayOf(moment))
 }
 
 export function weekDays(monday: Date): Date[] {
@@ -30,10 +34,15 @@ export function addMonths(day: Date, count: number): Date {
   return new Date(day.getFullYear(), day.getMonth() + count, 1)
 }
 
-/** Always six whole weeks (the longest month needs them), so the grid never changes height. */
+/** Whole weeks that cover the month: 4 to 6. Fewer weeks = taller squares on the screen. */
 export function monthDays(day: Date): Date[] {
   const firstMonday = startOfWeek(addMonths(day, 0))
-  return Array.from({ length: 6 * 7 }, (_, index) => addDays(firstMonday, index))
+  const nextMonth = addMonths(day, 1)
+  const days: Date[] = []
+  for (let monday = firstMonday; monday < nextMonth; monday = addDays(monday, 7)) {
+    days.push(...weekDays(monday))
+  }
+  return days
 }
 
 /** 2026-11-24. Not toISOString(): that one converts to UTC and can give the day before. */

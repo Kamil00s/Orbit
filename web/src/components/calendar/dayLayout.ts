@@ -4,7 +4,7 @@ import { addDays, startOfDay } from './days'
 
 export const MINUTES_IN_DAY = 24 * 60
 const MINUTES_WITHOUT_END = 60 // how tall to draw an event with no end; nothing is saved
-const SHORTEST_BLOCK = 20 // shorter ones would be too small to read and click
+const SHORTEST_BLOCK = 30 // shorter ones would be too small to read and click
 
 /** Where to draw one event in a day column. Minutes are counted from midnight on the clock. */
 export type Block = {

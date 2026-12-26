@@ -154,6 +154,62 @@ body {
   flex: 1;
 }
 
+.item-form__repeat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.item-form__repeat label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.item-form__repeat .input[type='number'] {
+  width: 72px;
+}
+
+.weekday-picker {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.weekday-picker__day {
+  flex: 1;
+  padding: var(--space-1) 0;
+  font-size: 0.85rem;
+}
+
+.weekday-picker__day[aria-pressed='true'] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.scope-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.quick-add {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: var(--space-1);
+}
+
+.quick-add__input {
+  width: 100%;
+}
+
+.quick-add__hint {
+  min-height: 1.5em; /* keeps its place when empty, so the calendar doesn't jump */
+  margin: 2px var(--space-1) 0;
+  font-size: 0.85rem;
+}
+
 .item-form .input {
   background: var(--color-bg);
 }

@@ -1,4 +1,5 @@
 import type { Item } from '../../api/client'
+import { useHeight } from '../../hooks/useHeight'
 import { LOCALE, toDayString } from './days'
 import { MonthDay } from './MonthDay'
 
@@ -12,8 +13,20 @@ type Props = {
   onOpenDay: (day: Date) => void
 }
 
-/** Six weeks one under another. Only draws, like DaysView. */
+const NUMBER_HEIGHT = 28 // pixels taken by the day number
+const CHIP_HEIGHT = 23 // one chip with the gap below it
+
+/** How many items fit in a square of this height. At least one, also on a very low screen. */
+function chipsThatFit(squareHeight: number): number {
+  return Math.max(1, Math.floor((squareHeight - NUMBER_HEIGHT) / CHIP_HEIGHT))
+}
+
+/** Weeks one under another, always as tall as the window. Only draws, like DaysView. */
 export function MonthView({ month, days, items, now, onSelectItem, onSelectDay, onOpenDay }: Props) {
+  const { ref, height } = useHeight()
+  const weekCount = days.length / 7
+  const maxChips = chipsThatFit(height / weekCount)
+
   return (
     <div className="month">
       <div className="month__names">
@@ -21,13 +34,14 @@ export function MonthView({ month, days, items, now, onSelectItem, onSelectDay, 
           <div key={toDayString(day)}>{day.toLocaleDateString(LOCALE, { weekday: 'short' })}</div>
         ))}
       </div>
-      <div className="month__grid">
+      <div className="month__grid" ref={ref}>
         {days.map((day) => (
           <MonthDay
             key={toDayString(day)}
             day={day}
             isOutside={day.getMonth() !== month.getMonth()}
             items={items}
+            maxChips={maxChips}
             now={now}
             onSelectItem={onSelectItem}
             onSelectDay={onSelectDay}

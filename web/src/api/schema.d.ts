@@ -90,6 +90,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/quick-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Quick Add
+         * @description What we understood from a sentence, ready to be sent to POST /api/items.
+         */
+        post: operations["parse_quick_add_api_items_quick_add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{item_id}": {
         parameters: {
             query?: never;
@@ -120,6 +140,24 @@ export interface paths {
         put: operations["set_completed_api_items__item_id__completed_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/occurrences/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Occurrence */
+        put: operations["update_occurrence_api_items__item_id__occurrences__day__put"];
+        post?: never;
+        /** Delete Occurrence */
+        delete: operations["delete_occurrence_api_items__item_id__occurrences__day__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -402,7 +440,7 @@ export interface components {
             type: "deadline";
         };
         /** EventCreate */
-        EventCreate: {
+        "EventCreate-Input": {
             /**
              * Starts At
              * Format: date-time
@@ -419,6 +457,27 @@ export interface components {
              * @constant
              */
             type: "event";
+            repeat?: components["schemas"]["Repeat-Input"] | null;
+        };
+        /** EventCreate */
+        "EventCreate-Output": {
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Title */
+            title: string;
+            /** Category Id */
+            category_id?: number | null;
+            /**
+             * Type
+             * @constant
+             */
+            type: "event";
+            repeat?: components["schemas"]["Repeat-Output"] | null;
         };
         /** EventRead */
         EventRead: {
@@ -445,6 +504,9 @@ export interface components {
             /** Ends At */
             ends_at: string | null;
             proposed_by: components["schemas"]["UserRead"] | null;
+            repeat: components["schemas"]["Repeat-Output"] | null;
+            /** Occurrence Day */
+            occurrence_day: string | null;
         };
         /** ExamCreate */
         ExamCreate: {
@@ -602,6 +664,60 @@ export interface components {
              */
             type: "note";
         };
+        /**
+         * QuickAddText
+         * @description One sentence, like "lekarz jutro 9:00".
+         */
+        QuickAddText: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * Repeat
+         * @description How an event repeats: "every 2 weeks on Monday and Wednesday, until 31 January".
+         */
+        "Repeat-Input": {
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            /**
+             * Interval
+             * @default 1
+             */
+            interval?: number;
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays?: number[];
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * Repeat
+         * @description How an event repeats: "every 2 weeks on Monday and Wednesday, until 31 January".
+         */
+        "Repeat-Output": {
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            /**
+             * Interval
+             * @default 1
+             */
+            interval?: number;
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays?: number[];
+            /** Until */
+            until?: string | null;
+        };
         /** ShareCreate */
         ShareCreate: {
             /** Username */
@@ -638,6 +754,8 @@ export interface components {
             /** Ends At */
             ends_at: string | null;
             proposed_by: components["schemas"]["UserRead"] | null;
+            /** Occurrence Day */
+            occurrence_day: string | null;
             /**
              * Created At
              * Format: date-time
@@ -897,7 +1015,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventCreate"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
             };
         };
         responses: {
@@ -952,6 +1070,41 @@ export interface operations {
             };
         };
     };
+    parse_quick_add_api_items_quick_add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickAddText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCreate-Output"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_item_api_items__item_id__put: {
         parameters: {
             query?: never;
@@ -965,7 +1118,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventCreate"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
             };
         };
         responses: {
@@ -1045,6 +1198,80 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_occurrence_api_items__item_id__occurrences__day__put: {
+        parameters: {
+            query: {
+                scope: "this" | "following";
+            };
+            header?: never;
+            path: {
+                item_id: number;
+                day: string;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_occurrence_api_items__item_id__occurrences__day__delete: {
+        parameters: {
+            query: {
+                scope: "this" | "following";
+            };
+            header?: never;
+            path: {
+                item_id: number;
+                day: string;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

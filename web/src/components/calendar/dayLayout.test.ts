@@ -14,6 +14,8 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     title: `event ${id}`,
     category: null,
     proposed_by: null,
+    repeat: null,
+    occurrence_day: null,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     created_at: '2026-11-17T10:00:00Z',
@@ -64,8 +66,8 @@ test('event ending exactly at midnight does not appear on the next day', () => {
 })
 
 test('a very short event is still big enough to click, also just before midnight', () => {
-  expect(times([event(1, '2026-11-24T10:00', '2026-11-24T10:05')], TUESDAY)).toEqual([[600, 620]])
-  expect(times([event(2, '2026-11-24T23:58')], TUESDAY)).toEqual([[1420, 1440]])
+  expect(times([event(1, '2026-11-24T10:00', '2026-11-24T10:05')], TUESDAY)).toEqual([[600, 630]])
+  expect(times([event(2, '2026-11-24T23:58')], TUESDAY)).toEqual([[1410, 1440]])
 })
 
 test('10:00 stays at 10:00 on the days of clock changes', () => {
@@ -81,7 +83,7 @@ test('an event that ends "before" its start on the clock still has a height', ()
   const item = { ...event(1, '2026-10-25T00:00'), starts_at: '2026-10-25T00:50:00Z' }
   const items = [{ ...item, ends_at: '2026-10-25T01:10:00Z' }]
 
-  expect(times(items, new Date('2026-10-25T00:00'))).toEqual([[170, 190]])
+  expect(times(items, new Date('2026-10-25T00:00'))).toEqual([[170, 200]])
 })
 
 test('events one after another use the full width', () => {

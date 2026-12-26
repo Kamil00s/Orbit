@@ -17,7 +17,9 @@ test('each view shows its days', () => {
   expect(range(month.days(TUESDAY))).toEqual(['2026-10-26', '2026-12-06', 42])
 })
 
-test('month that needs all six weeks fits in the grid', () => {
+test('month takes as many weeks as it needs: four, five or six', () => {
+  expect(range(month.days(new Date('2027-02-10T00:00')))).toEqual(['2027-02-01', '2027-02-28', 28])
+  expect(range(month.days(new Date('2026-10-10T00:00')))).toEqual(['2026-09-28', '2026-11-01', 35])
   // 1 August 2026 is a Saturday and the month has 31 days
   expect(range(month.days(new Date('2026-08-15T00:00')))).toEqual(['2026-07-27', '2026-09-06', 42])
 })
@@ -26,7 +28,8 @@ test.each(['2026-03-15', '2026-10-15'])('month with a clock change has no lost d
   const days = month.days(new Date(`${text}T00:00`))
 
   expect(days.every((date) => date.getHours() === 0)).toBe(true)
-  expect(new Set(days.map(toDayString)).size).toBe(42)
+  expect(new Set(days.map(toDayString)).size).toBe(days.length) // none twice
+  expect(days.length % 7).toBe(0)
 })
 
 test('arrows move by a day, a week and a month', () => {

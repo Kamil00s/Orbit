@@ -9,13 +9,17 @@ import { isTimed } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useItemsBetween } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
+import { useMe } from '../../hooks/useSession'
 import { useSharedEvents } from '../../hooks/useSharing'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { EditItem } from '../items/EditItem'
 import { formForDay, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
+import { QuickAdd } from '../items/QuickAdd'
 import { SharedEvent } from '../sharing/SharedEvent'
+import { CalendarDrag } from './CalendarDrag'
 import { CalendarHeader } from './CalendarHeader'
+import { calendarName } from './calendarName'
 
 type Props = {
   people: User[] // everyone who shares a calendar with me
@@ -26,6 +30,7 @@ type Props = {
 /** The Calendar tab: a day, week or month, with other people's calendars laid over mine. */
 export function CalendarPage({ people, visible, onShowPerson }: Props) {
   const now = useNow()
+  const me = useMe()
   const [mode, setMode] = useState<CalendarMode>('week')
   const [day, setDay] = useState(() => startOfDay(new Date())) // the view shows what's around it
   const [newItem, setNewItem] = useState<ItemForm | null>(null) // null = window closed
@@ -37,6 +42,7 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
   const visiblePeople = people.filter((person) => visible.ownerIds.includes(person.id))
   const shared = useSharedEvents(visiblePeople, days[0], lastDay)
 
+  const shownPeople = visible.mine && me.data ? [me.data, ...visiblePeople] : visiblePeople
   const myItems = visible.mine ? (items.data ?? []) : []
   const shownItems = [...myItems, ...shared.events]
   // Filled when the selected event is someone else's: it opens in a read-only window
@@ -50,6 +56,10 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
 
   return (
     <main className="calendar-page">
+      <div className="calendar-top">
+        <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
+        <QuickAdd />
+      </div>
       <CalendarHeader
         mode={mode}
         day={day}
@@ -60,26 +70,30 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
       />
       {items.isPending && <div className="skeleton skeleton--calendar" />}
       {items.isError && <ErrorMessage error={items.error} />}
-      {items.isSuccess && mode === 'month' && (
-        <MonthView
-          month={day}
-          days={days}
-          items={shownItems}
-          now={now}
-          onSelectItem={setSelectedItem}
-          onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-          onOpenDay={openDay}
-        />
-      )}
-      {items.isSuccess && mode !== 'month' && (
-        <DaysView
-          days={days}
-          items={shownItems}
-          now={now}
-          onSelectItem={setSelectedItem}
-          onSelectTime={(moment) => setNewItem(formForTime(moment))}
-          onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-        />
+      {items.isSuccess && (
+        <CalendarDrag>
+          {mode === 'month' ? (
+            <MonthView
+              month={day}
+              days={days}
+              items={shownItems}
+              now={now}
+              onSelectItem={setSelectedItem}
+              onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
+              onOpenDay={openDay}
+            />
+          ) : (
+            <DaysView
+              days={days}
+              items={shownItems}
+              now={now}
+              onSelectItem={setSelectedItem}
+              onSelectTime={(moment) => setNewItem(formForTime(moment))}
+              onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
+              onOpenDay={openDay}
+            />
+          )}
+        </CalendarDrag>
       )}
       {shared.isError && (
         <p className="status status--error">Could not load a shared calendar.</p>

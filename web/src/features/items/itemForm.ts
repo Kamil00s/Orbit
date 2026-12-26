@@ -1,6 +1,7 @@
-import type { Item, ItemCreate, ItemType, SuggestionCreate } from '../../api/client'
-import { addDays, toDayString, toTimeString } from '../../components/calendar/days'
+import type { Item, ItemCreate, ItemType, Repeat, SuggestionCreate } from '../../api/client'
+import { addDays, fromDayString, toDayString, toTimeString, weekdayOf } from '../../components/calendar/days'
 import { isTimed } from '../../components/item/itemTime'
+import { moveWeekday, type Frequency } from '../../components/item/repeat'
 
 /** What the form holds. Everything is text, like in HTML inputs; empty text = not filled in. */
 export type ItemForm = {
@@ -11,6 +12,10 @@ export type ItemForm = {
   day: string // 2026-11-24
   startTime: string // 10:00
   endTime: string
+  frequency: Frequency | '' // how it repeats; empty = it doesn't
+  interval: string // 2 = every second week
+  weekdays: number[] // 0 = Monday
+  until: string // 2027-01-31
 }
 
 export const EMPTY_FORM: ItemForm = {
@@ -21,6 +26,10 @@ export const EMPTY_FORM: ItemForm = {
   day: '',
   startTime: '',
   endTime: '',
+  frequency: '',
+  interval: '1',
+  weekdays: [],
+  until: '',
 }
 
 /** Clicked an hour in the calendar -> an event at that hour. */
@@ -49,11 +58,40 @@ export function formForItem(item: Item): ItemForm {
   if (!isTimed(item)) return { ...form, day: item.due_at ?? '' }
 
   const start = new Date(item.starts_at)
+  const { repeat } = item
   return {
     ...form,
+    frequency: repeat?.frequency ?? '', // ?. = undefined when it doesn't repeat
+    interval: String(repeat?.interval ?? 1),
+    weekdays: repeat?.weekdays ?? [],
+    until: repeat?.until ?? '',
     day: toDayString(start),
     startTime: toTimeString(start),
     endTime: item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
+  }
+}
+
+/** The same form on another day. A weekly event moves its weekday too. */
+export function withDay(form: ItemForm, day: string): ItemForm {
+  if (form.day === '' || day === '') return { ...form, day }
+  const weekdays = moveWeekday(form.weekdays, fromDayString(form.day), fromDayString(day))
+  return { ...form, day, weekdays }
+}
+
+/** Chosen weekdays. The event's own day always counts, so it can't be left out. */
+export function formWeekdays(form: ItemForm): number[] {
+  if (form.day === '') return form.weekdays
+  const all = new Set([...form.weekdays, weekdayOf(fromDayString(form.day))]) // no duplicates
+  return [...all].sort()
+}
+
+function buildRepeat(form: ItemForm): Repeat | null {
+  if (form.frequency === '') return null
+  return {
+    frequency: form.frequency,
+    interval: Number(form.interval),
+    weekdays: form.frequency === 'weekly' ? formWeekdays(form) : [],
+    until: form.until === '' ? null : form.until,
   }
 }
 
@@ -66,7 +104,7 @@ export function buildItem(form: ItemForm): ItemCreate {
   if (form.type !== 'event') {
     return { ...common, type: form.type, due_at: form.day === '' ? null : form.day }
   }
-  return { ...common, type: form.type, ...buildTimes(form) }
+  return { ...common, type: form.type, ...buildTimes(form), repeat: buildRepeat(form) }
 }
 
 /** Form -> a suggestion for someone else's calendar. */

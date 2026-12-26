@@ -8,6 +8,9 @@ import {
   formForDay,
   formForItem,
   formForTime,
+  formWeekdays,
+  withDay,
+  type ItemForm,
 } from './itemForm'
 
 const EVENT_FORM = { ...formForTime(new Date('2026-11-24T10:00')), title: ' Lecture ' }
@@ -39,6 +42,7 @@ test('clicked hour becomes the start in UTC; the end stays empty', () => {
     category_id: null,
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
+    repeat: null,
   })
 })
 
@@ -70,7 +74,13 @@ test('hours typed before changing the type to a task are not sent', () => {
 const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
 const UNIVERSITY = { id: 7, name: 'University', color: 'blue' }
 const DAY = { ...BASE, completed_at: null }
-const EVENT = { ...BASE, type: 'event' as const, proposed_by: null }
+const EVENT = {
+  ...BASE,
+  type: 'event' as const,
+  proposed_by: null,
+  repeat: null,
+  occurrence_day: null,
+}
 
 test.each<[string, Item]>([
   ['no date', { ...DAY, type: 'task', due_at: null }],
@@ -106,4 +116,51 @@ test('suggestion has only a title and hours; my category is not sent', () => {
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
   })
+})
+
+// --- repeating (24 November 2026 is a Tuesday, number 1) ---
+
+const WEEKLY_FORM: ItemForm = { ...EVENT_FORM, frequency: 'weekly' }
+
+test('weekly always includes the weekday of the event itself', () => {
+  expect(buildItem(WEEKLY_FORM)).toMatchObject({
+    repeat: { frequency: 'weekly', interval: 1, weekdays: [1], until: null },
+  })
+  expect(buildItem({ ...WEEKLY_FORM, weekdays: [4, 1, 0] })).toMatchObject({
+    repeat: { weekdays: [0, 1, 4] },
+  })
+})
+
+test('weekdays chosen before changing to monthly are not sent', () => {
+  const form: ItemForm = { ...WEEKLY_FORM, weekdays: [4], frequency: 'monthly', until: '2027-01-31' }
+
+  expect(buildItem(form)).toMatchObject({
+    repeat: { frequency: 'monthly', interval: 1, weekdays: [], until: '2027-01-31' },
+  })
+})
+
+test('changing the day moves the weekday', () => {
+  const thursday = withDay({ ...WEEKLY_FORM, weekdays: [1, 4] }, '2026-11-26')
+
+  expect(thursday).toMatchObject({ day: '2026-11-26', weekdays: [3, 4] })
+})
+
+test('clearing the day does not break the form', () => {
+  const empty = withDay(WEEKLY_FORM, '')
+
+  expect(formWeekdays(empty)).toEqual([])
+  expect(withDay(empty, '2026-11-26').day).toBe('2026-11-26')
+})
+
+test('editing an occurrence without changes keeps how it repeats', () => {
+  const repeat = { frequency: 'weekly' as const, interval: 2, weekdays: [1, 3], until: '2027-01-31' }
+  const item: Item = {
+    ...EVENT,
+    starts_at: '2026-11-24T09:00:00.000Z',
+    ends_at: null,
+    repeat,
+    occurrence_day: '2026-11-24',
+  }
+
+  expect(buildItem(formForItem(item))).toMatchObject({ repeat })
 })

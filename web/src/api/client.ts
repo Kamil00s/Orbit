@@ -9,6 +9,10 @@ export type DayItem =
 /** An event. `sharedBy` is added by the frontend, only to events from someone else's calendar. */
 export type TimedItem = components['schemas']['EventRead'] & { sharedBy?: User }
 export type Item = TimedItem | DayItem
+export type Repeat = NonNullable<TimedItem['repeat']>
+/** "this" = only this occurrence, "following" = this and all future ones */
+export type Scope =
+  paths['/api/items/{item_id}/occurrences/{day}']['delete']['parameters']['query']['scope']
 export type ItemType = Item['type']
 export type Category = components['schemas']['CategoryRead']
 export type CategoryWrite = components['schemas']['CategoryWrite']
@@ -96,6 +100,25 @@ export function updateItem(id: number, data: ItemCreate): Promise<Item> {
 
 export function deleteItem(id: number): Promise<void> {
   return request(`/api/items/${id}`, { method: 'DELETE' })
+}
+
+/** Changes a repeating event. `day` says which occurrence. */
+export function updateOccurrence(
+  id: number,
+  day: string,
+  scope: Scope,
+  data: ItemCreate,
+): Promise<Item> {
+  return sendJson('PUT', `/api/items/${id}/occurrences/${day}?scope=${scope}`, data)
+}
+
+export function deleteOccurrence(id: number, day: string, scope: Scope): Promise<void> {
+  return request(`/api/items/${id}/occurrences/${day}?scope=${scope}`, { method: 'DELETE' })
+}
+
+/** What the server understood from a sentence. Saves nothing. */
+export function parseQuickAdd(text: string): Promise<ItemCreate> {
+  return sendJson('POST', '/api/items/quick-add', { text })
 }
 
 export function fetchCategories(): Promise<Category[]> {

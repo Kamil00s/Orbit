@@ -1,0 +1,129 @@
+import { expect, test } from 'vitest'
+
+import type { DayItem, TimedItem } from '../../api/client'
+import type { DragData, DropData } from '../../components/calendar/dragData'
+import { dropItem } from './dropItem'
+
+const WEDNESDAY = new Date('2026-11-25T00:00')
+const THURSDAY = new Date('2026-11-26T00:00')
+
+const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const TASK: DayItem = { ...BASE, type: 'task', due_at: '2026-11-25', completed_at: null }
+const EVENT: TimedItem = {
+  ...BASE,
+  type: 'event',
+  starts_at: '2026-11-25T09:00:00.000Z', // 10:00 in Poland
+  ends_at: '2026-11-25T10:30:00.000Z',
+  proposed_by: null,
+  repeat: null,
+  occurrence_day: null,
+}
+
+function move(item: DragData['item'], day = WEDNESDAY): DragData {
+  return { kind: 'move', item, day }
+}
+
+function resize(item: TimedItem): DragData {
+  return { kind: 'resize', item, day: WEDNESDAY }
+}
+
+function onto(kind: DropData['kind'], day: Date): DropData {
+  return { kind, day, minutesShown: 0 } // dropItem gets the minutes already counted
+}
+
+test('event moves to another day and hour, its length stays', () => {
+  expect(dropItem(move(EVENT), onto('hours', THURSDAY), 62)).toMatchObject({
+    title: 'x',
+    starts_at: '2026-11-26T10:00:00.000Z', // 62 minutes is rounded to an hour
+    ends_at: '2026-11-26T11:30:00.000Z',
+  })
+})
+
+test('event without an end still has no end', () => {
+  const data = dropItem(move({ ...EVENT, ends_at: null }), onto('hours', THURSDAY), 0)
+
+  expect(data).toMatchObject({ starts_at: '2026-11-26T09:00:00.000Z', ends_at: null })
+})
+
+test('in the month only the day changes, however far down it was dragged', () => {
+  const data = dropItem(move(EVENT), onto('month', new Date('2026-12-02T00:00')), 300)
+
+  expect(data).toMatchObject({ starts_at: '2026-12-02T09:00:00.000Z' })
+})
+
+test('10:00 stays 10:00 when moved over the clock change', () => {
+  const summer = { ...EVENT, starts_at: '2026-10-24T08:00:00.000Z', ends_at: null }
+  const saturday = move(summer, new Date('2026-10-24T00:00'))
+
+  const data = dropItem(saturday, onto('month', new Date('2026-10-26T00:00')), 0)
+
+  expect(data).toMatchObject({ starts_at: '2026-10-26T09:00:00.000Z' }) // 10:00 in winter time
+})
+
+test('event over midnight, grabbed on its second day, moves by the difference of days', () => {
+  const night = {
+    ...EVENT,
+    starts_at: '2026-11-25T21:00:00.000Z',
+    ends_at: '2026-11-26T01:00:00.000Z',
+  }
+
+  const data = dropItem(
+    move(night, THURSDAY),
+    onto('hours', new Date('2026-11-27T00:00')),
+    0,
+  )
+
+  expect(data).toMatchObject({
+    starts_at: '2026-11-26T21:00:00.000Z',
+    ends_at: '2026-11-27T01:00:00.000Z',
+  })
+})
+
+test('dropped where it was, or an event on the strip without hours: nothing changes', () => {
+  expect(dropItem(move(EVENT), onto('hours', WEDNESDAY), 5)).toBeNull()
+  expect(dropItem(move(EVENT), onto('strip', THURSDAY), 0)).toBeNull()
+  expect(dropItem(move(TASK), onto('month', WEDNESDAY), 0)).toBeNull()
+})
+
+test.each(['strip', 'month', 'hours'] as const)('task dropped on %s only changes its day', (kind) => {
+  expect(dropItem(move(TASK), onto(kind, THURSDAY), 120)).toEqual({
+    type: 'task',
+    title: 'x',
+    category_id: null,
+    due_at: '2026-11-26', // dragging never gives it an hour
+  })
+})
+
+test('dragging the edge changes the length, by quarters, never below one', () => {
+  const day = onto('hours', WEDNESDAY)
+
+  expect(dropItem(resize(EVENT), day, 31)).toMatchObject({
+    starts_at: EVENT.starts_at,
+    ends_at: '2026-11-25T11:00:00.000Z',
+  })
+  expect(dropItem(resize(EVENT), day, -500)).toMatchObject({ ends_at: '2026-11-25T09:15:00.000Z' })
+  expect(dropItem(resize(EVENT), day, 4)).toBeNull()
+})
+
+test('event without an end gets one, counted from the hour it is drawn with', () => {
+  const data = dropItem(resize({ ...EVENT, ends_at: null }), onto('hours', WEDNESDAY), 30)
+
+  expect(data).toMatchObject({ ends_at: '2026-11-25T10:30:00.000Z' })
+})
+
+test('repeating event moved to another weekday repeats on that weekday', () => {
+  const repeat = { frequency: 'weekly' as const, interval: 2, weekdays: [0, 2], until: null }
+  const occurrence = { ...EVENT, repeat, occurrence_day: '2026-11-25' }
+
+  const data = dropItem(move(occurrence), onto('hours', THURSDAY), 0)
+
+  expect(data).toMatchObject({ repeat: { ...repeat, weekdays: [0, 3] } })
+})
+
+test('category survives the move', () => {
+  const category = { id: 7, name: 'University', color: 'blue' }
+
+  const data = dropItem(move({ ...EVENT, category }), onto('hours', THURSDAY), 0)
+
+  expect(data).toMatchObject({ category_id: 7 })
+})

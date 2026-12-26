@@ -1,11 +1,34 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import type { Item } from '../../api/client'
 import { monthDays, toDayString } from './days'
 import { MonthView } from './MonthView'
 
-afterEach(cleanup)
+// jsdom draws nothing, so we say how tall the grid is: 6 weeks, each with room for 3 items
+let gridHeight = 600
+
+class FakeResizeObserver {
+  callback: ResizeObserverCallback
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback
+  }
+  observe() {
+    const entry = { contentRect: new DOMRect(0, 0, 700, gridHeight) } as ResizeObserverEntry
+    this.callback([entry], this as unknown as ResizeObserver)
+  }
+  disconnect() {}
+}
+
+beforeEach(() => {
+  gridHeight = 600
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const NOVEMBER = new Date('2026-11-24T00:00')
 
@@ -58,6 +81,22 @@ test('a full day shows three items and opens the rest in the day view', () => {
 
   expect(onOpenDay).toHaveBeenCalledWith(new Date('2026-11-27T00:00'))
   expect(onSelectDay).not.toHaveBeenCalled()
+})
+
+test('taller window shows more items, a very low one still shows one', () => {
+  const items = ['one', 'two', 'three', 'four'].map((title, index) =>
+    task(index, title, '2026-11-27'),
+  )
+
+  gridHeight = 900
+  renderMonth(items)
+  expect(screen.getByText('four')).toBeDefined()
+  cleanup()
+
+  gridHeight = 60
+  renderMonth(items)
+  expect(screen.getByText('one')).toBeDefined()
+  expect(screen.getByText('+3 more')).toBeDefined()
 })
 
 test('click on an empty place adds, on an item selects it, on a number opens the day', () => {
