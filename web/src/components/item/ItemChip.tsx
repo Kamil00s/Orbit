@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
 import { personCssColor } from '../sharing/personColor'
-import { hoursText, isDone, isTimed, isWaiting, occurrenceDay } from './itemTime'
+import { hoursText, isDone, isTimed, isWaiting, occurrenceDay, otherOwner } from './itemTime'
 import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
@@ -15,12 +15,12 @@ type Props = {
 /** One item as a tile on the calendar. Color: its category, or the person whose it is. */
 export function ItemChip({ item, onSelect, onToggle }: Props) {
   const { label, icon } = ITEM_TYPES[item.type]
-  const sharedBy = isTimed(item) ? item.sharedBy : undefined
-  const color = sharedBy ? personCssColor(sharedBy) : categoryCssColor(item.category)
+  const owner = otherOwner(item)
+  const color = owner ? personCssColor(owner) : categoryCssColor(item.category)
 
   let className = 'item-chip'
   if (isDone(item)) className += ' item-chip--done'
-  if (sharedBy) className += ' item-chip--shared'
+  if (owner) className += ' item-chip--shared'
   if (isWaiting(item)) className += ' item-chip--waiting'
 
   return (
@@ -54,7 +54,7 @@ export function ItemChip({ item, onSelect, onToggle }: Props) {
             {occurrenceDay(item) !== null && ' ⟳'}
           </span>
         )}
-        {sharedBy && <span className="item-chip__time">{sharedBy.username}</span>}
+        {owner && <span className="item-chip__time">{owner.username}</span>}
       </button>
     </div>
   )

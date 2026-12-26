@@ -5,7 +5,7 @@ import { CALENDAR_MODES } from '../../components/calendar/calendarModes'
 import { startOfDay } from '../../components/calendar/days'
 import { DaysView } from '../../components/calendar/DaysView'
 import { MonthView } from '../../components/calendar/MonthView'
-import { isDone, isTimed } from '../../components/item/itemTime'
+import { isDone } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useCalendarView } from '../../hooks/useCalendarView'
 import { useItemsBetween, useSetCompleted } from '../../hooks/useItems'
@@ -14,14 +14,14 @@ import { useMe } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useSharedEvents } from '../../hooks/useSharing'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
-import { EditItem } from '../items/EditItem'
 import { formForDay, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
-import { SharedEvent } from '../sharing/SharedEvent'
 import { CalendarDrag } from './CalendarDrag'
 import { CalendarHeader } from './CalendarHeader'
 import { calendarName } from './calendarName'
+import { mergeItems } from './mergeItems'
+import { SelectedItem } from './SelectedItem'
 
 type Props = {
   people: User[] // everyone who shares a calendar with me
@@ -47,10 +47,7 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
 
   const shownPeople = visible.mine && me.data ? [me.data, ...visiblePeople] : visiblePeople
   const myItems = visible.mine ? (items.data ?? []) : []
-  const shownItems = [...myItems, ...shared.events]
-  // Filled when the selected event is someone else's: it opens in a read-only window
-  const selectedOwner =
-    selectedItem !== null && isTimed(selectedItem) ? selectedItem.sharedBy : undefined
+  const shownItems = mergeItems(myItems, shared.events)
 
   function openDay(chosen: Date) {
     changeDay(chosen)
@@ -136,15 +133,8 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
           onClose={() => setNewItem(null)}
         />
       )}
-      {selectedItem !== null && isTimed(selectedItem) && selectedOwner && (
-        <SharedEvent
-          event={selectedItem}
-          owner={selectedOwner}
-          onClose={() => setSelectedItem(null)}
-        />
-      )}
-      {selectedItem !== null && !selectedOwner && (
-        <EditItem
+      {selectedItem !== null && (
+        <SelectedItem
           item={selectedItem}
           onDeleted={onDeleted}
           onClose={() => setSelectedItem(null)}

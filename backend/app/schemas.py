@@ -93,6 +93,7 @@ class NewTimes(BaseModel):
 class EventCreate(NewItem, NewTimes):
     type: Literal["event"]
     repeat: Repeat | None = None  # Pydantic understands our dataclass and checks it too
+    guest_ids: list[int] = []  # everyone invited; a person missing here is no longer invited
 
 
 class TaskCreate(NewDayItem):
@@ -155,6 +156,16 @@ class SavedDayItem(SavedItem):
     completed_at: datetime | None
 
 
+InvitationStatus = Literal["waiting", "accepted", "declined"]
+
+
+class GuestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user: UserRead
+    status: InvitationStatus
+
+
 class EventRead(SavedItem):
     type: Literal["event"]
     starts_at: datetime
@@ -164,6 +175,8 @@ class EventRead(SavedItem):
     # Filled = one occurrence of a repeating event. All of them share the id of the series,
     # so this day is what tells them apart.
     occurrence_day: date | None
+    guests: list[GuestRead]
+    invited_by: UserRead | None  # filled = someone else's event, and I am a guest
 
 
 class TaskRead(SavedDayItem):

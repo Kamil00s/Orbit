@@ -1,4 +1,4 @@
-import type { Item, TimedItem } from '../../api/client'
+import type { Item, TimedItem, User } from '../../api/client'
 import { toDayString, toTimeString } from '../calendar/days'
 
 /** `item is TimedItem`: after this check TypeScript knows the item has hours. */
@@ -16,9 +16,14 @@ export function itemKey(item: Item): string {
   return `${item.id} ${occurrenceDay(item) ?? ''}`
 }
 
+/** Whose event it is, when not mine: seen in their calendar, or I was invited to it. */
+export function otherOwner(item: Item): User | null {
+  return isTimed(item) ? (item.sharedBy ?? item.invited_by) : null
+}
+
 /** Someone else's event can only be looked at. */
 export function canBeMoved(item: Item): boolean {
-  return !isTimed(item) || item.sharedBy === undefined
+  return otherOwner(item) === null
 }
 
 /** Suggested, but the owner of the calendar hasn't accepted it yet. */

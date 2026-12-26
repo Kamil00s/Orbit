@@ -5,7 +5,7 @@ import type { Suggestion } from '../../api/client'
 import { CalendarsSection } from './CalendarsSection'
 import { ShareDialog } from './ShareDialog'
 import { SharedEventDialog } from './SharedEventDialog'
-import { SuggestionsDialog } from './SuggestionsDialog'
+import { WaitingDialog } from './WaitingDialog'
 
 beforeAll(() => {
   // jsdom doesn't have showModal(); for tests it's enough that the dialog counts as open
@@ -25,6 +25,8 @@ const SUGGESTION: Suggestion = {
   starts_at: '2026-11-27T17:00:00Z',
   ends_at: null,
   proposed_by: ANNA,
+  guests: [],
+  invited_by: null,
   repeat: null,
   occurrence_day: null,
   created_at: '2026-11-24T10:00:00Z',
@@ -34,7 +36,7 @@ const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }
 test('suggestion shows what, when and from whom; both answers work', () => {
   const onAccept = vi.fn()
   const onDecline = vi.fn()
-  render(<SuggestionsDialog suggestions={[SUGGESTION]} {...{ onAccept, onDecline }} {...WINDOW} />)
+  render(<WaitingDialog title="Suggestions" events={[SUGGESTION]} {...{ onAccept, onDecline }} {...WINDOW} />)
 
   expect(screen.getByText(/27 Nov, 18:00 · from anna/)).toBeDefined()
   fireEvent.click(screen.getByText('Accept'))
@@ -45,7 +47,7 @@ test('suggestion shows what, when and from whom; both answers work', () => {
 })
 
 test('no suggestions: says so', () => {
-  render(<SuggestionsDialog suggestions={[]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
+  render(<WaitingDialog title="Suggestions" events={[]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
 
   expect(screen.getByText('Nothing is waiting for you.')).toBeDefined()
 })
@@ -67,18 +69,40 @@ test('sharing: adds a person and ends sharing in both directions', () => {
   expect(onEnd).toHaveBeenCalledWith(received)
 })
 
-test("someone else's event is read only; my waiting suggestion can be taken back", () => {
-  const onTakeBack = vi.fn()
-  const props = { ownerName: 'anna', onTakeBack, ...WINDOW }
+test("someone else's event is read only, with at most one action", () => {
+  const onClick = vi.fn()
   const { rerender } = render(
-    <SharedEventDialog event={{ ...SUGGESTION, proposed_by: null }} {...props} />,
+    <SharedEventDialog event={SUGGESTION} note="anna's calendar" action={null} {...WINDOW} />,
   )
-  expect(screen.queryByText('Take back')).toBeNull()
+  expect(screen.getByText("anna's calendar")).toBeDefined()
+  expect(screen.queryByLabelText('Title')).toBeNull()
+  expect(screen.getAllByRole('button', { hidden: true }).length).toBe(1) // only Close
 
-  rerender(<SharedEventDialog event={SUGGESTION} {...props} />)
-  fireEvent.click(screen.getByText('Take back'))
+  const action = { label: 'Leave', onClick }
+  const guests = [{ user: ANNA, status: 'accepted' as const }]
+  rerender(
+    <SharedEventDialog event={{ ...SUGGESTION, guests }} note="" action={action} {...WINDOW} />,
+  )
+  fireEvent.click(screen.getByText('Leave'))
 
-  expect(onTakeBack).toHaveBeenCalledOnce()
+  expect(onClick).toHaveBeenCalledOnce()
+  expect(screen.getByText('anna: accepted')).toBeDefined()
+})
+
+test('invitation to a repeating event says from whom and how it repeats', () => {
+  const repeat = { frequency: 'weekly' as const, interval: 1, weekdays: [4], until: null }
+  const invitation = { ...SUGGESTION, proposed_by: null, invited_by: ANNA, repeat }
+  render(
+    <WaitingDialog
+      title="Invitations"
+      events={[invitation]}
+      onAccept={vi.fn()}
+      onDecline={vi.fn()}
+      {...WINDOW}
+    />,
+  )
+
+  expect(screen.getByText(/18:00 · every week.* · from anna/)).toBeDefined()
 })
 
 test('checkboxes show and hide calendars', () => {

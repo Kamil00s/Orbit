@@ -20,7 +20,7 @@ import { ITEMS_KEY } from './useItems'
 
 const SHARES_KEY = ['shares']
 const SUGGESTIONS_KEY = ['suggestions']
-const EVERY_MINUTE = 60_000
+export const EVERY_MINUTE = 60_000
 
 export function useGivenShares() {
   return useQuery({ queryKey: [...SHARES_KEY, 'given'], queryFn: fetchGivenShares })
@@ -28,6 +28,15 @@ export function useGivenShares() {
 
 export function useReceivedShares() {
   return useQuery({ queryKey: [...SHARES_KEY, 'received'], queryFn: fetchReceivedShares })
+}
+
+/** Everyone connected with me by sharing, in either direction. Only they can be invited. */
+export function useConnectedPeople(): User[] {
+  const given = useGivenShares()
+  const received = useReceivedShares()
+  const people = [...(given.data ?? []), ...(received.data ?? [])].map((share) => share.user)
+  // someone can be on both lists: keep only the first time they appear
+  return people.filter((person, index) => people.findIndex(({ id }) => id === person.id) === index)
 }
 
 /** Suggestions come from other people, so we ask again every minute. */
@@ -41,7 +50,7 @@ export function useSuggestions() {
 
 /** Someone else's event in the shape the calendar draws, with a note whose it is. */
 function toTimedItem(event: SharedEvent, owner: User): TimedItem {
-  return { ...event, category: null, repeat: null, sharedBy: owner }
+  return { ...event, category: null, repeat: null, guests: [], invited_by: null, sharedBy: owner }
 }
 
 /**

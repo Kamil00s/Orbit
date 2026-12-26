@@ -49,6 +49,7 @@ class Item(Base):
         ForeignKey("users.id", ondelete="CASCADE")
     )
     # foreign_keys: there are two links to users, so we say which one this is
+    owner: Mapped[User] = relationship(foreign_keys=[owner_id])
     proposed_by: Mapped[User | None] = relationship(lazy="joined", foreign_keys=[proposed_by_id])
     type: Mapped[str] = mapped_column(String(20))  # plain text, allowed values checked in Python
     title: Mapped[str] = mapped_column(String(500))
@@ -80,6 +81,12 @@ class Item(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # People invited to this event. "selectin": one extra query loads the guests of all items.
+    # delete-orphan: a guest taken off this list is also deleted from the database.
+    guests: Mapped[list["Invitation"]] = relationship(
+        lazy="selectin", cascade="all, delete-orphan", order_by="Invitation.id"
+    )
+
     @property
     def repeat(self) -> Repeat | None:
         return None if self.rrule is None else parse_repeat(self.rrule)
@@ -87,6 +94,29 @@ class Item(Base):
     @property
     def occurrence_day(self) -> date | None:
         return None  # a row is never a single occurrence; the service fills it in for those
+
+    @property
+    def invited_by(self) -> User | None:
+        return None  # for its owner it's their own event; the service fills it in for guests
+
+
+class Invitation(Base):
+    """One guest of one event. The event stays in the items table and has one owner;
+    a guest who accepted sees it in their calendar too."""
+
+    __tablename__ = "invitations"
+    # nobody can be invited twice to the same event
+    __table_args__ = (UniqueConstraint("item_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # CASCADE: an invitation means nothing without its event or its guest
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    user: Mapped[User] = relationship(lazy="joined")
+    status: Mapped[str] = mapped_column(String(20))  # waiting, accepted or declined
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class CalendarShare(Base):

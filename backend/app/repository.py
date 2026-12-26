@@ -4,7 +4,7 @@ from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot
-from app.models import CalendarShare, Category, Item, User, UserSession
+from app.models import CalendarShare, Category, Invitation, Item, User, UserSession
 
 # --- items ---
 
@@ -157,6 +157,57 @@ def get_suggestion(session: Session, item_id: int) -> Item | None:
     return session.scalar(
         select(Item).where(Item.id == item_id, Item.proposed_by_id.is_not(None))
     )
+
+
+# --- invitations to events ---
+
+
+def is_accepted_by(user_id: int) -> ColumnElement[bool]:
+    """Condition: someone else's event, to which this person said yes."""
+    accepted = select(Invitation.item_id).where(
+        Invitation.user_id == user_id, Invitation.status == "accepted"
+    )
+    return Item.id.in_(accepted)
+
+
+def list_accepted_events(session: Session, user_id: int, slot: TimeSlot) -> list[Item]:
+    query = select(Item).where(is_accepted_by(user_id), happens_in(slot))
+    return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
+
+
+def list_accepted_series(session: Session, user_id: int, before: datetime) -> list[Item]:
+    """Like list_series, but events of other people."""
+    query = select(Item).where(
+        is_accepted_by(user_id), Item.rrule.is_not(None), Item.starts_at < before
+    )
+    return list(session.scalars(query.order_by(Item.id)))
+
+
+def list_events_waiting_for(session: Session, user_id: int) -> list[Item]:
+    """Events to which this person is invited and hasn't answered yet."""
+    query = (
+        select(Item)
+        .join(Invitation, Invitation.item_id == Item.id)
+        .where(Invitation.user_id == user_id, Invitation.status == "waiting")
+    )
+    return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
+
+
+def list_invitations(session: Session, user_id: int, item_id: int) -> list[Invitation]:
+    """This person's invitation to the event, and to its occurrences changed on their own.
+
+    Without the ones already declined: for the guest they don't exist anymore.
+    """
+    query = (
+        select(Invitation)
+        .join(Item, Item.id == Invitation.item_id)
+        .where(
+            Invitation.user_id == user_id,
+            Invitation.status != "declined",
+            (Item.id == item_id) | (Item.series_id == item_id),
+        )
+    )
+    return list(session.scalars(query))
 
 
 # --- users and login sessions ---

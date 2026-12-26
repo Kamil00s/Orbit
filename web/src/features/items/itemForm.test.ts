@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import type { Item } from '../../api/client'
+import type { Guest, Item } from '../../api/client'
 import {
   copyOf,
   buildItem,
@@ -44,6 +44,7 @@ test('clicked hour becomes the start in UTC; the end stays empty', () => {
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
     repeat: null,
+    guest_ids: [],
   })
 })
 
@@ -79,6 +80,8 @@ const EVENT = {
   ...BASE,
   type: 'event' as const,
   proposed_by: null,
+  guests: [],
+  invited_by: null,
   repeat: null,
   occurrence_day: null,
 }
@@ -107,7 +110,7 @@ test.each<[string, Item]>([
 ])('editing without changes keeps the item: %s', (_, item) => {
   const { category_id, ...fields } = buildItem(formForItem(item))
 
-  expect(item).toMatchObject(fields)
+  expect({ ...item, guest_ids: [] }).toMatchObject(fields) // guests: see the test below
   expect(category_id).toBe(item.category?.id ?? null)
 })
 
@@ -190,4 +193,14 @@ test('a copy of a task without a day', () => {
     category_id: null,
     due_at: null,
   })
+})
+
+test('editing without changes keeps the guests, also the ones who declined', () => {
+  const guests: Guest[] = [
+    { user: { id: 2, username: 'anna' }, status: 'accepted' },
+    { user: { id: 3, username: 'ola' }, status: 'declined' },
+  ]
+  const item: Item = { ...EVENT, starts_at: '2026-11-24T09:00:00.000Z', ends_at: null, guests }
+
+  expect(buildItem(formForItem(item))).toMatchObject({ guest_ids: [2, 3] })
 })

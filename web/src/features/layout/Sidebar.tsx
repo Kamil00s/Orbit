@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { Invitations } from '../sharing/Invitations'
 import { Suggestions } from '../sharing/Suggestions'
 
 export type View = 'calendar' | 'tasks'
@@ -33,6 +34,7 @@ export function Sidebar({ view, onChangeView, onStartTour, onLogout, children }:
             {label}
           </button>
         ))}
+        <Invitations />
         <Suggestions />
       </nav>
       {children}

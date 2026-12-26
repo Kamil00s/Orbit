@@ -9,6 +9,8 @@ export type DayItem =
 /** An event. `sharedBy` is added by the frontend, only to events from someone else's calendar. */
 export type TimedItem = components['schemas']['EventRead'] & { sharedBy?: User }
 export type Item = TimedItem | DayItem
+/** Someone invited to an event, with their answer. */
+export type Guest = TimedItem['guests'][number]
 export type Repeat = NonNullable<TimedItem['repeat']>
 /** "this" = only this occurrence, "following" = this and all future ones */
 export type Scope =
@@ -179,6 +181,20 @@ export function acceptSuggestion(id: number): Promise<Suggestion> {
 /** Declining someone's suggestion, or taking back my own. */
 export function deleteSuggestion(id: number): Promise<void> {
   return request(`/api/suggestions/${id}`, { method: 'DELETE' })
+}
+
+/** Events I'm invited to and haven't answered yet. */
+export function fetchInvitations(): Promise<TimedItem[]> {
+  return request('/api/invitations')
+}
+
+export function acceptInvitation(itemId: number): Promise<void> {
+  return sendJson('POST', `/api/invitations/${itemId}/accept`)
+}
+
+/** Saying no, or leaving an event accepted before. */
+export function declineInvitation(itemId: number): Promise<void> {
+  return request(`/api/invitations/${itemId}`, { method: 'DELETE' })
 }
 
 export function fetchMe(): Promise<User> {

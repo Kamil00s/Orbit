@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useAcceptSuggestion, useDeleteSuggestion, useSuggestions } from '../../hooks/useSharing'
-import { SuggestionsDialog } from './SuggestionsDialog'
+import { WaitingDialog } from './WaitingDialog'
 
 /** Sidebar button with the number of waiting suggestions. Hidden when there are none. */
 export function Suggestions() {
@@ -26,8 +26,9 @@ export function Suggestions() {
         </button>
       )}
       {isOpen && (
-        <SuggestionsDialog
-          suggestions={waiting}
+        <WaitingDialog
+          title="Suggestions"
+          events={waiting}
           onAccept={(suggestion) => accept.mutate(suggestion.id)}
           onDecline={(suggestion) => decline.mutate(suggestion.id)}
           onClose={() => setIsOpen(false)}

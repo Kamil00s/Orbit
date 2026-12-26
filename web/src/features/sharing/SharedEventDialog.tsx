@@ -1,22 +1,23 @@
 import type { TimedItem } from '../../api/client'
 import { shortDay } from '../../components/calendar/days'
-import { hoursText, isWaiting } from '../../components/item/itemTime'
+import { hoursText } from '../../components/item/itemTime'
+import { repeatText } from '../../components/item/repeat'
 import { Dialog } from '../../components/ui/Dialog'
 
 type Props = {
   event: TimedItem
-  ownerName: string
-  onTakeBack: () => void
+  note: string // whose it is and what's going on with it
+  action: { label: string; onClick: () => void } | null // the only thing I can do with it
   onClose: () => void
   isSaving: boolean
   errorMessage: string | null
 }
 
-/** An event in someone else's calendar: look only, unless it's my waiting suggestion. */
+/** Someone else's event: look only, plus at most one action. */
 export function SharedEventDialog({
   event,
-  ownerName,
-  onTakeBack,
+  note,
+  action,
   onClose,
   isSaving,
   errorMessage,
@@ -25,23 +26,31 @@ export function SharedEventDialog({
     <Dialog title={event.title} onClose={onClose}>
       <p className="status">
         {shortDay(new Date(event.starts_at))}, {hoursText(event)}
+        {event.repeat !== null && ` · ${repeatText(event.repeat)}`}
       </p>
-      <p className="status">
-        {isWaiting(event) ? `Waiting for ${ownerName} to approve` : `${ownerName}'s calendar`}
-      </p>
+      <p className="status">{note}</p>
+      {event.guests.length > 0 && (
+        <ul className="item-list">
+          {event.guests.map((guest) => (
+            <li key={guest.user.id} className="status">
+              {guest.user.username}: {guest.status}
+            </li>
+          ))}
+        </ul>
+      )}
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
       <div className="dialog__actions">
         <button className="button" type="button" onClick={onClose}>
           Close
         </button>
-        {isWaiting(event) && (
+        {action !== null && (
           <button
             className="button button--quiet dialog__delete"
             type="button"
-            onClick={onTakeBack}
+            onClick={action.onClick}
             disabled={isSaving}
           >
-            Take back
+            {action.label}
           </button>
         )}
       </div>

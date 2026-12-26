@@ -16,6 +16,8 @@ function event(start: string, end: string | null = null): TimedItem {
     title: 'x',
     category: null,
     proposed_by: null,
+    guests: [],
+    invited_by: null,
     repeat: null,
     occurrence_day: null,
     starts_at: new Date(start).toISOString(),

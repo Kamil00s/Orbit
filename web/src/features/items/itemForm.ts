@@ -16,6 +16,7 @@ export type ItemForm = {
   interval: string // 2 = every second week
   weekdays: number[] // 0 = Monday
   until: string // 2027-01-31
+  guestIds: number[] // who is invited
 }
 
 export const EMPTY_FORM: ItemForm = {
@@ -30,6 +31,7 @@ export const EMPTY_FORM: ItemForm = {
   interval: '1',
   weekdays: [],
   until: '',
+  guestIds: [],
 }
 
 /** Clicked an hour in the calendar -> an event at that hour. */
@@ -65,6 +67,7 @@ export function formForItem(item: Item): ItemForm {
     interval: String(repeat?.interval ?? 1),
     weekdays: repeat?.weekdays ?? [],
     until: repeat?.until ?? '',
+    guestIds: item.guests.map((guest) => guest.user.id),
     day: toDayString(start),
     startTime: toTimeString(start),
     endTime: item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
@@ -104,7 +107,13 @@ export function buildItem(form: ItemForm): ItemCreate {
   if (form.type !== 'event') {
     return { ...common, type: form.type, due_at: form.day === '' ? null : form.day }
   }
-  return { ...common, type: form.type, ...buildTimes(form), repeat: buildRepeat(form) }
+  return {
+    ...common,
+    type: form.type,
+    ...buildTimes(form),
+    repeat: buildRepeat(form),
+    guest_ids: form.guestIds,
+  }
 }
 
 /** The same thing as new data for the API (to add it again after deleting). */

@@ -12,6 +12,8 @@ const EVENT: TimedItem = {
   starts_at: '2026-11-24T09:00:00Z',
   ends_at: null,
   proposed_by: null,
+  guests: [],
+  invited_by: null,
   repeat: null,
   occurrence_day: null,
 }

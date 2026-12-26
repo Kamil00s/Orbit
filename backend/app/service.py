@@ -21,8 +21,17 @@ from app.domain import (
     parse_quick_add,
     slot_for_days,
 )
-from app.models import CalendarShare, Category, Item, User
-from app.schemas import CategoryWrite, EventCreate, EventRead, ItemCreate, Scope, SuggestionCreate
+from app.models import CalendarShare, Category, Invitation, Item, User
+from app.schemas import (
+    CategoryWrite,
+    EventCreate,
+    EventRead,
+    InvitationStatus,
+    ItemCreate,
+    Scope,
+    SuggestionCreate,
+    UserRead,
+)
 
 # --- errors: each one knows its HTTP status; main.py turns them into responses in one place ---
 
@@ -82,6 +91,16 @@ class SuggestionNotFound(AppError):
     message = "This suggestion does not exist anymore"
 
 
+class CannotInvite(AppError):
+    status_code = 422
+    message = "You can invite only people you share a calendar with"
+
+
+class InvitationNotFound(AppError):
+    status_code = 404
+    message = "This invitation does not exist anymore"
+
+
 class EventCannotBeCompleted(AppError):
     status_code = 422
     message = "An event can't be marked as done"
@@ -123,21 +142,27 @@ def occurrence_read(item: Item, occurrence: Occurrence) -> EventRead:
     )
 
 
-def list_occurrences(
-    session: Session, owner_id: int, slot: TimeSlot, timezone: ZoneInfo
-) -> list[EventRead]:
-    """All repeating events of this person, worked out for the slot."""
+def occurrences_of(items: list[Item], slot: TimeSlot, timezone: ZoneInfo) -> list[EventRead]:
+    """Repeating events, worked out for the slot."""
     result = []
-    for item in repository.list_series(session, owner_id, before=slot.end):
+    for item in items:
         series = series_of(item, timezone)
         if series is not None:
             result += [occurrence_read(item, one) for one in series.occurrences_in(slot)]
     return result
 
 
+def as_guest(event: Item | EventRead, owner: User) -> EventRead:
+    """The event as its guest sees it: whose it is, and without the owner's private category."""
+    return EventRead.model_validate(event).model_copy(
+        update={"category": None, "invited_by": UserRead.model_validate(owner)}
+    )
+
+
 def item_fields(data: ItemCreate) -> dict[str, Any]:
-    """The schema as columns of the table. They have the same names, except the repeat rule."""
-    fields = data.model_dump(exclude={"repeat"})
+    """The schema as columns of the table. They have the same names, except the repeat rule.
+    Guests are not a column but rows of another table, see ItemService._set_guests."""
+    fields = data.model_dump(exclude={"repeat", "guest_ids"})
     repeat = data.repeat if isinstance(data, EventCreate) else None  # only events repeat
     fields["rrule"] = None if repeat is None else str(repeat)
     return fields
@@ -171,7 +196,22 @@ class ItemService:
         items = repository.list_items_between(
             self.session, self.user.id, slot, first_day, last_day
         )
-        return [*items, *list_occurrences(self.session, self.user.id, slot, self.timezone)]
+        series = repository.list_series(self.session, self.user.id, before=slot.end)
+        return [
+            *items,
+            *occurrences_of(series, slot, self.timezone),
+            *self._list_accepted(slot),
+        ]
+
+    def _list_accepted(self, slot: TimeSlot) -> list[EventRead]:
+        """Other people's events, to which this person was invited and said yes."""
+        events = repository.list_accepted_events(self.session, self.user.id, slot)
+        result = [as_guest(event, event.owner) for event in events]
+        for item in repository.list_accepted_series(self.session, self.user.id, before=slot.end):
+            result += [
+                as_guest(one, item.owner) for one in occurrences_of([item], slot, self.timezone)
+            ]
+        return result
 
     def list_day_items(self) -> list[Item]:
         """Things without an hour, done or not (the Tasks tab)."""
@@ -201,14 +241,14 @@ class ItemService:
         if scope == "this":
             if isinstance(data, EventCreate):
                 data = data.model_copy(update={"repeat": None})  # one occurrence doesn't repeat
-            changed = self._add(data)
+            changed = self._add(data, series=item)
             changed.series_id = item.id
             item.skipped_days = [*item.skipped_days, day]
         elif not series.has_occurrence_before(day):
             self._replace(item, data)  # nothing stays in the old series, so it isn't needed
             changed = item
         else:
-            changed = self._add(data)
+            changed = self._add(data, series=item)
             changed.skipped_days = [skipped for skipped in item.skipped_days if skipped > day]
             for other in self._changed_since(item, occurrence):
                 other.series_id = changed.id
@@ -229,15 +269,28 @@ class ItemService:
                 repository.delete_item(self.session, item)
         self.session.commit()
 
-    def _add(self, data: ItemCreate) -> Item:
-        self._check(data)
+    def _add(self, data: ItemCreate, series: Item | None = None) -> Item:
+        """`series`: the new item is cut out of it, so its guests don't have to answer again."""
+        answers = {} if series is None else {one.user_id: one.status for one in series.guests}
+        self._check(data, already_invited=set(answers))
         # ** passes the dict as arguments: Item(type="task", title="...", due_at=...)
-        return repository.add_item(
-            self.session, Item(owner_id=self.user.id, **item_fields(data))
-        )
+        item = Item(owner_id=self.user.id, **item_fields(data))
+        self._set_guests(item, data, answers)
+        return repository.add_item(self.session, item)
+
+    def _set_guests(self, item: Item, data: ItemCreate, answers: dict[int, str]) -> None:
+        """The item gets exactly the guests from `data`. Whoever is already there, stays."""
+        guest_ids = data.guest_ids if isinstance(data, EventCreate) else []  # only events
+        invited = {invitation.user_id: invitation for invitation in item.guests}
+        item.guests = [
+            invited.get(guest_id)
+            or Invitation(user_id=guest_id, status=answers.get(guest_id, "waiting"))
+            for guest_id in dict.fromkeys(guest_ids)  # each person once, in the same order
+        ]
 
     def _replace(self, item: Item, data: ItemCreate) -> None:
-        self._check(data)
+        self._check(data, already_invited={invitation.user_id for invitation in item.guests})
+        self._set_guests(item, data, answers={})
         fields = item_fields(data)
         item.type = fields["type"]
         item.title = fields["title"]
@@ -288,15 +341,25 @@ class ItemService:
             raise ItemNotFound()
         return item
 
-    def _check(self, data: ItemCreate) -> None:
+    def _check(self, data: ItemCreate, already_invited: set[int]) -> None:
         """What the schema can't check by itself, because it needs the database or timezone."""
         if data.category_id is not None:
             if repository.get_category(self.session, self.user.id, data.category_id) is None:
                 raise CategoryNotFound()
+        if isinstance(data, EventCreate):
+            for guest_id in set(data.guest_ids) - already_invited:
+                if not self._shares_with(guest_id):
+                    raise CannotInvite()
         if isinstance(data, EventCreate) and data.repeat is not None:
             first_day = data.starts_at.astimezone(self.timezone).date()
             if not data.repeat.allows_start_on(first_day):
                 raise InvalidRepeat()
+
+    def _shares_with(self, other_id: int) -> bool:
+        """Does one of us see the other's calendar? The direction doesn't matter."""
+        given = repository.find_share(self.session, self.user.id, other_id)
+        received = repository.find_share(self.session, other_id, self.user.id)
+        return given is not None or received is not None
 
 
 # --- categories ---
@@ -387,7 +450,8 @@ class ShareService:
             raise InvalidDayRange()
         slot = slot_for_days(first_day, last_day, self.timezone)
         events = repository.list_shared_events(self.session, owner_id, self.user.id, slot)
-        return [*events, *list_occurrences(self.session, owner_id, slot, self.timezone)]
+        series = repository.list_series(self.session, owner_id, before=slot.end)
+        return [*events, *occurrences_of(series, slot, self.timezone)]
 
     def suggest(self, owner_id: int, data: SuggestionCreate) -> Item:
         """Puts an event in someone else's calendar, but it waits for their approval."""
@@ -422,6 +486,39 @@ class ShareService:
     def _check_access(self, owner_id: int) -> None:
         if repository.find_share(self.session, owner_id, self.user.id) is None:
             raise ShareNotFound()
+
+
+# --- invitations ---
+
+
+class InvitationService:
+    """What a guest can do: see invitations and answer them. Inviting is a part of saving
+    an event, so it lives in ItemService."""
+
+    def __init__(self, session: Session, user: User) -> None:
+        self.session = session
+        self.user = user  # the guest
+
+    def list_waiting(self) -> list[EventRead]:
+        events = repository.list_events_waiting_for(self.session, self.user.id)
+        return [as_guest(event, event.owner) for event in events]
+
+    def accept(self, item_id: int) -> None:
+        self._answer(item_id, "accepted")
+
+    def decline(self, item_id: int) -> None:
+        """Also after accepting: the guest changed their mind and leaves."""
+        self._answer(item_id, "declined")
+
+    def _answer(self, item_id: int, status: InvitationStatus) -> None:
+        # Several when it's a series with some occurrences changed on their own:
+        # one answer is for all of them
+        invitations = repository.list_invitations(self.session, self.user.id, item_id)
+        if not invitations:
+            raise InvitationNotFound()
+        for invitation in invitations:
+            invitation.status = status
+        self.session.commit()
 
 
 # --- login ---

@@ -128,7 +128,7 @@ Przykłady:
 | Nauczyć się risotto | `spark` |
 | Wrócić do biegania | `goal`, a pod nim kroki jako dzieci |
 
-Tabele poboczne: `users`, `sessions`, `categories`, `calendar_shares`, `tags`, `reminders`, `push_subscriptions`.
+Tabele poboczne: `users`, `sessions`, `categories`, `calendar_shares`, `invitations` (kto jest zaproszony na wydarzenie i co odpowiedział), `tags`, `reminders`, `push_subscriptions`.
 
 Cztery rzeczy, na które trzeba uważać:
 
@@ -168,6 +168,18 @@ zadzwonić do dziekanatu
 **Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów.
 
 **Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno) i może coś zaproponować; trafia to do mojego kalendarza dopiero, gdy zaakceptuję. Rzeczy bez godziny i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
+
+**Wspólne wydarzenia.** Do wydarzenia zapraszam osoby, z którymi łączy mnie udostępniony kalendarz (w dowolną stronę). Wydarzenie dalej jest jednym wierszem i ma jednego właściciela; zaproszenie to osobny wiersz „kto i co odpowiedział".
+
+| Sytuacja | Zachowanie |
+|---|---|
+| Zaproszenie czeka | gość widzi je w pasku po lewej, nie w kalendarzu |
+| Gość akceptuje | wydarzenie jest w obu kalendarzach; edytuje je tylko właściciel |
+| Właściciel zmienia godzinę albo nazwę | gość widzi zmianę, nie musi akceptować ponownie |
+| Gość odmawia albo wychodzi później | znika u niego, właściciel widzi `declined` |
+| Wydarzenie cykliczne | jedna odpowiedź na całą serię, także na wystąpienia zmienione osobno |
+| Kategoria | zostaje prywatna: gość jej nie widzi |
+| Ktoś ogląda kalendarz gościa | nie widzi tam cudzego wydarzenia, na które gość się zgodził |
 
 **Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
 
@@ -284,6 +296,9 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `replace` (dataclasses) | kopia niezmiennej dataclassy ze zmienionymi wybranymi polami |
 | wyrażenie regularne (`re`) | wzorzec tekstu, np. „cyfry, dwukropek, cyfry"; szybkie dodawanie szuka nimi godzin i dat |
 | `TypeAdapter` (Pydantic) | sprawdzanie danych Pydantikiem dla typu, który nie jest klasą, np. „jeden z tych schematów" |
+| `relationship` (SQLAlchemy) | pole, pod którym są powiązane wiersze z innej tabeli: `item.guests` to lista zaproszeń |
+| `selectin` / `joined` (SQLAlchemy) | jak dociągnąć powiązane wiersze: jednym dodatkowym zapytaniem / w tym samym zapytaniu |
+| `delete-orphan` (SQLAlchemy) | wiersz wyjęty z listy (np. z `item.guests`) jest też kasowany z bazy |
 | `dependency_overrides` | podmiana zależności w FastAPI na czas testu, np. bazy prawdziwej na testową |
 
 **Baza i czas**

@@ -29,6 +29,7 @@ from app.service import (
     SESSION_LIFETIME,
     AuthService,
     CategoryService,
+    InvitationService,
     ItemService,
     ShareService,
 )
@@ -84,6 +85,13 @@ def get_share_service(session: SessionDep, user: CurrentUser) -> ShareService:
 
 
 ShareServiceDep = Annotated[ShareService, Depends(get_share_service)]
+
+
+def get_invitation_service(session: SessionDep, user: CurrentUser) -> InvitationService:
+    return InvitationService(session, user)
+
+
+InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
 
 # --- /api/auth ---
 
@@ -285,3 +293,26 @@ def accept_suggestion(item_id: int, service: ShareServiceDep) -> Item:
 @suggestions_router.delete("/{item_id}", status_code=204)
 def delete_suggestion(item_id: int, service: ShareServiceDep) -> None:
     service.delete_suggestion(item_id)
+
+
+# --- /api/invitations: events I'm invited to. Inviting itself = guest_ids in an event ---
+
+invitations_router = APIRouter(
+    prefix="/api/invitations", tags=["invitations"], dependencies=[Depends(get_current_user)]
+)
+
+
+@invitations_router.get("")
+def list_invitations(service: InvitationServiceDep) -> list[EventRead]:
+    """The ones I haven't answered yet."""
+    return service.list_waiting()
+
+
+@invitations_router.post("/{item_id}/accept", status_code=204)
+def accept_invitation(item_id: int, service: InvitationServiceDep) -> None:
+    service.accept(item_id)
+
+
+@invitations_router.delete("/{item_id}", status_code=204)
+def decline_invitation(item_id: int, service: InvitationServiceDep) -> None:
+    service.decline(item_id)

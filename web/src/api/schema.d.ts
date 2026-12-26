@@ -358,6 +358,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Invitations
+         * @description The ones I haven't answered yet.
+         */
+        get: operations["list_invitations_api_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/{item_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Invitation */
+        post: operations["accept_invitation_api_invitations__item_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Decline Invitation */
+        delete: operations["decline_invitation_api_invitations__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -458,6 +512,11 @@ export interface components {
              */
             type: "event";
             repeat?: components["schemas"]["Repeat-Input"] | null;
+            /**
+             * Guest Ids
+             * @default []
+             */
+            guest_ids?: number[];
         };
         /** EventCreate */
         "EventCreate-Output": {
@@ -478,6 +537,11 @@ export interface components {
              */
             type: "event";
             repeat?: components["schemas"]["Repeat-Output"] | null;
+            /**
+             * Guest Ids
+             * @default []
+             */
+            guest_ids?: number[];
         };
         /** EventRead */
         EventRead: {
@@ -507,6 +571,9 @@ export interface components {
             repeat: components["schemas"]["Repeat-Output"] | null;
             /** Occurrence Day */
             occurrence_day: string | null;
+            /** Guests */
+            guests: components["schemas"]["GuestRead"][];
+            invited_by: components["schemas"]["UserRead"] | null;
         };
         /** ExamCreate */
         ExamCreate: {
@@ -579,6 +646,15 @@ export interface components {
              * @enum {string}
              */
             type: "goal";
+        };
+        /** GuestRead */
+        GuestRead: {
+            user: components["schemas"]["UserRead"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "accepted" | "declined";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1684,6 +1760,99 @@ export interface operations {
         };
     };
     delete_suggestion_api_suggestions__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_invitations_api_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_invitation_api_invitations__item_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_invitation_api_invitations__item_id__delete: {
         parameters: {
             query?: never;
             header?: never;

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 
-import type { Category, ItemCreate, ItemType, SuggestionCreate, User } from '../../api/client'
+import type { Category, Guest, ItemCreate, ItemType, SuggestionCreate, User } from '../../api/client'
 import { CategorySelect } from '../../components/category/CategorySelect'
 import { ITEM_TYPE_NAMES, ITEM_TYPES } from '../../components/item/itemTypes'
 import { Dialog } from '../../components/ui/Dialog'
+import { GuestFields } from './GuestFields'
 import { HoursFields } from './HoursFields'
 import { buildItem, buildSuggestion, withDay, type ItemForm } from './itemForm'
 import { PersonSelect } from './PersonSelect'
@@ -14,6 +15,8 @@ type Props = {
   initialForm: ItemForm
   categories: Category[]
   people?: User[] // whose calendars I can suggest to; missing when editing
+  connected?: User[] // whom I can invite
+  guests?: Guest[] // already invited; missing for a new item
   onSave: (item: ItemCreate) => void
   onSuggest?: (personId: number, suggestion: SuggestionCreate) => void
   onDelete?: () => void // missing for a new item: there is nothing to delete yet
@@ -28,6 +31,8 @@ export function ItemDialog({
   initialForm,
   categories,
   people = [],
+  connected = [],
+  guests = [],
   onSave,
   onSuggest,
   onDelete,
@@ -105,6 +110,14 @@ export function ItemDialog({
           <HoursFields startTime={form.startTime} endTime={form.endTime} onChange={change} />
         )}
         {hasHours && !isSuggestion && <RepeatFields form={form} onChange={change} />}
+        {hasHours && !isSuggestion && (
+          <GuestFields
+            people={connected}
+            guests={guests}
+            value={form.guestIds}
+            onChange={(guestIds) => change({ guestIds })}
+          />
+        )}
         {errorMessage && <p className="status status--error">{errorMessage}</p>}
         <div className="dialog__actions">
           <button className="button" type="submit" disabled={isSaving}>

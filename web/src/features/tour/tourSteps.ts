@@ -49,7 +49,8 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Shared calendars',
     text:
       'Use + to show your calendar to someone else on this server. They see only events with ' +
-      'an hour. Tick a person to lay their calendar over yours.',
+      'an hour. Tick a person to lay their calendar over yours. To do something together, open an event ' +
+      'and invite them.',
   },
   {
     target: 'categories',

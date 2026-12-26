@@ -5,7 +5,7 @@ aplikacja nie wysyła niczego na zewnątrz.
 
 **Stan:** wczesna wersja. Działa logowanie, widok dnia, tygodnia i miesiąca,
 wydarzenia cykliczne, przeciąganie, szybkie dodawanie zdaniem po polsku, zakładka z zadaniami, własne
-kategorie z kolorami i udostępnianie kalendarza innym osobom na tym samym serwerze. Plan: [SPEC.md](SPEC.md), sekcja 9.
+kategorie z kolorami, udostępnianie kalendarza i zapraszanie na wydarzenia innych osób z tego samego serwera. Plan: [SPEC.md](SPEC.md), sekcja 9.
 
 ## Uruchomienie
 
