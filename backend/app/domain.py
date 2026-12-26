@@ -187,9 +187,15 @@ TYPE_WORDS: dict[str, QuickAddType] = {
 # Regular expressions: patterns of text. (?:...) groups without remembering, (...) remembers,
 # \b and (?!\w) = the word starts/ends here, so "pt" is not found inside "optyk".
 CLOCK = r"([01]?\d|2[0-3]):([0-5]\d)"
+HOUR = r"([01]?\d|2[0-3])(?::([0-5]\d))?"  # like CLOCK, but ":30" may be missing
+# after an end hour: not a longer number, and not a date ("9:00 do 12 lutego", "10-12.02")
+NOT_A_DATE = rf"(?![\w:]|[.-]\d| (?:{'|'.join(MONTHS)})(?!\w))"
 WEEKDAY = f"(?:{'|'.join(WEEKDAYS)})"
 PREFIX = r"\b(?:(?:do|na|w|we) )?"  # "do piątku": the small word goes away with the day
-HOURS = re.compile(rf"(?<![\d:])(?:\b(?:o|od) )?{CLOCK}(?: ?(?:-|–|do) ?{CLOCK})?(?![\d:])", re.I)
+HOUR_RANGE = re.compile(  # "9:00-10:30", "10-12", "od 10 do 12"
+    rf"(?<![\w:.-])(?:(?:o|od) )?{HOUR} ?(?:-|–|do) ?{HOUR}{NOT_A_DATE}", re.I
+)
+ONE_HOUR = re.compile(rf"(?<![\d:])(?:\b(?:o|od) )?{CLOCK}(?![\d:])", re.I)  # "9:00", "o 9:00"
 FULL_HOUR = re.compile(r"\bo ([01]?\d|2[0-3])(?![\w:.])", re.I)  # "o 17"
 DATE_IN_WORDS = re.compile(rf"{PREFIX}(\d{{1,2}}) ({'|'.join(MONTHS)})(?: (\d{{4}}))?(?!\w)", re.I)
 DATE_IN_NUMBERS = re.compile(rf"{PREFIX}(\d{{1,2}})\.(\d{{2}})(?:\.(\d{{4}}))?(?![\w.])", re.I)
@@ -201,6 +207,7 @@ NEXT_WEEKDAY = rf"(?:,? (?:i )?{WEEKDAY})"  # " śr", ", śr", " i środy"
 EVERY_WEEKDAY = re.compile(  # "co środę" or at least two days: "pn śr pt", "wtorki i czwartki"
     rf"\b(?:co {WEEKDAY}{NEXT_WEEKDAY}*|{WEEKDAY}{NEXT_WEEKDAY}+)(?!\w)", re.I
 )
+ANY_DAY = (DATE_IN_WORDS, DATE_IN_NUMBERS, RELATIVE_DAY, IN_SOME_TIME, ONE_WEEKDAY, EVERY_DAY)
 
 
 @dataclass(frozen=True)
@@ -261,15 +268,28 @@ def clean_title(rest: str, text: str) -> str:
 
 
 def find_hours(text: str) -> tuple[tuple[time, time | None] | None, str]:
-    match, rest = cut(HOURS, text)
+    match, rest = cut(HOUR_RANGE, text)
+    if match is not None and is_surely_hours(match[0], rest):
+        hour, minute, end_hour, end_minute = match.groups()  # minutes not typed are None
+        start = time(int(hour), int(minute or 0))
+        return (start, time(int(end_hour), int(end_minute or 0))), rest
+    match, rest = cut(ONE_HOUR, text)
     if match is not None:
-        hour, minute, end_hour, end_minute = match.groups()  # the end may be missing (None)
-        end = None if end_hour is None else time(int(end_hour), int(end_minute))
-        return (time(int(hour), int(minute)), end), rest
+        return (time(int(match[1]), int(match[2])), None), rest
     match, rest = cut(FULL_HOUR, text)
     if match is not None:
         return (time(int(match[1])), None), rest
     return None, text
+
+
+def is_surely_hours(hours: str, rest: str) -> bool:
+    """Just "10-12" can also be a number of things: "kupić 10-12 jajek".
+
+    It means hours when written with minutes or after "o"/"od", or when there's also a day.
+    """
+    if ":" in hours or hours.lower().startswith("o"):
+        return True
+    return any(pattern.search(rest) for pattern in ANY_DAY)
 
 
 def find_repeat(text: str) -> tuple[Repeat | None, str]:

@@ -85,6 +85,9 @@ def test_days(text: str, day: date) -> None:
         "x 29.02.2027",
         "x 12.13",
         "kupić 1.5 kg mąki",
+        "kupić 10-12 jajek",  # no day and no "od": a number of things, not hours
+        "x 2026-10-12",
+        "x 10-25",
         "optyk",  # "pt" inside a word
         "pn śr pt siłownia",  # several days but no hour: a task can't repeat
     ],
@@ -113,6 +116,14 @@ def test_only_a_day_is_also_a_title() -> None:
         ("x jutro 9:00-10:30", local(11, 25, 9), local(11, 25, 10, 30)),
         ("x jutro od 9:00 do 10:30", local(11, 25, 9), local(11, 25, 10, 30)),
         ("x jutro 22:00–1:00", local(11, 25, 22), local(11, 26, 1)),
+        ("x jutro 10-12", local(11, 25, 10), local(11, 25, 12)),
+        ("x pt 10 – 12", local(11, 27, 10), local(11, 27, 12)),
+        ("x od 13 do 15", local(11, 24, 13), local(11, 24, 15)),  # "od" is enough, no day needed
+        ("x jutro o 10-12", local(11, 25, 10), local(11, 25, 12)),
+        ("x jutro 9:30-11", local(11, 25, 9, 30), local(11, 25, 11)),
+        ("x jutro 10-11:30", local(11, 25, 10), local(11, 25, 11, 30)),
+        ("x jutro 22-1", local(11, 25, 22), local(11, 26, 1)),  # over midnight
+        ("x 12 lutego 10-12", local(2, 12, 10, year=2027), local(2, 12, 12, year=2027)),
         ("x 13:00", local(11, 24, 13), None),  # no day, the hour is still ahead
         ("x 11:00", local(11, 25, 11), None),  # no day, the hour has passed
         ("x wt 13:00", local(11, 24, 13), None),
@@ -131,6 +142,18 @@ def test_hours(text: str, start: datetime, end: datetime | None) -> None:
 @pytest.mark.parametrize("text", ["x 25:00", "x 9:75", "x 1:2:3", "x 123:00"])
 def test_wrong_hours_stay_in_the_title(text: str) -> None:
     assert parse(text) == QuickAdd("task", text)
+
+
+def test_days_of_a_month_are_not_hours() -> None:
+    assert parse("x 10-12 lutego").starts_at is None
+    assert parse("x jutro 9:00 do 12 lutego").ends_at is None
+
+
+def test_repeating_with_short_hours() -> None:
+    parsed = parse("pn śr 10-12 x")
+
+    assert parsed.repeat == Repeat("weekly", weekdays=(0, 2))
+    assert (parsed.starts_at, parsed.ends_at) == (local(11, 25, 10), local(11, 25, 12))
 
 
 def test_hours_across_the_clock_change_still_end_after_the_start() -> None:
