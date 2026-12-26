@@ -15,7 +15,7 @@ type Props = {
 
 export function CalendarHeader({ mode, day, onChangeMode, onPrevious, onToday, onNext }: Props) {
   return (
-    <header className="calendar-header">
+    <header className="calendar-header" data-tour="navigation">
       <h2 className="calendar-header__title">{CALENDAR_MODES[mode].title(day)}</h2>
       <button className="button button--outline" type="button" onClick={onToday}>
         Today

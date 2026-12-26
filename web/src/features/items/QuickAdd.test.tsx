@@ -9,22 +9,22 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderQuickAdd() {
+function renderQuickAdd(shownDays: Date[] = [], onShowDay = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <QuickAdd />
+      <QuickAdd shownDays={shownDays} onShowDay={onShowDay} />
     </QueryClientProvider>,
   )
   return screen.getByLabelText('Quick add') as HTMLInputElement
 }
 
 /** A server that understands everything as a task and remembers what was sent to it. */
-function fakeServer(): string[] {
+function fakeServer(dueAt: string | null = null): string[] {
   const sent: string[] = []
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
     sent.push(`${path} ${String(init.body)}`)
-    const draft = { type: 'task', title: 'Call', due_at: null }
+    const draft = { type: 'task', title: 'Call', due_at: dueAt }
     return Promise.resolve(new Response(JSON.stringify(draft)))
   })
   return sent
@@ -70,4 +70,40 @@ test('when the server is off, it says so and keeps the text', async () => {
 
   expect(await screen.findByText('The server is not responding')).toBeDefined()
   expect(input.value).toBe('Call')
+})
+
+test('"Show" leads to the added thing', async () => {
+  fakeServer('2027-02-12')
+  const onShowDay = vi.fn()
+  const input = renderQuickAdd([new Date(2026, 10, 24)], onShowDay)
+
+  fireEvent.change(input, { target: { value: 'Call' } })
+  fireEvent.submit(input)
+  fireEvent.click(await screen.findByText('Show'))
+
+  expect(onShowDay).toHaveBeenCalledWith(new Date(2027, 1, 12))
+})
+
+test.each([
+  ['has no date', null],
+  ['is already on the screen', '2026-11-24'],
+])('no "Show" when the added thing %s', async (_name, dueAt) => {
+  fakeServer(dueAt)
+  const input = renderQuickAdd([new Date(2026, 10, 24)])
+
+  fireEvent.change(input, { target: { value: 'Call' } })
+  fireEvent.submit(input)
+
+  await screen.findByText(/^Added/)
+  expect(screen.queryByText('Show')).toBeNull()
+})
+
+test('N puts the cursor in the field, Escape takes it away', () => {
+  const input = renderQuickAdd()
+
+  fireEvent.keyDown(document.body, { key: 'n' })
+  expect(document.activeElement).toBe(input)
+
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(document.activeElement).not.toBe(input)
 })

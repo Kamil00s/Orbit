@@ -24,7 +24,7 @@ export function CalendarsSection({
   const [isSharing, setIsSharing] = useState(false)
 
   return (
-    <section>
+    <section data-tour="calendars">
       <div className="sidebar__heading">
         <h2>Calendars</h2>
         <button

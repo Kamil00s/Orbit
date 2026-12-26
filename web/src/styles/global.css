@@ -210,6 +210,17 @@ body {
   font-size: 0.85rem;
 }
 
+.link-button {
+  margin-left: var(--space-2);
+  padding: 0;
+  background: none;
+  color: var(--color-accent);
+  border: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .item-form .input {
   background: var(--color-bg);
 }

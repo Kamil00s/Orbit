@@ -187,7 +187,8 @@ zadzwonić do dziekanatu
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
 - **Wygląd:** ciemny motyw domyślny (jasny dostępny), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
-- **Klawiatura:** skróty do widoków i dodawania, paleta poleceń pod `Ctrl+K`.
+- **Klawiatura:** `N` szybkie dodawanie, `T` dziś, `←`/`→` wstecz/dalej, `D`/`W`/`M` widok, `?` przewodnik. Później: paleta poleceń pod `Ctrl+K`.
+- **Przewodnik w dymkach:** „How it works” na dole paska po lewej pokazuje po kolei, do czego służą części ekranu. Nowa funkcja = nowy wpis w `tourSteps.ts`.
 - **Telefon:** osobno zaprojektowany układ, nie pomniejszony desktop; gesty (przesunięcie = zrobione / przełóż).
 - **Gdy serwer nie odpowiada** (PC wyłączony), aplikacja mówi to wprost, zamiast pokazywać pustą listę.
 
@@ -328,6 +329,9 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `useQueries` | `useQuery` dla listy: kilka zapytań naraz, każde pamiętane osobno |
 | `refetchInterval` | TanStack Query sam pyta serwer co podany czas |
 | `localStorage` | mała pamięć przeglądarki, przetrwa odświeżenie strony |
+| `sessionStorage` | jak `localStorage`, ale znika po zamknięciu karty |
+| `useLayoutEffect` | jak `useEffect`, ale zanim przeglądarka narysuje ekran; do mierzenia położenia elementów |
+| `data-…` (HTML) | własny atrybut elementu, np. `data-tour="calendar"`; po nim przewodnik znajduje, co podświetlić |
 | `<dialog>` / `showModal()` | okienko wbudowane w przeglądarkę; samo obsługuje Escape i pilnuje fokusu |
 | `useRef` | uchwyt do prawdziwego elementu strony, gdy trzeba wywołać coś poza Reactem (np. przewinięcie) |
 | type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |

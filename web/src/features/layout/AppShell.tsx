@@ -1,25 +1,39 @@
 import { useState } from 'react'
 
 import { useLogout } from '../../hooks/useSession'
+import { useShortcuts } from '../../hooks/useShortcuts'
 import { useReceivedShares } from '../../hooks/useSharing'
 import { useVisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
 import { CalendarsSection } from '../sharing/CalendarsSection'
 import { TasksPage } from '../tasks/TasksPage'
+import { Tour } from '../tour/Tour'
 import { Sidebar, type View } from './Sidebar'
 
 /** Everything after login: the sidebar and the chosen tab. The calendar is home. */
 export function AppShell() {
   const [view, setView] = useState<View>('calendar')
+  const [isTourOpen, setIsTourOpen] = useState(false)
   const logout = useLogout()
   const received = useReceivedShares()
   const { visible, showPerson, hidePerson, toggleMine } = useVisibleCalendars()
   const people = (received.data ?? []).map((share) => share.user)
 
+  function startTour() {
+    setView('calendar') // most bubbles point at the calendar
+    setIsTourOpen(true)
+  }
+  useShortcuts({ '?': startTour })
+
   return (
     <div className="app-shell">
-      <Sidebar view={view} onChangeView={setView} onLogout={() => logout.mutate()}>
+      <Sidebar
+        view={view}
+        onChangeView={setView}
+        onStartTour={startTour}
+        onLogout={() => logout.mutate()}
+      >
         <CalendarsSection
           people={people}
           visible={visible}
@@ -34,6 +48,7 @@ export function AppShell() {
       ) : (
         <TasksPage />
       )}
+      {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}
     </div>
   )
 }

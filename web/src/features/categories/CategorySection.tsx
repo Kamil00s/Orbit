@@ -14,7 +14,7 @@ export function CategorySection() {
   const [edited, setEdited] = useState<Category | null>(null)
 
   return (
-    <section>
+    <section data-tour="categories">
       <div className="sidebar__heading">
         <h2>Categories</h2>
         <button

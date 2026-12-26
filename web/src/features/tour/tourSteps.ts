@@ -1,0 +1,64 @@
+export type TourStep = {
+  target: string | null // which element it points at: its data-tour attribute; null = none
+  title: string
+  text: string
+}
+
+/** What the bubbles say, in order. A new bubble = a new entry here. */
+export const TOUR_STEPS: TourStep[] = [
+  {
+    target: null,
+    title: 'Welcome to Orbit',
+    text: 'A short look around. Press Enter for the next bubble or Escape to leave.',
+  },
+  {
+    target: 'quick-add',
+    title: 'Quick add',
+    text:
+      'Write a sentence in Polish, like “lekarz jutro 9:00” or “pn śr pt 7:00 siłownia”. ' +
+      'Below the field you see what Orbit understood; Enter saves it.',
+  },
+  {
+    target: 'navigation',
+    title: 'Moving around',
+    text: 'Go back, forward or to today, and choose a day, a week or a month.',
+  },
+  {
+    target: 'calendar',
+    title: 'Your calendar',
+    text:
+      'Click an empty place to add something, click an event to edit it. Drag an event to move ' +
+      'it. In the day and week views, drag its bottom edge to change how long it takes.',
+  },
+  {
+    target: 'day-strip',
+    title: 'Things without an hour',
+    text:
+      'In the day and week views, tasks and deadlines wait above the hours. Add one with the + ' +
+      'next to a day. The moon ☾ shows the night hours.',
+  },
+  {
+    target: 'tabs',
+    title: 'Tasks',
+    text: 'The Tasks tab lists everything without an hour, also things with no date at all.',
+  },
+  {
+    target: 'calendars',
+    title: 'Shared calendars',
+    text:
+      'Use + to show your calendar to someone else on this server. They see only events with ' +
+      'an hour. Tick a person to lay their calendar over yours.',
+  },
+  {
+    target: 'categories',
+    title: 'Categories',
+    text: 'Add a category with + and give it a color. Its events and tasks take that color.',
+  },
+  {
+    target: null,
+    title: 'Keyboard',
+    text:
+      'N: quick add · T: today · ← →: back and forward · D, W, M: day, week, month · ' +
+      '?: this guide. That’s all!',
+  },
+]

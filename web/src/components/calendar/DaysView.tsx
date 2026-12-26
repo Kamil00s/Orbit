@@ -35,8 +35,8 @@ export function DaysView({
   const counts = { '--day-count': days.length, '--hour-count': hours.length } as CSSProperties
 
   return (
-    <div className="week" style={counts}>
-      <div className="week__row week__row--header">
+    <div className="week" data-tour="calendar" style={counts}>
+      <div className="week__row week__row--header" data-tour="day-strip">
         <button
           className="week__night"
           type="button"

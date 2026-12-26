@@ -1,20 +1,24 @@
-import type { FormEvent } from 'react'
+import type { FormEvent, RefObject } from 'react'
 
 type Props = {
+  inputRef: RefObject<HTMLInputElement | null> // lets the parent put the cursor in the field
   text: string
   onChangeText: (text: string) => void
   onSubmit: () => void
   hint: string | null // what was understood, or what was just added
+  onShow: (() => void) | null // filled when what was added is on a day we don't see
   errorMessage: string | null
   isSaving: boolean
 }
 
 /** One field for a whole sentence; below it, what we understood. */
 export function QuickAddBar({
+  inputRef,
   text,
   onChangeText,
   onSubmit,
   hint,
+  onShow,
   errorMessage,
   isSaving,
 }: Props) {
@@ -24,11 +28,15 @@ export function QuickAddBar({
   }
 
   return (
-    <form className="quick-add" onSubmit={handleSubmit}>
+    <form className="quick-add" data-tour="quick-add" onSubmit={handleSubmit}>
       <input
+        ref={inputRef}
         className="input quick-add__input"
         value={text}
         onChange={(event) => onChangeText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.currentTarget.blur() // back to the shortcuts
+        }}
         placeholder="Quick add: lekarz jutro 9:00"
         aria-label="Quick add"
         maxLength={500}
@@ -36,6 +44,11 @@ export function QuickAddBar({
       {/* role="status": a screen reader says the text when it changes */}
       <p className="status quick-add__hint" role="status">
         {errorMessage ?? hint}
+        {onShow !== null && (
+          <button className="link-button" type="button" onClick={onShow}>
+            Show
+          </button>
+        )}
       </p>
     </form>
   )

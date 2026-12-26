@@ -1,12 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { useDebounced } from '../../hooks/useDebounced'
 import { useQuickAdd, useQuickAddPreview } from '../../hooks/useQuickAdd'
-import { describeDraft } from './describeDraft'
+import { useShortcuts } from '../../hooks/useShortcuts'
+import { describeDraft, draftDay } from './describeDraft'
 import { QuickAddBar } from './QuickAddBar'
 
+type Props = {
+  shownDays: Date[] // what the calendar shows now
+  onShowDay: (day: Date) => void
+}
+
 /** Connects the quick add field with the server, which reads the sentence. */
-export function QuickAdd() {
+export function QuickAdd({ shownDays, onShowDay }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useShortcuts({ n: () => inputRef.current?.focus() })
   const [text, setText] = useState('')
   const sentence = text.trim()
   const preview = useQuickAddPreview(useDebounced(sentence))
@@ -16,6 +24,11 @@ export function QuickAdd() {
   if (sentence !== '' && preview.data) hint = describeDraft(preview.data)
   if (sentence === '' && quickAdd.data) hint = `Added: ${describeDraft(quickAdd.data)}`
 
+  // Added to a day that isn't on the screen -> offer to go there
+  const addedDay = quickAdd.data ? draftDay(quickAdd.data) : null
+  const isShown = shownDays.some((day) => day.getTime() === addedDay?.getTime())
+  const dayToShow = sentence === '' && !isShown ? addedDay : null
+
   function changeText(newText: string) {
     setText(newText)
     quickAdd.reset() // forget the last error or "Added", they were about the previous sentence
@@ -23,10 +36,12 @@ export function QuickAdd() {
 
   return (
     <QuickAddBar
+      inputRef={inputRef}
       text={text}
       onChangeText={changeText}
       onSubmit={() => quickAdd.mutate(sentence, { onSuccess: () => setText('') })}
       hint={hint}
+      onShow={dayToShow === null ? null : () => onShowDay(dayToShow)}
       errorMessage={(quickAdd.error ?? preview.error)?.message ?? null}
       isSaving={quickAdd.isPending}
     />

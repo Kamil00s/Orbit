@@ -28,7 +28,7 @@ export function MonthView({ month, days, items, now, onSelectItem, onSelectDay, 
   const maxChips = chipsThatFit(height / weekCount)
 
   return (
-    <div className="month">
+    <div className="month" data-tour="calendar">
       <div className="month__names">
         {days.slice(0, 7).map((day) => (
           <div key={toDayString(day)}>{day.toLocaleDateString(LOCALE, { weekday: 'short' })}</div>

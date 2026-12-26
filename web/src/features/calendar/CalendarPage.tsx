@@ -1,15 +1,17 @@
 import { useState } from 'react'
 
 import type { Item, User } from '../../api/client'
-import { CALENDAR_MODES, type CalendarMode } from '../../components/calendar/calendarModes'
+import { CALENDAR_MODES } from '../../components/calendar/calendarModes'
 import { startOfDay } from '../../components/calendar/days'
 import { DaysView } from '../../components/calendar/DaysView'
 import { MonthView } from '../../components/calendar/MonthView'
 import { isTimed } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
+import { useCalendarView } from '../../hooks/useCalendarView'
 import { useItemsBetween } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { useMe } from '../../hooks/useSession'
+import { useShortcuts } from '../../hooks/useShortcuts'
 import { useSharedEvents } from '../../hooks/useSharing'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { EditItem } from '../items/EditItem'
@@ -31,8 +33,7 @@ type Props = {
 export function CalendarPage({ people, visible, onShowPerson }: Props) {
   const now = useNow()
   const me = useMe()
-  const [mode, setMode] = useState<CalendarMode>('week')
-  const [day, setDay] = useState(() => startOfDay(new Date())) // the view shows what's around it
+  const { mode, day, changeMode, changeDay } = useCalendarView() // shows what's around `day`
   const [newItem, setNewItem] = useState<ItemForm | null>(null) // null = window closed
   const [selectedItem, setSelectedItem] = useState<Item | null>(null)
   const { days: daysFor, move } = CALENDAR_MODES[mode]
@@ -50,23 +51,35 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
     selectedItem !== null && isTimed(selectedItem) ? selectedItem.sharedBy : undefined
 
   function openDay(chosen: Date) {
-    setDay(chosen)
-    setMode('day')
+    changeDay(chosen)
+    changeMode('day')
   }
+
+  const goBack = () => changeDay(move(day, -1))
+  const goToToday = () => changeDay(startOfDay(now))
+  const goForward = () => changeDay(move(day, 1))
+  useShortcuts({
+    arrowleft: goBack,
+    arrowright: goForward,
+    t: goToToday,
+    d: () => changeMode('day'),
+    w: () => changeMode('week'),
+    m: () => changeMode('month'),
+  })
 
   return (
     <main className="calendar-page">
       <div className="calendar-top">
         <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
-        <QuickAdd />
+        <QuickAdd shownDays={days} onShowDay={changeDay} />
       </div>
       <CalendarHeader
         mode={mode}
         day={day}
-        onChangeMode={setMode}
-        onPrevious={() => setDay(move(day, -1))}
-        onToday={() => setDay(startOfDay(now))}
-        onNext={() => setDay(move(day, 1))}
+        onChangeMode={changeMode}
+        onPrevious={goBack}
+        onToday={goToToday}
+        onNext={goForward}
       />
       {items.isPending && <div className="skeleton skeleton--calendar" />}
       {items.isError && <ErrorMessage error={items.error} />}
