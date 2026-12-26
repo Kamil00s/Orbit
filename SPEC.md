@@ -187,7 +187,7 @@ zadzwonić do dziekanatu
 
 **Przypomnienia.** Powiadomienia push na telefon i komputer: przed wydarzeniem, kilka dni i dzień przed terminem. Cisza w nocy.
 
-**Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku.
+**Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku. Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
 ---
 
@@ -316,6 +316,9 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `ARRAY` | kolumna Postgresa z listą wartości (u nas `skipped_days`: lista dat) |
 | RRULE | standardowy zapis powtarzania, np. „co tydzień w poniedziałek i środę" |
 | ICS | standardowy format kalendarza, który rozumie iPhone i Google |
+| UID (w ICS) | stały identyfikator wpisu; po nim aplikacja kalendarza wie, że to ten sam wpis, tylko zmieniony |
+| `webcal:` | początek adresu, który znaczy „zasubskrybuj ten kalendarz"; na iPhonie i Macu otwiera Kalendarz |
+| token w linku | długi losowy klucz w adresie zamiast logowania; kto zna link, ten ma dostęp |
 
 **Frontend**
 

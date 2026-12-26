@@ -64,6 +64,13 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'Add a category with + and give it a color. Its events and tasks take that color.',
   },
   {
+    target: 'calendar-apps',
+    title: 'Apple Calendar and others',
+    text:
+      'Create a secret link here to see your Orbit calendar in another app. There you can only ' +
+      'read it; changes are made in Orbit.',
+  },
+  {
     target: null,
     title: 'Keyboard',
     text:

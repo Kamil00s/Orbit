@@ -14,6 +14,7 @@ from app.schemas import (
     CompletedWrite,
     DayItemRead,
     EventRead,
+    FeedRead,
     ItemCreate,
     ItemRead,
     LoginRequest,
@@ -29,6 +30,7 @@ from app.service import (
     SESSION_LIFETIME,
     AuthService,
     CategoryService,
+    FeedService,
     InvitationService,
     ItemService,
     ShareService,
@@ -92,6 +94,13 @@ def get_invitation_service(session: SessionDep, user: CurrentUser) -> Invitation
 
 
 InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
+
+
+def get_feed_service(session: SessionDep) -> FeedService:
+    return FeedService(session, settings.timezone, now=lambda: datetime.now(UTC))
+
+
+FeedServiceDep = Annotated[FeedService, Depends(get_feed_service)]
 
 # --- /api/auth ---
 
@@ -316,3 +325,34 @@ def accept_invitation(item_id: int, service: InvitationServiceDep) -> None:
 @invitations_router.delete("/{item_id}", status_code=204)
 def decline_invitation(item_id: int, service: InvitationServiceDep) -> None:
     service.decline(item_id)
+
+
+# --- /api/calendar-feed: the calendar for Apple Calendar and other apps ---
+
+feed_router = APIRouter(prefix="/api/calendar-feed", tags=["calendar feed"])
+
+
+def feed_read(token: str | None) -> FeedRead:
+    return FeedRead(path=None if token is None else f"/api/calendar-feed/{token}.ics")
+
+
+@feed_router.get("")
+def get_feed(user: CurrentUser) -> FeedRead:
+    return feed_read(user.feed_token)
+
+
+@feed_router.post("")
+def renew_feed(user: CurrentUser, service: FeedServiceDep) -> FeedRead:
+    """Makes the link, or a new one in place of the old."""
+    return feed_read(service.renew(user))
+
+
+@feed_router.delete("", status_code=204)
+def turn_off_feed(user: CurrentUser, service: FeedServiceDep) -> None:
+    service.turn_off(user)
+
+
+# The only address with someone's data and without login: the secret is in the address itself
+@feed_router.get("/{token}.ics")
+def get_feed_file(token: str, service: FeedServiceDep) -> Response:
+    return Response(service.file_for(token), media_type="text/calendar")

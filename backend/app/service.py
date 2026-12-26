@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import repository
 from app.domain import (
+    IcsEntry,
     LoginLimiter,
     Occurrence,
     Repeat,
@@ -20,6 +21,7 @@ from app.domain import (
     TimeSlot,
     parse_quick_add,
     slot_for_days,
+    to_ics,
 )
 from app.models import CalendarShare, Category, Invitation, Item, User
 from app.schemas import (
@@ -99,6 +101,11 @@ class CannotInvite(AppError):
 class InvitationNotFound(AppError):
     status_code = 404
     message = "This invitation does not exist anymore"
+
+
+class FeedNotFound(AppError):
+    status_code = 404
+    message = "This calendar link does not work anymore"
 
 
 class EventCannotBeCompleted(AppError):
@@ -519,6 +526,55 @@ class InvitationService:
         for invitation in invitations:
             invitation.status = status
         self.session.commit()
+
+
+# --- link for calendar apps ---
+
+FEED_PAST = timedelta(days=90)
+FEED_FUTURE = timedelta(days=365)
+
+
+def ics_entry(item: Item | EventRead) -> IcsEntry | None:
+    """An item as a line of the file. None = it has no date, or it's a finished task."""
+    if item.starts_at is not None:
+        # days of one series share the id, so the day makes them different
+        day = "" if item.occurrence_day is None else f"-{item.occurrence_day}"
+        return IcsEntry(f"{item.id}{day}@orbit", item.title, item.starts_at, item.ends_at)
+    if isinstance(item, EventRead) or item.due_at is None or item.completed_at is not None:
+        return None
+    return IcsEntry(f"{item.id}@orbit", item.title, item.due_at)
+
+
+class FeedService:
+    """The calendar as a file behind a secret link. A calendar app can't log in with
+    a cookie, so whoever knows the link can read (and only read) the calendar."""
+
+    def __init__(self, session: Session, timezone: ZoneInfo, now: Callable[[], datetime]) -> None:
+        self.session = session
+        self.timezone = timezone
+        self.now = now
+
+    def renew(self, user: User) -> str:
+        """A new link. The old one stops working at once."""
+        user.feed_token = secrets.token_urlsafe(32)
+        self.session.commit()
+        return user.feed_token
+
+    def turn_off(self, user: User) -> None:
+        user.feed_token = None
+        self.session.commit()
+
+    def file_for(self, token: str) -> str:
+        user = repository.get_user_by_feed_token(self.session, token)
+        if user is None:
+            raise FeedNotFound()
+        today = self.now().astimezone(self.timezone).date()
+        # Exactly what this person's calendar shows, with repeating events already worked out
+        items = ItemService(self.session, user, self.timezone, self.now).list_items_between(
+            today - FEED_PAST, today + FEED_FUTURE
+        )
+        entries = [entry for item in items if (entry := ics_entry(item)) is not None]
+        return to_ics(entries, self.now())
 
 
 # --- login ---

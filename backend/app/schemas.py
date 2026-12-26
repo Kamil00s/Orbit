@@ -27,6 +27,12 @@ class UserRead(BaseModel):
     username: str
 
 
+class FeedRead(BaseModel):
+    """The link for calendar apps, without the server's address: the browser knows that."""
+
+    path: str | None  # empty = turned off
+
+
 # --- categories ---
 
 # Ready-made colors are saved by name; their exact shades live in web/src/styles/tokens.css.

@@ -15,6 +15,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(100), unique=True)
     password_hash: Mapped[str] = mapped_column(String(200))  # argon2 hash, never the password
+    # The secret part of the link for calendar apps; empty = no link. Not hashed like login
+    # tokens, so it can be shown again. It opens only what is in this database anyway.
+    feed_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

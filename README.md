@@ -21,6 +21,8 @@ Aplikacja: <http://localhost:8080> (na razie tylko z tego samego komputera).
 
 Jak z niej korzystać: „How it works” na dole paska po lewej (albo klawisz `?`).
 
+Podgląd w Apple Calendar: „Calendar apps” w pasku po lewej tworzy tajny link ICS (tylko do odczytu).
+
 ## Ustawienia (`.env`)
 
 | Nazwa | Co robi |

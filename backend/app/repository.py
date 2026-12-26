@@ -217,6 +217,10 @@ def get_user_by_username(session: Session, username: str) -> User | None:
     return session.scalar(select(User).where(User.username == username))
 
 
+def get_user_by_feed_token(session: Session, token: str) -> User | None:
+    return session.scalar(select(User).where(User.feed_token == token))
+
+
 def add_user(session: Session, username: str, password_hash: str) -> User:
     user = User(username=username, password_hash=password_hash)
     session.add(user)

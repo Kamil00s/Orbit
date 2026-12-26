@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from app.routes import (
     auth_router,
     categories_router,
+    feed_router,
     invitations_router,
     items_router,
     shared_calendars_router,
@@ -20,6 +21,7 @@ app.include_router(shares_router)
 app.include_router(shared_calendars_router)
 app.include_router(suggestions_router)
 app.include_router(invitations_router)
+app.include_router(feed_router)
 
 
 @app.exception_handler(AppError)

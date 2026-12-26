@@ -8,6 +8,7 @@ export type View = 'calendar' | 'tasks'
 type Props = {
   view: View
   onChangeView: (view: View) => void
+  onOpenFeed: () => void
   onStartTour: () => void
   onLogout: () => void
   children: ReactNode // sections below the tabs
@@ -18,7 +19,7 @@ const VIEWS: { name: View; label: string }[] = [
   { name: 'tasks', label: 'Tasks' },
 ]
 
-export function Sidebar({ view, onChangeView, onStartTour, onLogout, children }: Props) {
+export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout, children }: Props) {
   return (
     <aside className="sidebar">
       <p className="sidebar__logo">Orbit</p>
@@ -39,6 +40,14 @@ export function Sidebar({ view, onChangeView, onStartTour, onLogout, children }:
       </nav>
       {children}
       <div className="sidebar__bottom">
+        <button
+          className="sidebar__item"
+          type="button"
+          onClick={onOpenFeed}
+          data-tour="calendar-apps"
+        >
+          Calendar apps
+        </button>
         <button className="sidebar__item" type="button" onClick={onStartTour}>
           How it works
         </button>

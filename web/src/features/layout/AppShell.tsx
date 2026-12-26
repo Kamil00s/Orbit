@@ -7,6 +7,7 @@ import { useReceivedShares } from '../../hooks/useSharing'
 import { useVisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
+import { Feed } from '../feed/Feed'
 import { UndoDelete } from '../items/UndoDelete'
 import { CalendarsSection } from '../sharing/CalendarsSection'
 import { TasksPage } from '../tasks/TasksPage'
@@ -16,6 +17,7 @@ import { Sidebar, type View } from './Sidebar'
 /** Everything after login: the sidebar and the chosen tab. The calendar is home. */
 export function AppShell() {
   const [view, setView] = useState<View>('calendar')
+  const [isFeedOpen, setIsFeedOpen] = useState(false)
   const [isTourOpen, setIsTourOpen] = useState(false)
   const [deletedItem, setDeletedItem] = useState<Item | null>(null) // can still be undone
   const logout = useLogout()
@@ -34,6 +36,7 @@ export function AppShell() {
       <Sidebar
         view={view}
         onChangeView={setView}
+        onOpenFeed={() => setIsFeedOpen(true)}
         onStartTour={startTour}
         onLogout={() => logout.mutate()}
       >
@@ -60,6 +63,7 @@ export function AppShell() {
         // key: another deleted thing gets a fresh message
         <UndoDelete key={deletedItem.id} item={deletedItem} onClose={() => setDeletedItem(null)} />
       )}
+      {isFeedOpen && <Feed onClose={() => setIsFeedOpen(false)} />}
       {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}
     </div>
   )

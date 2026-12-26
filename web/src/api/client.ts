@@ -197,6 +197,22 @@ export function declineInvitation(itemId: number): Promise<void> {
   return request(`/api/invitations/${itemId}`, { method: 'DELETE' })
 }
 
+type Feed = components['schemas']['FeedRead']
+
+/** The link for calendar apps; `path` is null when it's turned off. */
+export function fetchFeed(): Promise<Feed> {
+  return request('/api/calendar-feed')
+}
+
+/** Makes the link. If there was one, the old one stops working. */
+export function renewFeed(): Promise<Feed> {
+  return sendJson('POST', '/api/calendar-feed')
+}
+
+export function turnOffFeed(): Promise<void> {
+  return request('/api/calendar-feed', { method: 'DELETE' })
+}
+
 export function fetchMe(): Promise<User> {
   return request('/api/auth/me')
 }

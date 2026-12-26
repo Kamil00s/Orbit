@@ -349,6 +349,71 @@ def next_weekday(earliest: date, weekdays: tuple[int, ...]) -> date:
     return next(day for day in next_week if day.weekday() in weekdays)
 
 
+# --- ICS: the calendar as a text file that Apple Calendar and others can read ---
+
+
+@dataclass(frozen=True)
+class IcsEntry:
+    """One thing in the file. `start` with an hour = an event, a plain date = all day."""
+
+    uid: str  # the same in every download, so the calendar app updates it instead of adding a copy
+    title: str
+    start: datetime | date
+    end: datetime | None = None
+
+
+def to_ics(entries: list[IcsEntry], now: datetime) -> str:
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Orbit//Orbit//EN",  # which program made the file; required
+        "X-WR-CALNAME:Orbit",  # the name shown in the calendar app
+        "REFRESH-INTERVAL;VALUE=DURATION:PT1H",  # please ask again in an hour (only a hint)
+    ]
+    for entry in entries:
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{entry.uid}",
+            f"DTSTAMP:{ics_moment(now)}",
+            f"DTSTART{ics_time(entry.start)}",
+        ]
+        if entry.end is not None:
+            lines.append(f"DTEND{ics_time(entry.end)}")
+        lines += [f"SUMMARY:{ics_text(entry.title)}", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    # The standard wants Windows line endings, also after the last line
+    return "".join(fold(line) + "\r\n" for line in lines)
+
+
+def ics_moment(moment: datetime) -> str:
+    return f"{moment.astimezone(UTC):%Y%m%dT%H%M%SZ}"  # Z = UTC; the phone shows local time
+
+
+def ics_time(value: datetime | date) -> str:
+    # datetime is a kind of date in Python, so it has to be checked first
+    if isinstance(value, datetime):
+        return f":{ics_moment(value)}"
+    return f";VALUE=DATE:{value:%Y%m%d}"
+
+
+def ics_text(text: str) -> str:
+    """Characters that mean something in the file get a backslash. Split and join turn a new
+    line into a space: otherwise a title could add its own lines to the file."""
+    one_line = " ".join(text.split())
+    return one_line.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+
+
+def fold(line: str) -> str:
+    """The standard allows 75 bytes in a line. A longer one goes on in the next line,
+    after a space. Bytes, not letters: "ż" takes two."""
+    parts = [""]
+    for letter in line:
+        if len((parts[-1] + letter).encode()) > 74:  # one byte is left for the space
+            parts.append("")
+        parts[-1] += letter
+    return "\r\n ".join(parts)
+
+
 # --- login ---
 
 

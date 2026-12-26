@@ -106,6 +106,19 @@
   font-size: 0.8rem;
 }
 
+/* --- link for calendar apps --- */
+
+.feed__link {
+  width: 100%;
+}
+
+.feed__open {
+  display: block;
+  margin-top: var(--space-2);
+  text-align: center;
+  text-decoration: none;
+}
+
 /* a message at the bottom, over the page */
 .undo {
   position: fixed;
