@@ -49,8 +49,14 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Shared calendars',
     text:
       'Use + to show your calendar to someone else on this server. They see only events with ' +
-      'an hour. Tick a person to lay their calendar over yours. To do something together, open an event ' +
-      'and invite them.',
+      'an hour. Tick a person to lay their calendar over yours.',
+  },
+  {
+    target: 'tabs', // the Invitations button appears there
+    title: 'Events together',
+    text:
+      'Open an event and tick people under Invite. Invitations to you show up here. After ' +
+      '“Accept” the event is in both calendars, but only its owner can edit it.',
   },
   {
     target: 'categories',
