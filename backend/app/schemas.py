@@ -33,6 +33,30 @@ class FeedRead(BaseModel):
     path: str | None  # empty = turned off
 
 
+# --- statistics ---
+
+
+class WeekRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    first_day: date
+    days: list[int]  # Monday to Sunday
+
+
+class ActivityRead(BaseModel):
+    """How many times something happened. `weeks` always has the same length."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str
+    color: str | None
+    total: int
+    this_week: int
+    this_month: int
+    weeks_in_a_row: int
+    weeks: list[WeekRead]
+
+
 # --- categories ---
 
 # Ready-made colors are saved by name; their exact shades live in web/src/styles/tokens.css.

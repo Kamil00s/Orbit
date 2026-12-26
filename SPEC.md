@@ -187,6 +187,8 @@ zadzwonić do dziekanatu
 
 **Przypomnienia.** Powiadomienia push na telefon i komputer: przed wydarzeniem, kilka dni i dzień przed terminem. Cisza w nocy.
 
+**Statystyki.** Zakładka „Stats” liczy, ile razy coś się odbyło (np. siłownia): w tym tygodniu, w miesiącu, przez ostatnie 52 tygodnie i ile tygodni z rzędu, do tego słupki z 12 tygodni i mapa dni. Liczą się wydarzenia o tym samym tytule, które już się zaczęły; od dwóch razy w górę. Nic nie jest zapisywane, wszystko wynika z kalendarza, więc wydarzenie, na którym się nie było, wystarczy usunąć (także pojedyncze wystąpienie serii).
+
 **Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku. Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
 ---
@@ -320,6 +322,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `webcal:` | początek adresu, który znaczy „zasubskrybuj ten kalendarz"; na iPhonie i Macu otwiera Kalendarz |
 | token w linku | długi losowy klucz w adresie zamiast logowania; kto zna link, ten ma dostęp |
 | SVG | obrazek zapisany jako tekst (linie i kształty), ostry w każdym rozmiarze; tak zrobione są logo i ikony |
+| mapa aktywności (heatmap) | kwadracik na każdy dzień, tym mocniejszy kolor, im więcej razy coś się odbyło |
+| `--index` w CSS | własna zmienna ustawiana z Reacta; dzięki niej każdy słupek rusza chwilę po poprzednim |
 | Fontsource | czcionka jako paczka pnpm; wysyła ją nasz serwer, a nie Google |
 
 **Frontend**

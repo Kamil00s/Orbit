@@ -6,9 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_session
-from app.domain import LoginLimiter
+from app.domain import Activity, LoginLimiter
 from app.models import CalendarShare, Category, Item, User
 from app.schemas import (
+    ActivityRead,
     CategoryRead,
     CategoryWrite,
     CompletedWrite,
@@ -356,3 +357,13 @@ def turn_off_feed(user: CurrentUser, service: FeedServiceDep) -> None:
 @feed_router.get("/{token}.ics")
 def get_feed_file(token: str, service: FeedServiceDep) -> Response:
     return Response(service.file_for(token), media_type="text/calendar")
+
+
+# --- /api/stats ---
+
+stats_router = APIRouter(prefix="/api/stats", tags=["stats"])
+
+
+@stats_router.get("/activities", response_model=list[ActivityRead])
+def list_activities(service: ItemServiceDep) -> list[Activity]:
+    return service.list_activities()

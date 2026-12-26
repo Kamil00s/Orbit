@@ -10,6 +10,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/calendar.css'
 import './styles/layout.css'
+import './styles/stats.css'
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({

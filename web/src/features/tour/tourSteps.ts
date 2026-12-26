@@ -45,6 +45,13 @@ export const TOUR_STEPS: TourStep[] = [
       'Deleted something by mistake? For a few seconds you can undo it.',
   },
   {
+    target: 'tabs',
+    title: 'Stats',
+    text:
+      'How many times you were at the gym? Orbit counts past events with the same title. If you ' +
+      'didn’t go, delete that one event and it won’t count.',
+  },
+  {
     target: 'calendars',
     title: 'Shared calendars',
     text:

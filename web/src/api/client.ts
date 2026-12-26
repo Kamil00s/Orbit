@@ -23,6 +23,8 @@ export type Share = components['schemas']['ShareRead']
 export type SharedEvent = components['schemas']['SharedEventRead']
 export type Suggestion = components['schemas']['EventRead']
 export type SuggestionCreate = components['schemas']['SuggestionCreate']
+/** Everything with the same title, counted for the Stats tab. */
+export type Activity = components['schemas']['ActivityRead']
 export type LoginRequest = components['schemas']['LoginRequest']
 
 /** The server did not answer at all (PC off, backend not running). Shown differently than a bug. */
@@ -211,6 +213,10 @@ export function renewFeed(): Promise<Feed> {
 
 export function turnOffFeed(): Promise<void> {
   return request('/api/calendar-feed', { method: 'DELETE' })
+}
+
+export function fetchActivities(): Promise<Activity[]> {
+  return request('/api/stats/activities')
 }
 
 export function fetchMe(): Promise<User> {

@@ -9,6 +9,7 @@ from app.routes import (
     items_router,
     shared_calendars_router,
     shares_router,
+    stats_router,
     suggestions_router,
 )
 from app.service import AppError
@@ -22,6 +23,7 @@ app.include_router(shared_calendars_router)
 app.include_router(suggestions_router)
 app.include_router(invitations_router)
 app.include_router(feed_router)
+app.include_router(stats_router)
 
 
 @app.exception_handler(AppError)

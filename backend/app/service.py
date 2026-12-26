@@ -13,14 +13,18 @@ from sqlalchemy.orm import Session
 
 from app import repository
 from app.domain import (
+    Activity,
     IcsEntry,
     LoginLimiter,
     Occurrence,
     Repeat,
     Series,
     TimeSlot,
+    Visit,
+    count_activities,
     parse_quick_add,
     slot_for_days,
+    stats_first_day,
     to_ics,
 )
 from app.models import CalendarShare, Category, Invitation, Item, User
@@ -219,6 +223,17 @@ class ItemService:
                 as_guest(one, item.owner) for one in occurrences_of([item], slot, self.timezone)
             ]
         return result
+
+    def list_activities(self) -> list[Activity]:
+        """Statistics of events, worked out from the calendar. Nothing about them is saved."""
+        now = self.now()
+        today = now.astimezone(self.timezone).date()
+        visits = [
+            Visit(item.title, item.starts_at, item.category.color if item.category else None)
+            for item in self.list_items_between(stats_first_day(today), today)
+            if item.starts_at is not None
+        ]
+        return count_activities(visits, now, self.timezone)
 
     def list_day_items(self) -> list[Item]:
         """Things without an hour, done or not (the Tasks tab)."""

@@ -1,0 +1,185 @@
+/* the Stats tab */
+.stats-page {
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.stats-page__content {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.activity-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.activity-picker__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 6px 12px;
+  background: none;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--duration),
+    color var(--duration);
+}
+
+.activity-picker__item:hover,
+.activity-picker__item[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.activity-picker__item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.activity-picker__count {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.stat-tile,
+.stat-card {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-panel);
+  animation: fade-in var(--duration) both;
+}
+
+.stat-tile dt,
+.stat-card h2 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.stat-tile dd {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.stat-card {
+  margin-bottom: var(--space-2);
+}
+
+.week-bars {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-bars li {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+/* the bar stands on the bottom line, its number right above it */
+.week-bars__space {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 130px;
+  padding-top: 22px; /* room for the number above the tallest bar */
+  border-bottom: 1px solid var(--color-border);
+}
+
+.week-bars__count {
+  font-size: 0.85rem;
+}
+
+.week-bars__bar {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 28px;
+  margin: 0 auto;
+  background: var(--chart-color);
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  /* --index = which bar it is: each one starts a moment after the previous one */
+  animation: grow 250ms ease-out calc(var(--index) * 30ms) both;
+}
+
+.week-bars__day {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* 52 columns, and a square fills whatever width a column gets */
+.year-map,
+.year-map__months {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column; /* fill a whole column (a week) before the next one */
+  gap: 3px;
+}
+
+.year-map {
+  grid-template-rows: repeat(7, auto);
+}
+
+.year-map__months {
+  height: 20px;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.year-map__day {
+  aspect-ratio: 1;
+  background: var(--color-border);
+  border-radius: 3px;
+  animation: fade-in var(--duration) calc(var(--index) * 8ms) both;
+}
+
+.year-map__day:hover {
+  outline: 2px solid var(--color-text);
+}
+
+.year-map__day[data-level='1'] {
+  background: color-mix(in srgb, var(--chart-color) 65%, var(--color-surface));
+}
+
+.year-map__day[data-level='2'] {
+  background: color-mix(in srgb, var(--chart-color) 82%, var(--color-surface));
+}
+
+.year-map__day[data-level='3'] {
+  background: var(--chart-color);
+}
+
+.year-map__caption {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}

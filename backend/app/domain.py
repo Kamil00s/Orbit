@@ -349,6 +349,105 @@ def next_weekday(earliest: date, weekdays: tuple[int, ...]) -> date:
     return next(day for day in next_week if day.weekday() in weekdays)
 
 
+# --- statistics: how many times something happened ---
+
+STATS_WEEKS = 52  # how far back we count, with the current week as the last one
+
+
+@dataclass(frozen=True)
+class Visit:
+    """One event seen as "I was there": the gym on Monday at 7:00."""
+
+    title: str
+    starts_at: datetime
+    color: str | None = None  # of its category
+
+
+@dataclass(frozen=True)
+class Week:
+    first_day: date  # Monday
+    days: list[int]  # seven numbers: how many times on Monday, Tuesday...
+
+    def __len__(self) -> int:  # lets us write: len(week)
+        return sum(self.days)
+
+
+@dataclass(frozen=True)
+class Activity:
+    """Everything with the same title, counted. Always has STATS_WEEKS weeks, also empty ones."""
+
+    title: str
+    color: str | None
+    this_month: int
+    weeks: list[Week]  # the oldest first
+
+    @property
+    def total(self) -> int:
+        return sum(len(week) for week in self.weeks)
+
+    @property
+    def this_week(self) -> int:
+        return len(self.weeks[-1])
+
+    @property
+    def weeks_in_a_row(self) -> int:
+        """The current week isn't over, so when it's still empty it doesn't break the row."""
+        weeks = self.weeks if self.this_week > 0 else self.weeks[:-1]
+        count = 0
+        for week in reversed(weeks):
+            if len(week) == 0:
+                break
+            count += 1
+        return count
+
+
+def stats_first_day(today: date) -> date:
+    """Monday of the oldest week that we count."""
+    monday = today - timedelta(days=today.weekday())
+    return monday - timedelta(weeks=STATS_WEEKS - 1)
+
+
+def count_activities(visits: list[Visit], now: datetime, timezone: ZoneInfo) -> list[Activity]:
+    """Groups visits by title ("Gym" and "gym" are the same), the most frequent first.
+
+    We don't ask "were you there?": an event that has begun and is still in the calendar
+    counts. Something that happened only once is not an activity yet.
+    """
+    today = now.astimezone(timezone).date()
+    first_day = stats_first_day(today)
+    groups: dict[str, list[Visit]] = {}
+    for visit in sorted(visits, key=lambda visit: visit.starts_at):
+        day = visit.starts_at.astimezone(timezone).date()
+        if visit.starts_at <= now and day >= first_day:
+            groups.setdefault(visit.title.strip().lower(), []).append(visit)
+
+    activities = []
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        days = [visit.starts_at.astimezone(timezone).date() for visit in group]
+        activities.append(
+            Activity(
+                title=group[-1].title.strip(),  # the newest one decides about the look
+                color=group[-1].color,
+                this_month=sum((day.year, day.month) == (today.year, today.month) for day in days),
+                weeks=count_by_week(days, first_day),
+            )
+        )
+    return sorted(activities, key=lambda activity: (-activity.total, activity.title))
+
+
+def count_by_week(days: list[date], first_day: date) -> list[Week]:
+    counts = [[0] * 7 for _ in range(STATS_WEEKS)]
+    for day in days:
+        week, weekday = divmod((day - first_day).days, 7)  # 15 days later = week 2, weekday 1
+        counts[week][weekday] += 1
+    return [
+        Week(first_day + timedelta(weeks=index), week_counts)
+        for index, week_counts in enumerate(counts)
+    ]
+
+
 # --- ICS: the calendar as a text file that Apple Calendar and others can read ---
 
 

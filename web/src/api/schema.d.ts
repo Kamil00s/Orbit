@@ -451,6 +451,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Activities */
+        get: operations["list_activities_api_stats_activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -472,6 +489,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActivityRead
+         * @description How many times something happened. `weeks` always has the same length.
+         */
+        ActivityRead: {
+            /** Title */
+            title: string;
+            /** Color */
+            color: string | null;
+            /** Total */
+            total: number;
+            /** This Week */
+            this_week: number;
+            /** This Month */
+            this_month: number;
+            /** Weeks In A Row */
+            weeks_in_a_row: number;
+            /** Weeks */
+            weeks: components["schemas"]["WeekRead"][];
+        };
         /** CategoryRead */
         CategoryRead: {
             /** Id */
@@ -992,6 +1029,16 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeekRead */
+        WeekRead: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /** Days */
+            days: number[];
         };
     };
     responses: never;
@@ -2039,6 +2086,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_activities_api_stats_activities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityRead"][];
                 };
             };
             /** @description Validation Error */

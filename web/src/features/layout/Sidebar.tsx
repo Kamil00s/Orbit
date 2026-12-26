@@ -6,7 +6,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { Invitations } from '../sharing/Invitations'
 import { Suggestions } from '../sharing/Suggestions'
 
-export type View = 'calendar' | 'tasks'
+export type View = 'calendar' | 'tasks' | 'stats'
 
 type Props = {
   view: View
@@ -20,6 +20,7 @@ type Props = {
 const VIEWS: { name: View; label: string; icon: IconName }[] = [
   { name: 'calendar', label: 'Calendar', icon: 'calendar' },
   { name: 'tasks', label: 'Tasks', icon: 'tasks' },
+  { name: 'stats', label: 'Stats', icon: 'stats' },
 ]
 
 export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout, children }: Props) {
