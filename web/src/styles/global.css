@@ -4,10 +4,13 @@
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: var(--color-sidebar);
   color: var(--color-text);
+  accent-color: var(--color-accent); /* ticked checkboxes; without it the browser makes them blue */
   font-family: var(--font);
+  font-size: 0.94rem;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased; /* thinner letters on a Mac */
 }
 
 .page {
@@ -58,6 +61,7 @@ body {
   border: none;
   border-radius: var(--radius);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
   transition: opacity var(--duration);
 }
@@ -103,6 +107,43 @@ body {
   outline-offset: 2px;
 }
 
+.logo {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--color-text);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.logo__sign {
+  width: 26px;
+  height: 26px;
+}
+
+.logo__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+
+.logo__planet {
+  fill: var(--color-accent);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* the window over the page */
 .dialog {
   width: min(400px, calc(100vw - 2 * var(--space-3)));
@@ -110,7 +151,7 @@ body {
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   animation: fade-in var(--duration);
 }
 

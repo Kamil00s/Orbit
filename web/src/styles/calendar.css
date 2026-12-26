@@ -34,6 +34,7 @@
   padding-top: var(--space-1);
   font-size: 1.4rem;
   font-weight: 600;
+  letter-spacing: -0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -53,15 +54,26 @@
   font-weight: 500;
 }
 
+/* one switch with three positions */
 .calendar-header__modes {
   display: flex;
-  gap: var(--space-1);
+  gap: 2px;
   margin-left: auto; /* pushed to the right */
+  padding: 3px;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+.calendar-header__modes .button {
+  color: var(--color-text-muted);
+  border-color: transparent;
+  border-radius: 7px;
 }
 
 .calendar-header__modes [aria-pressed='true'] {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-color: var(--color-border);
 }
 
 /* --- day and week --- */
@@ -71,8 +83,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--color-border);
   overflow-y: auto; /* needed only in a very low window, normally everything fits */
   animation: fade-in var(--duration);
 }
@@ -151,7 +162,14 @@
 }
 
 .day-header__name--today {
-  color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.day-header__name--today strong {
+  padding: 1px 6px;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  border-radius: var(--radius-small);
 }
 
 .day-header--today,
@@ -259,6 +277,18 @@
   cursor: ns-resize;
 }
 
+/* the current time: a line with a dot at its beginning */
+.day-column__now::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--color-accent);
+  border-radius: 50%;
+}
+
 .day-column__now {
   position: absolute;
   width: 100%;
@@ -273,8 +303,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--color-border);
   overflow: hidden;
   animation: fade-in var(--duration);
 }
@@ -387,10 +416,9 @@
 .item-chip {
   display: flex;
   width: 100%;
-  background: color-mix(in srgb, var(--chip-color) 20%, var(--color-surface));
+  background: color-mix(in srgb, var(--chip-color) 26%, var(--color-bg));
   color: var(--color-text);
-  border-left: 3px solid var(--chip-color);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   overflow: hidden;
   transition: background var(--duration);
 }
@@ -422,7 +450,7 @@
 }
 
 .item-chip:hover {
-  background: color-mix(in srgb, var(--chip-color) 32%, var(--color-surface));
+  background: color-mix(in srgb, var(--chip-color) 38%, var(--color-bg));
 }
 
 .item-chip__open:focus-visible {
@@ -443,7 +471,6 @@
 .item-chip--shared {
   background: var(--color-bg);
   border: 1px solid var(--chip-color);
-  border-left-width: 3px;
 }
 
 .item-chip--waiting {
@@ -460,6 +487,6 @@
 }
 
 .item-chip__time {
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--chip-color) 45%, var(--color-text));
   font-size: 0.75rem;
 }

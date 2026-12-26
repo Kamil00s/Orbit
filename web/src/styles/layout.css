@@ -1,8 +1,15 @@
-/* sidebar on the left, the chosen tab on the rest, exactly as tall as the window */
+/* sidebar on the left, the chosen tab on a panel to the right, exactly as tall as the window */
 .app-shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   height: 100vh;
+}
+
+.app-shell > main {
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
 }
 
 .sidebar {
@@ -12,16 +19,12 @@
   min-height: 0;
   padding: var(--space-3);
   background: var(--color-sidebar);
-  border-right: 1px solid var(--color-border);
   overflow-y: auto;
 }
 
 .sidebar__logo {
   margin: 0;
   padding: 0 var(--space-2);
-  color: var(--color-accent);
-  font-size: 1.2rem;
-  font-weight: 600;
 }
 
 .sidebar__heading {
@@ -34,7 +37,6 @@
 
 .sidebar__heading h2 {
   margin: 0;
-  color: var(--color-accent);
   font-size: 0.85rem;
   font-weight: 500;
 }
@@ -55,7 +57,7 @@
   gap: var(--space-2);
   align-items: center;
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  padding: 6px var(--space-2);
   background: none;
   color: var(--color-text);
   border: none;
@@ -73,8 +75,12 @@
 }
 
 .sidebar__item[aria-current='page'] {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.sidebar__item[aria-current='page'] .icon {
   color: var(--color-accent);
-  box-shadow: inset 3px 0 var(--color-accent); /* a colored line on the left edge */
 }
 
 .sidebar__item:focus-visible,

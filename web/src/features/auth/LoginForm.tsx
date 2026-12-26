@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
+import { Logo } from '../../components/ui/Logo'
+
 type Props = {
   onLogin: (username: string, password: string) => void
   isPending: boolean
@@ -17,7 +19,9 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
 
   return (
     <main className="page page--narrow">
-      <h1 className="page__title">Orbit</h1>
+      <h1 className="page__title">
+        <Logo />
+      </h1>
       <form className="login-form" onSubmit={handleSubmit}>
         <input
           className="input"

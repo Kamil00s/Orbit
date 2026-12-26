@@ -319,6 +319,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | UID (w ICS) | stały identyfikator wpisu; po nim aplikacja kalendarza wie, że to ten sam wpis, tylko zmieniony |
 | `webcal:` | początek adresu, który znaczy „zasubskrybuj ten kalendarz"; na iPhonie i Macu otwiera Kalendarz |
 | token w linku | długi losowy klucz w adresie zamiast logowania; kto zna link, ten ma dostęp |
+| SVG | obrazek zapisany jako tekst (linie i kształty), ostry w każdym rozmiarze; tak zrobione są logo i ikony |
+| Fontsource | czcionka jako paczka pnpm; wysyła ją nasz serwer, a nie Google |
 
 **Frontend**
 
