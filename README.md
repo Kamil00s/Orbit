@@ -3,7 +3,8 @@
 Self-hosted kalendarz z todosami dla Ciebie i kilku bliskich osób. Dane leżą na Twoim komputerze,
 aplikacja nie wysyła niczego na zewnątrz.
 
-**Stan:** wczesna wersja. Działa logowanie, widok dnia, tygodnia i miesiąca, zakładka z zadaniami, własne
+**Stan:** wczesna wersja. Działa logowanie, widok dnia, tygodnia i miesiąca,
+wydarzenia cykliczne, przeciąganie, szybkie dodawanie zdaniem po polsku, zakładka z zadaniami, własne
 kategorie z kolorami i udostępnianie kalendarza innym osobom na tym samym serwerze. Plan: [SPEC.md](SPEC.md), sekcja 9.
 
 ## Uruchomienie

@@ -47,7 +47,7 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 | Dostęp do bazy | **SQLAlchemy 2.0** + **Alembic** | klasy Pythona zamiast ręcznego SQL; wersjonowane zmiany struktury bazy |
 | Kształt danych API | **Pydantic v2** | pilnuje, co wchodzi i wychodzi z API |
 | Zadania w tle | **APScheduler** | codzienny backup itp., bez dodatkowych usług |
-| Daty | **dateparser**, **python-dateutil** | rozumienie polskich dat („do piątku") i wydarzenia cykliczne |
+| Daty | **python-dateutil** | wydarzenia cykliczne; polskie daty („do piątku") rozpoznają własne wzorce w `domain.py` |
 | Frontend | **React 19 + Vite + TypeScript** | |
 | Dane we froncie | **TanStack Query** (+ TanStack Router) | pobieranie i odświeżanie danych z serwera |
 | Wygląd | **zwykły CSS** (kolory w `tokens.css`), **Motion** | spójny, w pełni kontrolowany wygląd; animacje |
@@ -109,7 +109,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 |---|---|---|
 | podstawa | `id`, `type`, `status`, `title`, `body` | **wymagane tylko `title` i `type`** |
 | czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze |
-| powtarzanie | `rrule`, `series_id` | |
+| powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
 | struktura | `parent_id`, `position` | |
 | właściciel | `owner_id`, `proposed_by_id` | `proposed_by_id` wypełnione = propozycja czeka na akceptację |
 | dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
@@ -182,6 +182,7 @@ zadzwonić do dziekanatu
 ## 7. Interfejs
 
 - **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie nawigacja ląduje na dole.
+- **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Dzień, tydzień i miesiąc zawsze mieszczą się w oknie: godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
 - **Wygląd:** ciemny motyw domyślny (jasny dostępny), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
@@ -277,6 +278,11 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `response_model` (FastAPI) | schemat, na który FastAPI zamienia wynik funkcji przed wysłaniem (i wycina resztę pól) |
 | `ZoneInfo` | strefa czasowa z Pythona, np. `Europe/Warsaw`; zna daty wszystkich zmian czasu |
 | `@pytest.mark.parametrize` | uruchamia ten sam test kilka razy z różnymi danymi |
+| `rrulestr` (dateutil) | z tekstu reguły RRULE wylicza konkretne dni, np. wszystkie środy w grudniu |
+| `@property` | metoda, którą czyta się jak pole: `item.repeat` bez nawiasów |
+| `replace` (dataclasses) | kopia niezmiennej dataclassy ze zmienionymi wybranymi polami |
+| wyrażenie regularne (`re`) | wzorzec tekstu, np. „cyfry, dwukropek, cyfry"; szybkie dodawanie szuka nimi godzin i dat |
+| `TypeAdapter` (Pydantic) | sprawdzanie danych Pydantikiem dla typu, który nie jest klasą, np. „jeden z tych schematów" |
 | `dependency_overrides` | podmiana zależności w FastAPI na czas testu, np. bazy prawdziwej na testową |
 
 **Baza i czas**
@@ -291,6 +297,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | transakcja | grupa zmian, która wykona się w całości albo wcale |
 | UTC | czas bez stref i zmian czasu; w nim zapisujemy wszystko w bazie |
 | DST | zmiana czasu letni/zimowy — klasyczne źródło błędów w kalendarzach |
+| `ARRAY` | kolumna Postgresa z listą wartości (u nas `skipped_days`: lista dat) |
 | RRULE | standardowy zapis powtarzania, np. „co tydzień w poniedziałek i środę" |
 | ICS | standardowy format kalendarza, który rozumie iPhone i Google |
 
@@ -314,6 +321,10 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | stub (`vi.stubGlobal`) | podmiana prawdziwej funkcji (np. `fetch`) na udawaną na czas testu |
 | optimistic update: wycofanie | gdy serwer odmówi, wraca zapamiętana stara lista (`onError` w mutacji) |
 | `<details>` | wbudowane w przeglądarkę „kliknij, żeby rozwinąć" |
+| dnd-kit: draggable / droppable | co można chwycić / na co można upuścić; `DndContext` łączy jedno z drugim |
+| `DragOverlay` (dnd-kit) | kopia przeciąganej rzeczy, która podąża za kursorem nad całą stroną |
+| debounce | poczekaj, aż ktoś skończy pisać, zamiast pytać serwer po każdej literze |
+| `getQueriesData` / `setQueriesData` | odczyt / zmiana wielu zapamiętanych list naraz, np. tygodnia i miesiąca |
 | `useQueries` | `useQuery` dla listy: kilka zapytań naraz, każde pamiętane osobno |
 | `refetchInterval` | TanStack Query sam pyta serwer co podany czas |
 | `localStorage` | mała pamięć przeglądarki, przetrwa odświeżenie strony |
@@ -322,6 +333,8 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |
 | `aria-pressed`, `aria-label` | opis przycisku dla czytników ekranu („wciśnięty", „Next month"); CSS też może go użyć do podświetlenia |
 | `stopPropagation` | „to kliknięcie już obsłużone": nie przekazuj go do elementu pod spodem |
+| `@container` (CSS) | reguła zależna od wielkości elementu, nie całego okna (tym jest `@media`) |
+| `ResizeObserver` | przeglądarka sama mówi, gdy element zmieni rozmiar |
 | CSS Grid | układ strony w kolumnach i wierszach; z niego zbudowany jest tydzień |
 | oxlint | szybki linter JS/TS, który podsuwa generator Vite; ten sam rodzaj reguł co ESLint |
 
