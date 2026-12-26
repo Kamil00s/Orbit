@@ -106,6 +106,27 @@
   font-size: 0.8rem;
 }
 
+/* a message at the bottom, over the page */
+.undo {
+  position: fixed;
+  bottom: var(--space-4);
+  left: 50%;
+  display: flex;
+  max-width: calc(100vw - 2 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  translate: -50%; /* not transform: the fade-in animation uses that one */
+  animation: fade-in var(--duration);
+}
+
+.undo__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* --- the guide --- */
 
 /* an invisible window as big as the screen; the bubble and the light lie on it */

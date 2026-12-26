@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 
-import type { Item } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { itemKey } from '../item/itemTime'
 import { itemsOnDay } from './dayLayout'
 import { startOfDay, toDayString } from './days'
@@ -14,6 +14,7 @@ type Props = {
   maxChips: number // more would not fit; the rest is under "+2 more"
   now: Date
   onSelectItem: (item: Item) => void
+  onToggleItem: (item: DayItem) => void
   onSelectDay: (day: Date) => void
   onOpenDay: (day: Date) => void
 }
@@ -26,6 +27,7 @@ export function MonthDay({
   maxChips,
   now,
   onSelectItem,
+  onToggleItem,
   onSelectDay,
   onOpenDay,
 }: Props) {
@@ -60,7 +62,13 @@ export function MonthDay({
           )}
         </div>
         {dayItems.slice(0, maxChips).map((item) => (
-          <DraggableChip key={itemKey(item)} item={item} day={day} onSelect={onSelectItem} />
+          <DraggableChip
+            key={itemKey(item)}
+            item={item}
+            day={day}
+            onSelect={onSelectItem}
+            onToggle={onToggleItem}
+          />
         ))}
       </div>
     </div>

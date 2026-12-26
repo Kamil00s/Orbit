@@ -70,6 +70,7 @@ export function CalendarDrag({ children }: { children: ReactNode }) {
           <ItemChip
             item={preview === null ? active.item : applyChange(active.item, preview.data)}
             onSelect={() => {}}
+            onToggle={() => {}}
           />
         )}
       </DragOverlay>

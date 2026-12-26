@@ -107,6 +107,14 @@ export function buildItem(form: ItemForm): ItemCreate {
   return { ...common, type: form.type, ...buildTimes(form), repeat: buildRepeat(form) }
 }
 
+/** The same thing as new data for the API (to add it again after deleting). */
+export function copyOf(item: Item): ItemCreate {
+  const data = buildItem(formForItem(item))
+  if (!isTimed(item) || !('starts_at' in data)) return data
+  // The form knows only hours and minutes, and an end at most a day later. Keep the exact times.
+  return { ...data, starts_at: item.starts_at, ends_at: item.ends_at }
+}
+
 /** Form -> a suggestion for someone else's calendar. */
 export function buildSuggestion(form: ItemForm): SuggestionCreate {
   return { title: form.title.trim(), ...buildTimes(form) }

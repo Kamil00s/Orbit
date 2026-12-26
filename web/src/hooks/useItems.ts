@@ -9,7 +9,6 @@ import {
   setCompleted,
   updateItem,
   updateOccurrence,
-  type DayItem,
   type Item,
   type ItemCreate,
   type Scope,
@@ -101,6 +100,18 @@ export function useDeleteItem() {
   })
 }
 
+/** Undo after deleting: the server adds the same thing again, so it gets a new id. */
+export function useRestoreItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ data, wasDone }: { data: ItemCreate; wasDone: boolean }) => {
+      const item = await createItem(data)
+      if (wasDone) await setCompleted(item.id, true)
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+  })
+}
+
 /**
  * Ticking a task. Optimistic update: we change the list in memory at once, before the server
  * answers. If the server refuses, we put the remembered old list back.
@@ -111,16 +122,21 @@ export function useSetCompleted() {
     mutationFn: ({ id, completed }: { id: number; completed: boolean }) =>
       setCompleted(id, completed),
     onMutate: async ({ id, completed }) => {
-      await queryClient.cancelQueries({ queryKey: DAY_ITEMS_KEY }) // its answer would be outdated
-      const previous = queryClient.getQueryData<DayItem[]>(DAY_ITEMS_KEY)
+      await queryClient.cancelQueries({ queryKey: ITEMS_KEY }) // its answer would be outdated
+      // the task can be in the Tasks tab and in several remembered weeks and months
+      const previous = queryClient.getQueriesData<Item[]>({ queryKey: ITEMS_KEY })
       const completedAt = completed ? new Date().toISOString() : null
-      queryClient.setQueryData<DayItem[]>(DAY_ITEMS_KEY, (items) =>
-        items?.map((item) => (item.id === id ? { ...item, completed_at: completedAt } : item)),
+      queryClient.setQueriesData<Item[]>({ queryKey: ITEMS_KEY }, (items) =>
+        items?.map((item) =>
+          item.id === id && !isTimed(item) ? { ...item, completed_at: completedAt } : item,
+        ),
       )
       return { previous } // onError gets this as `context`
     },
     onError: (_error, _variables, context) => {
-      queryClient.setQueryData(DAY_ITEMS_KEY, context?.previous)
+      for (const [queryKey, items] of context?.previous ?? []) {
+        queryClient.setQueryData(queryKey, items)
+      }
     },
     // either way, ask the server for the truth
     onSettled: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),

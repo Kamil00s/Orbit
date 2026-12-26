@@ -215,23 +215,24 @@
   height: 100%;
 }
 
-/* a low block has room for one line: title and hours next to each other.
+/* a low block has room for one line: title and hours next to each other. The hours give way
+   (they can also be read from the scale on the left), the title stays.
    @container asks about the size of the block, not of the window (that would be @media) */
 @container (max-height: 36px) {
-  .day-column__block .item-chip {
+  .day-column__block .item-chip__open {
     flex-direction: row;
     gap: var(--space-1);
     padding-block: 0;
   }
 
-  .day-column__block .item-chip__title {
+  .day-column__block .item-chip__time {
     flex-shrink: 1;
   }
 }
 
 /* half an hour in a low window */
 @container (max-height: 18px) {
-  .day-column__block .item-chip,
+  .day-column__block .item-chip__open,
   .day-column__block .item-chip__time {
     font-size: 0.65rem;
     line-height: 1;
@@ -344,7 +345,7 @@
 }
 
 /* title and hour in one line: a square of the month is low */
-.month-day .item-chip {
+.month-day .item-chip__open {
   flex-direction: row;
   gap: var(--space-1);
 }
@@ -376,31 +377,51 @@
 
 /* --- item --- */
 
+/* the colored tile: a checkbox (only things that can be done) and a button with the rest */
 .item-chip {
   display: flex;
-  flex-direction: column;
   width: 100%;
-  padding: 2px var(--space-2);
   background: color-mix(in srgb, var(--chip-color) 20%, var(--color-surface));
   color: var(--color-text);
-  border: none;
   border-left: 3px solid var(--chip-color);
   border-radius: 4px;
+  overflow: hidden;
+  transition: background var(--duration);
+}
+
+.item-chip__check {
+  flex-shrink: 0;
+  align-self: center;
+  width: 13px;
+  height: 13px;
+  margin: 0 0 0 var(--space-1);
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.item-chip__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px var(--space-2);
+  background: none;
+  color: inherit;
+  border: none;
   font: inherit;
   font-size: 0.8rem;
   line-height: 1.3;
   text-align: left;
-  overflow: hidden;
   cursor: pointer;
-  transition: background var(--duration);
 }
 
 .item-chip:hover {
   background: color-mix(in srgb, var(--chip-color) 32%, var(--color-surface));
 }
 
-.item-chip:focus-visible {
+.item-chip__open:focus-visible {
   outline: 2px solid var(--color-accent);
+  outline-offset: -2px; /* inside, because the tile cuts what sticks out */
 }
 
 .item-chip__title,

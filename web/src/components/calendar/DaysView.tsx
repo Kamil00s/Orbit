@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 
-import type { Item } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { isTimed, itemsDueOn } from '../item/itemTime'
 import { DayColumn } from './DayColumn'
 import { DayHeader } from './DayHeader'
@@ -12,6 +12,7 @@ type Props = {
   items: Item[]
   now: Date
   onSelectItem: (item: Item) => void
+  onToggleItem: (item: DayItem) => void
   onSelectTime: (moment: Date) => void
   onSelectDay: (day: Date) => void
   onOpenDay: (day: Date) => void
@@ -23,6 +24,7 @@ export function DaysView({
   items,
   now,
   onSelectItem,
+  onToggleItem,
   onSelectTime,
   onSelectDay,
   onOpenDay,
@@ -55,6 +57,7 @@ export function DaysView({
             isOnlyDay={days.length === 1}
             now={now}
             onSelectItem={onSelectItem}
+            onToggleItem={onToggleItem}
             onSelectDay={onSelectDay}
             onOpenDay={onOpenDay}
           />

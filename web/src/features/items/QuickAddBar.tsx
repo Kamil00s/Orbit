@@ -2,6 +2,7 @@ import type { FormEvent, RefObject } from 'react'
 
 type Props = {
   inputRef: RefObject<HTMLInputElement | null> // lets the parent put the cursor in the field
+  placeholder: string
   text: string
   onChangeText: (text: string) => void
   onSubmit: () => void
@@ -14,6 +15,7 @@ type Props = {
 /** One field for a whole sentence; below it, what we understood. */
 export function QuickAddBar({
   inputRef,
+  placeholder,
   text,
   onChangeText,
   onSubmit,
@@ -37,7 +39,7 @@ export function QuickAddBar({
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.currentTarget.blur() // back to the shortcuts
         }}
-        placeholder="Quick add: lekarz jutro 9:00"
+        placeholder={placeholder}
         aria-label="Quick add"
         maxLength={500}
       />

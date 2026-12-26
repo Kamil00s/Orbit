@@ -35,12 +35,14 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Things without an hour',
     text:
       'In the day and week views, tasks and deadlines wait above the hours. Add one with the + ' +
-      'next to a day. The moon ☾ shows the night hours.',
+      'next to a day, tick it when it’s done. The moon ☾ shows the night hours.',
   },
   {
     target: 'tabs',
     title: 'Tasks',
-    text: 'The Tasks tab lists everything without an hour, also things with no date at all.',
+    text:
+      'The Tasks tab lists everything without an hour, also things with no date at all. ' +
+      'Deleted something by mistake? For a few seconds you can undo it.',
   },
   {
     target: 'calendars',

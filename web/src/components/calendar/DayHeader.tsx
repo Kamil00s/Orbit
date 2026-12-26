@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 
-import type { Item } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { itemKey } from '../item/itemTime'
 import { LOCALE, startOfDay, toDayString } from './days'
 import { dropId, type DropData } from './dragData'
@@ -12,6 +12,7 @@ type Props = {
   isOnlyDay: boolean // the day view: there is room for everything
   now: Date
   onSelectItem: (item: Item) => void
+  onToggleItem: (item: DayItem) => void
   onSelectDay: (day: Date) => void
   onOpenDay: (day: Date) => void
 }
@@ -25,6 +26,7 @@ export function DayHeader({
   isOnlyDay,
   now,
   onSelectItem,
+  onToggleItem,
   onSelectDay,
   onOpenDay,
 }: Props) {
@@ -49,7 +51,13 @@ export function DayHeader({
       </div>
       <div className="day-header__items">
         {shownItems.map((item) => (
-          <DraggableChip key={itemKey(item)} item={item} day={day} onSelect={onSelectItem} />
+          <DraggableChip
+            key={itemKey(item)}
+            item={item}
+            day={day}
+            onSelect={onSelectItem}
+            onToggle={onToggleItem}
+          />
         ))}
       </div>
       {hiddenCount > 0 && (

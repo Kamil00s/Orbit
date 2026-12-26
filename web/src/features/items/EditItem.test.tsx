@@ -47,19 +47,20 @@ const OCCURRENCE: TimedItem = {
 
 function open(item: TimedItem) {
   const onClose = vi.fn()
+  const onDeleted = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <EditItem item={item} onClose={onClose} />
+      <EditItem item={item} onDeleted={onDeleted} onClose={onClose} />
     </QueryClientProvider>,
   )
-  return onClose
+  return { onClose, onDeleted }
 }
 
 test.each([
   ['Only this event', 'this'],
   ['This and all future events', 'following'],
 ])('deleting a repeating event: %s', async (button, scope) => {
-  const onClose = open(OCCURRENCE)
+  const { onClose, onDeleted } = open(OCCURRENCE)
 
   fireEvent.click(screen.getByText('Delete'))
   expect(sent).toEqual([]) // it asks first
@@ -67,10 +68,11 @@ test.each([
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(sent).toEqual([`DELETE /api/items/5/occurrences/2026-12-02?scope=${scope}`])
+  expect(onDeleted).not.toHaveBeenCalled() // no Undo for these
 })
 
 test('cancelling the question deletes nothing and keeps the edit window', () => {
-  const onClose = open(OCCURRENCE)
+  const { onClose } = open(OCCURRENCE)
 
   fireEvent.click(screen.getByText('Delete'))
   fireEvent.click(screen.getAllByText('Cancel')[1])
@@ -82,7 +84,7 @@ test('cancelling the question deletes nothing and keeps the edit window', () => 
 })
 
 test('saving a repeating event asks too', async () => {
-  const onClose = open(OCCURRENCE)
+  const { onClose } = open(OCCURRENCE)
 
   fireEvent.click(screen.getByText('Save'))
   fireEvent.click(screen.getByText('This and all future events'))
@@ -92,10 +94,11 @@ test('saving a repeating event asks too', async () => {
 })
 
 test('an event that does not repeat is saved and deleted without questions', async () => {
-  const onClose = open(SINGLE)
+  const { onClose, onDeleted } = open(SINGLE)
 
   fireEvent.click(screen.getByText('Delete'))
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(sent).toEqual(['DELETE /api/items/5'])
+  expect(onDeleted).toHaveBeenCalledWith(SINGLE)
 })

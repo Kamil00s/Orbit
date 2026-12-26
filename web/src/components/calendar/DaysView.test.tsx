@@ -30,7 +30,13 @@ const TASK: Item = {
 }
 
 function renderWeek(items: Item[], days = weekDays(MONDAY)) {
-  const callbacks = { onSelectItem: vi.fn(), onSelectTime: vi.fn(), onSelectDay: vi.fn(), onOpenDay: vi.fn() }
+  const callbacks = {
+    onSelectItem: vi.fn(),
+    onToggleItem: vi.fn(),
+    onSelectTime: vi.fn(),
+    onSelectDay: vi.fn(),
+    onOpenDay: vi.fn(),
+  }
   const now = new Date('2026-11-24T12:00')
   const { container } = render(
     <DaysView days={days} items={items} now={now} {...callbacks} />,
@@ -90,7 +96,7 @@ test('color of a chip comes from its category', () => {
   renderWeek([{ ...EVENT, category }, TASK])
 
   const chipColor = (title: string) =>
-    screen.getByText(title).closest('button')?.style.getPropertyValue('--chip-color')
+    screen.getByText(title).closest<HTMLElement>('.item-chip')?.style.getPropertyValue('--chip-color')
   expect(chipColor('Lecture')).toBe('#12ab9f')
   expect(chipColor('Student card')).toBe('var(--color-category-none)')
 })
@@ -100,9 +106,19 @@ test("someone else's event shows whose it is, and whether it waits for approval"
   const me = { id: 1, username: 'me' }
   renderWeek([EVENT, { ...EVENT, id: 9, title: 'Dinner', sharedBy: anna, proposed_by: me }])
 
-  const chip = screen.getByText('Dinner').closest('button')
+  const chip = screen.getByText('Dinner').closest('.item-chip')
   expect(chip?.textContent).toContain('anna')
   expect(chip?.className).toContain('item-chip--shared')
   expect(chip?.className).toContain('item-chip--waiting')
-  expect(screen.getByText('Lecture').closest('button')?.className).toBe('item-chip')
+  expect(screen.getByText('Lecture').closest('.item-chip')?.className).toBe('item-chip')
+})
+
+test('a task can be ticked in the calendar without opening it; an event cannot', () => {
+  const { onToggleItem, onSelectItem } = renderWeek([EVENT, TASK])
+
+  fireEvent.click(screen.getByLabelText('Done: Student card'))
+
+  expect(onToggleItem).toHaveBeenCalledWith(TASK)
+  expect(onSelectItem).not.toHaveBeenCalled()
+  expect(screen.queryByLabelText('Done: Lecture')).toBeNull()
 })

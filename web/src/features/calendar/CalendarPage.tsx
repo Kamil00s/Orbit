@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
-import type { Item, User } from '../../api/client'
+import type { DayItem, Item, User } from '../../api/client'
 import { CALENDAR_MODES } from '../../components/calendar/calendarModes'
 import { startOfDay } from '../../components/calendar/days'
 import { DaysView } from '../../components/calendar/DaysView'
 import { MonthView } from '../../components/calendar/MonthView'
-import { isTimed } from '../../components/item/itemTime'
+import { isDone, isTimed } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useCalendarView } from '../../hooks/useCalendarView'
-import { useItemsBetween } from '../../hooks/useItems'
+import { useItemsBetween, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { useMe } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
@@ -27,15 +27,17 @@ type Props = {
   people: User[] // everyone who shares a calendar with me
   visible: VisibleCalendars
   onShowPerson: (personId: number) => void
+  onDeleted: (item: Item) => void
 }
 
 /** The Calendar tab: a day, week or month, with other people's calendars laid over mine. */
-export function CalendarPage({ people, visible, onShowPerson }: Props) {
+export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props) {
   const now = useNow()
   const me = useMe()
   const { mode, day, changeMode, changeDay } = useCalendarView() // shows what's around `day`
   const [newItem, setNewItem] = useState<ItemForm | null>(null) // null = window closed
   const [selectedItem, setSelectedItem] = useState<Item | null>(null)
+  const setCompleted = useSetCompleted()
   const { days: daysFor, move } = CALENDAR_MODES[mode]
   const days = daysFor(day)
   const lastDay = days[days.length - 1]
@@ -53,6 +55,10 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
   function openDay(chosen: Date) {
     changeDay(chosen)
     changeMode('day')
+  }
+
+  function toggleItem(item: DayItem) {
+    setCompleted.mutate({ id: item.id, completed: !isDone(item) })
   }
 
   const goBack = () => changeDay(move(day, -1))
@@ -92,6 +98,7 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
               items={shownItems}
               now={now}
               onSelectItem={setSelectedItem}
+              onToggleItem={toggleItem}
               onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
               onOpenDay={openDay}
             />
@@ -101,12 +108,16 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
               items={shownItems}
               now={now}
               onSelectItem={setSelectedItem}
+              onToggleItem={toggleItem}
               onSelectTime={(moment) => setNewItem(formForTime(moment))}
               onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
               onOpenDay={openDay}
             />
           )}
         </CalendarDrag>
+      )}
+      {setCompleted.isError && (
+        <p className="status status--error">Could not save the change. Try again.</p>
       )}
       {shared.isError && (
         <p className="status status--error">Could not load a shared calendar.</p>
@@ -133,7 +144,11 @@ export function CalendarPage({ people, visible, onShowPerson }: Props) {
         />
       )}
       {selectedItem !== null && !selectedOwner && (
-        <EditItem item={selectedItem} onClose={() => setSelectedItem(null)} />
+        <EditItem
+          item={selectedItem}
+          onDeleted={onDeleted}
+          onClose={() => setSelectedItem(null)}
+        />
       )}
     </main>
   )

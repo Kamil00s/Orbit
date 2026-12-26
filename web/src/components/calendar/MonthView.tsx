@@ -1,4 +1,4 @@
-import type { Item } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { useHeight } from '../../hooks/useHeight'
 import { LOCALE, toDayString } from './days'
 import { MonthDay } from './MonthDay'
@@ -9,6 +9,7 @@ type Props = {
   items: Item[]
   now: Date
   onSelectItem: (item: Item) => void
+  onToggleItem: (item: DayItem) => void
   onSelectDay: (day: Date) => void
   onOpenDay: (day: Date) => void
 }
@@ -22,7 +23,16 @@ function chipsThatFit(squareHeight: number): number {
 }
 
 /** Weeks one under another, always as tall as the window. Only draws, like DaysView. */
-export function MonthView({ month, days, items, now, onSelectItem, onSelectDay, onOpenDay }: Props) {
+export function MonthView({
+  month,
+  days,
+  items,
+  now,
+  onSelectItem,
+  onToggleItem,
+  onSelectDay,
+  onOpenDay,
+}: Props) {
   const { ref, height } = useHeight()
   const weekCount = days.length / 7
   const maxChips = chipsThatFit(height / weekCount)
@@ -44,6 +54,7 @@ export function MonthView({ month, days, items, now, onSelectItem, onSelectDay, 
             maxChips={maxChips}
             now={now}
             onSelectItem={onSelectItem}
+            onToggleItem={onToggleItem}
             onSelectDay={onSelectDay}
             onOpenDay={onOpenDay}
           />

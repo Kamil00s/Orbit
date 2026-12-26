@@ -45,7 +45,12 @@ function task(id: number, title: string, day: string | null): Item {
 }
 
 function renderMonth(items: Item[]) {
-  const callbacks = { onSelectItem: vi.fn(), onSelectDay: vi.fn(), onOpenDay: vi.fn() }
+  const callbacks = {
+    onSelectItem: vi.fn(),
+    onToggleItem: vi.fn(),
+    onSelectDay: vi.fn(),
+    onOpenDay: vi.fn(),
+  }
   const days = monthDays(NOVEMBER)
   const { container } = render(
     <MonthView month={NOVEMBER} days={days} items={items} now={NOVEMBER} {...callbacks} />,
@@ -111,4 +116,14 @@ test('click on an empty place adds, on an item selects it, on a number opens the
 
   fireEvent.click(square('2026-11-26'))
   expect(onSelectDay).toHaveBeenCalledWith(new Date('2026-11-26T00:00'))
+})
+
+test('ticking a task in the month does not add a new thing on that day', () => {
+  const rent = task(1, 'Pay rent', '2026-11-27')
+  const { onToggleItem, onSelectDay } = renderMonth([rent])
+
+  fireEvent.click(screen.getByLabelText('Done: Pay rent'))
+
+  expect(onToggleItem).toHaveBeenCalledWith(rent)
+  expect(onSelectDay).not.toHaveBeenCalled()
 })

@@ -8,10 +8,14 @@ import { ItemDialog } from './ItemDialog'
 import { formForItem } from './itemForm'
 import { ScopeDialog } from './ScopeDialog'
 
-type Props = { item: Item; onClose: () => void }
+type Props = {
+  item: Item
+  onDeleted: (item: Item) => void // not called for repeating events: they can't be undone yet
+  onClose: () => void
+}
 
 /** Connects the item window with "update" and "delete" on the server. */
-export function EditItem({ item, onClose }: Props) {
+export function EditItem({ item, onDeleted, onClose }: Props) {
   const categories = useCategories()
   const updateItem = useUpdateItem()
   const deleteItem = useDeleteItem()
@@ -27,7 +31,15 @@ export function EditItem({ item, onClose }: Props) {
   }
 
   function remove(scope: Scope) {
-    deleteItem.mutate({ item, scope }, { onSuccess: onClose })
+    deleteItem.mutate(
+      { item, scope },
+      {
+        onSuccess: () => {
+          onClose()
+          if (!isOccurrence) onDeleted(item)
+        },
+      },
+    )
   }
 
   return (

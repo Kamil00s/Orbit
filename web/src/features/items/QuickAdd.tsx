@@ -7,12 +7,18 @@ import { describeDraft, draftDay } from './describeDraft'
 import { QuickAddBar } from './QuickAddBar'
 
 type Props = {
-  shownDays: Date[] // what the calendar shows now
-  onShowDay: (day: Date) => void
+  placeholder?: string
+  // Only next to the calendar: what it shows now, and how to show another day
+  shownDays?: Date[]
+  onShowDay?: (day: Date) => void
 }
 
 /** Connects the quick add field with the server, which reads the sentence. */
-export function QuickAdd({ shownDays, onShowDay }: Props) {
+export function QuickAdd({
+  placeholder = 'Quick add: lekarz jutro 9:00',
+  shownDays = [],
+  onShowDay,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   useShortcuts({ n: () => inputRef.current?.focus() })
   const [text, setText] = useState('')
@@ -37,11 +43,12 @@ export function QuickAdd({ shownDays, onShowDay }: Props) {
   return (
     <QuickAddBar
       inputRef={inputRef}
+      placeholder={placeholder}
       text={text}
       onChangeText={changeText}
       onSubmit={() => quickAdd.mutate(sentence, { onSuccess: () => setText('') })}
       hint={hint}
-      onShow={dayToShow === null ? null : () => onShowDay(dayToShow)}
+      onShow={dayToShow && onShowDay ? () => onShowDay(dayToShow) : null}
       errorMessage={(quickAdd.error ?? preview.error)?.message ?? null}
       isSaving={quickAdd.isPending}
     />

@@ -1,33 +1,26 @@
 import { useState } from 'react'
 
-import type { DayItem } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { isDone } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
-import { useCreateItem, useDayItems, useSetCompleted } from '../../hooks/useItems'
+import { useDayItems, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { EditItem } from '../items/EditItem'
-import { AddTaskForm } from './AddTaskForm'
+import { QuickAdd } from '../items/QuickAdd'
 import { TaskList } from './TaskList'
 
 /** The Tasks tab: everything without an hour. */
-export function TasksPage() {
+export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
   const now = useNow()
   const [selectedItem, setSelectedItem] = useState<DayItem | null>(null)
   const items = useDayItems()
-  const createItem = useCreateItem()
   const setCompleted = useSetCompleted()
 
   return (
     <main className="tasks-page">
       <div className="tasks-page__content">
         <h1 className="page__title">Tasks</h1>
-        <AddTaskForm
-          onAdd={(title) => createItem.mutate({ type: 'task', title })}
-          isSaving={createItem.isPending}
-        />
-        {createItem.isError && (
-          <p className="status status--error">Could not add the task. Try again.</p>
-        )}
+        <QuickAdd placeholder="Add a task: zakupy jutro" />
         {setCompleted.isError && (
           <p className="status status--error">Could not save the change. Try again.</p>
         )}
@@ -44,7 +37,11 @@ export function TasksPage() {
       </div>
 
       {selectedItem !== null && (
-        <EditItem item={selectedItem} onClose={() => setSelectedItem(null)} />
+        <EditItem
+          item={selectedItem}
+          onDeleted={onDeleted}
+          onClose={() => setSelectedItem(null)}
+        />
       )}
     </main>
   )

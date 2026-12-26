@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 
 import type { Item } from '../../api/client'
 import {
+  copyOf,
   buildItem,
   buildSuggestion,
   EMPTY_FORM,
@@ -163,4 +164,30 @@ test('editing an occurrence without changes keeps how it repeats', () => {
   }
 
   expect(buildItem(formForItem(item))).toMatchObject({ repeat })
+})
+
+test('a copy has the exact times, also when the event takes several days', () => {
+  const trip: Item = {
+    ...EVENT,
+    category: UNIVERSITY,
+    starts_at: '2026-10-23T08:00:30Z', // over the clock change on the 25th
+    ends_at: '2026-10-27T18:00:00Z',
+  }
+
+  expect(copyOf(trip)).toMatchObject({
+    type: 'event',
+    title: trip.title,
+    category_id: 7,
+    starts_at: trip.starts_at,
+    ends_at: trip.ends_at,
+  })
+})
+
+test('a copy of a task without a day', () => {
+  expect(copyOf({ ...DAY, type: 'task', due_at: null })).toEqual({
+    type: 'task',
+    title: 'x',
+    category_id: null,
+    due_at: null,
+  })
 })

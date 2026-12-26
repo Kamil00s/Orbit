@@ -1,11 +1,13 @@
 import { useState } from 'react'
 
+import type { Item } from '../../api/client'
 import { useLogout } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useReceivedShares } from '../../hooks/useSharing'
 import { useVisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
+import { UndoDelete } from '../items/UndoDelete'
 import { CalendarsSection } from '../sharing/CalendarsSection'
 import { TasksPage } from '../tasks/TasksPage'
 import { Tour } from '../tour/Tour'
@@ -15,6 +17,7 @@ import { Sidebar, type View } from './Sidebar'
 export function AppShell() {
   const [view, setView] = useState<View>('calendar')
   const [isTourOpen, setIsTourOpen] = useState(false)
+  const [deletedItem, setDeletedItem] = useState<Item | null>(null) // can still be undone
   const logout = useLogout()
   const received = useReceivedShares()
   const { visible, showPerson, hidePerson, toggleMine } = useVisibleCalendars()
@@ -44,9 +47,18 @@ export function AppShell() {
         <CategorySection />
       </Sidebar>
       {view === 'calendar' ? (
-        <CalendarPage people={people} visible={visible} onShowPerson={showPerson} />
+        <CalendarPage
+          people={people}
+          visible={visible}
+          onShowPerson={showPerson}
+          onDeleted={setDeletedItem}
+        />
       ) : (
-        <TasksPage />
+        <TasksPage onDeleted={setDeletedItem} />
+      )}
+      {deletedItem !== null && (
+        // key: another deleted thing gets a fresh message
+        <UndoDelete key={deletedItem.id} item={deletedItem} onClose={() => setDeletedItem(null)} />
       )}
       {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}
     </div>

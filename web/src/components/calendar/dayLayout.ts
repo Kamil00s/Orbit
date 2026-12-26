@@ -29,13 +29,14 @@ export function blocksForDay(items: TimedItem[], day: Date): Block[] {
   return blocks
 }
 
-/** Everything on one day: first things without an hour, then events from the earliest. */
+/** Everything on one day. Events first (from the earliest): when a month square is too low
+ * for everything, the calendar must not hide them behind tasks. */
 export function itemsOnDay(items: Item[], day: Date): Item[] {
   const events = items
     .filter(isTimed)
     .filter((item) => touchesDay(item, day))
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
-  return [...itemsDueOn(items, day), ...events]
+  return [...events, ...itemsDueOn(items, day)]
 }
 
 function touchesDay(item: TimedItem, day: Date): boolean {

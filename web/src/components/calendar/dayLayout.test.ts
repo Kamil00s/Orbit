@@ -126,10 +126,10 @@ function task(id: number, day: string | null): Item {
   }
 }
 
-test('items on a day: without an hour first, then events from the earliest', () => {
+test('items on a day: events from the earliest, then things without an hour', () => {
   const items = [event(2, '2026-11-24T15:00'), event(3, '2026-11-24T08:00'), task(1, '2026-11-24')]
 
-  expect(itemsOnDay(items, TUESDAY).map((item) => item.id)).toEqual([1, 3, 2])
+  expect(itemsOnDay(items, TUESDAY).map((item) => item.id)).toEqual([3, 2, 1])
   expect(itemsOnDay(items, WEDNESDAY)).toEqual([])
   expect(itemsOnDay([], TUESDAY)).toEqual([])
 })
