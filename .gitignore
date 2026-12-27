@@ -1,6 +1,7 @@
 # secrets and local data — never in the repo
 .env
 data/
+backups/
 
 .md
 # Python

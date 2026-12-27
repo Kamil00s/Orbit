@@ -25,6 +25,23 @@ Podgląd w Apple Calendar: „Calendar apps” w pasku po lewej tworzy tajny lin
 
 Statystyki: zakładka „Stats” liczy, ile razy odbyły się wydarzenia o tym samym tytule, np. siłownia.
 
+## Backup
+
+```bash
+./scripts/backup.sh                                 # zapisuje całą bazę do backups/
+./scripts/restore.sh backups/orbit-….dump           # zastępuje obecne dane tymi z pliku
+```
+
+Codziennie o 3:00 na serwerze: uruchom raz `./scripts/backup.sh` (tworzy folder `backups/`), potem
+`crontab -e` i dopisz linijkę (z właściwą ścieżką do repo):
+
+```
+0 3 * * * $HOME/orbit/scripts/backup.sh >> $HOME/orbit/backups/backup.log 2>&1
+```
+
+Pliki starsze niż 30 dni usuwają się same. Leżą na tym samym dysku co baza, więc co jakiś czas
+skopiuj folder `backups/` na inny komputer.
+
 ## Ustawienia (`.env`)
 
 | Nazwa | Co robi |
