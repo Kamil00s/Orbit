@@ -4,6 +4,7 @@ type Props = {
   link: URL | null // null = turned off
   onRenew: () => void
   onTurnOff: () => void
+  onImport: () => void
   onClose: () => void
   isBusy: boolean
   errorMessage: string | null
@@ -12,7 +13,15 @@ type Props = {
 const ONLY_THIS_COMPUTER = ['localhost', '127.0.0.1']
 
 /** The secret link that shows my calendar in Apple Calendar or another app. */
-export function FeedDialog({ link, onRenew, onTurnOff, onClose, isBusy, errorMessage }: Props) {
+export function FeedDialog({
+  link,
+  onRenew,
+  onTurnOff,
+  onImport,
+  onClose,
+  isBusy,
+  errorMessage,
+}: Props) {
   return (
     <Dialog title="Calendar apps" onClose={onClose}>
       <p className="status">
@@ -41,6 +50,12 @@ export function FeedDialog({ link, onRenew, onTurnOff, onClose, isBusy, errorMes
         </>
       )}
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
+      <p className="status">
+        Moving to Orbit from another calendar?{' '}
+        <button className="button button--outline" type="button" onClick={onImport}>
+          Import a file
+        </button>
+      </p>
       <div className="dialog__actions">
         {link === null ? (
           <button className="button" type="button" onClick={onRenew} disabled={isBusy}>

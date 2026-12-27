@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -15,14 +15,17 @@ from app import repository
 from app.domain import (
     Activity,
     IcsEntry,
+    ImportedEvent,
     LoginLimiter,
     Occurrence,
     Repeat,
     Series,
+    SkippedEvent,
     TimeSlot,
     Visit,
     count_activities,
     parse_quick_add,
+    read_ics,
     slot_for_days,
     stats_first_day,
     to_ics,
@@ -112,6 +115,11 @@ class FeedNotFound(AppError):
     message = "This calendar link does not work anymore"
 
 
+class NotACalendarFile(AppError):
+    status_code = 422
+    message = "This is not a calendar file. Choose a file ending with .ics"
+
+
 class EventCannotBeCompleted(AppError):
     status_code = 422
     message = "An event can't be marked as done"
@@ -179,6 +187,13 @@ def item_fields(data: ItemCreate) -> dict[str, Any]:
     return fields
 
 
+@dataclass(frozen=True)
+class ImportResult:
+    added: int
+    already_there: int
+    skipped: list[SkippedEvent]
+
+
 # TypeAdapter: lets us use Pydantic on a type that isn't a class, here "one of these schemas"
 ITEM_CREATE: TypeAdapter[ItemCreate] = TypeAdapter(ItemCreate)
 
@@ -243,6 +258,46 @@ class ItemService:
         item = self._add(data)
         self.session.commit()
         return item
+
+    def import_ics(self, content: str, category_id: int | None) -> ImportResult:
+        """Adds events from a calendar file. All or nothing: there is one commit at the end."""
+        self._check_category(category_id)
+        try:
+            # Postgres can't store the character \0 in a text
+            events, skipped = read_ics(content.replace("\0", ""), self.timezone)
+        except ValueError:
+            raise NotACalendarFile() from None
+
+        known = repository.list_external_uids(self.session, self.user.id)
+        # a dict keeps one event for each uid, also when the file repeats it
+        new = {event.uid: event for event in events if event.uid not in known}
+        items = {uid: self._imported_item(event, category_id) for uid, event in new.items()}
+        for uid, item in items.items():
+            item.external_uid = uid
+        repository.add_items(self.session, list(items.values()))
+
+        changes = []
+        for uid, event in new.items():
+            for change in event.changes:
+                item = self._imported_item(change, category_id)
+                item.series_id = items[uid].id
+                changes.append(item)
+        repository.add_items(self.session, changes)
+        self.session.commit()
+        return ImportResult(len(new), len(events) - len(new), skipped)
+
+    def _imported_item(self, event: ImportedEvent, category_id: int | None) -> Item:
+        return Item(
+            owner_id=self.user.id,
+            type="event",
+            title=event.title,
+            starts_at=event.starts_at,
+            ends_at=event.ends_at,
+            all_day=event.all_day,
+            rrule=None if event.repeat is None else str(event.repeat),
+            skipped_days=event.skipped_days,
+            category_id=category_id,
+        )
 
     def parse_quick_add(self, text: str) -> ItemCreate:
         """What would be created from this sentence. Saves nothing."""
@@ -366,9 +421,7 @@ class ItemService:
 
     def _check(self, data: ItemCreate, already_invited: set[int]) -> None:
         """What the schema can't check by itself, because it needs the database or timezone."""
-        if data.category_id is not None:
-            if repository.get_category(self.session, self.user.id, data.category_id) is None:
-                raise CategoryNotFound()
+        self._check_category(data.category_id)
         if isinstance(data, EventCreate):
             for guest_id in set(data.guest_ids) - already_invited:
                 if not self._shares_with(guest_id):
@@ -377,6 +430,11 @@ class ItemService:
             first_day = data.starts_at.astimezone(self.timezone).date()
             if not data.repeat.allows_start_on(first_day):
                 raise InvalidRepeat()
+
+    def _check_category(self, category_id: int | None) -> None:
+        if category_id is not None:
+            if repository.get_category(self.session, self.user.id, category_id) is None:
+                raise CategoryNotFound()
 
     def _shares_with(self, other_id: int) -> bool:
         """Does one of us see the other's calendar? The direction doesn't matter."""

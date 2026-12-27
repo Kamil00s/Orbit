@@ -110,6 +110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Ics
+         * @description Adds events from an .ics file. Doing it again with the same file adds nothing.
+         */
+        post: operations["import_ics_api_items_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{item_id}": {
         parameters: {
             query?: never;
@@ -793,6 +813,28 @@ export interface components {
              */
             type: "habit";
         };
+        /**
+         * ImportFile
+         * @description The browser reads the file and sends its text, so it's ordinary JSON.
+         */
+        ImportFile: {
+            /** Content */
+            content: string;
+            /** Category Id */
+            category_id?: number | null;
+        };
+        /**
+         * ImportRead
+         * @description What happened with the events from the file.
+         */
+        ImportRead: {
+            /** Added */
+            added: number;
+            /** Already There */
+            already_there: number;
+            /** Skipped */
+            skipped: components["schemas"]["SkippedEventRead"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -935,6 +977,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** SkippedEventRead */
+        SkippedEventRead: {
+            /** Title */
+            title: string;
+            /** Day */
+            day: string | null;
+            /** Reason */
+            reason: string;
         };
         /** SparkCreate */
         SparkCreate: {
@@ -1281,6 +1332,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventCreate-Output"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_ics_api_items_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
                 };
             };
             /** @description Validation Error */

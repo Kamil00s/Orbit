@@ -215,6 +215,14 @@ export function turnOffFeed(): Promise<void> {
   return request('/api/calendar-feed', { method: 'DELETE' })
 }
 
+/** What happened with the events from a file. */
+export type ImportResult = components['schemas']['ImportRead']
+
+/** Adds events from the text of an .ics file. */
+export function importFile(content: string, categoryId: number | null): Promise<ImportResult> {
+  return sendJson('POST', '/api/items/import', { content, category_id: categoryId })
+}
+
 export function fetchActivities(): Promise<Activity[]> {
   return request('/api/stats/activities')
 }

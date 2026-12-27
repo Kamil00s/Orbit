@@ -1,12 +1,13 @@
 """Pure logic: no database, no network, current time comes in as an argument."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
+from icalendar import Calendar, Event, vRecur
 
 
 @dataclass(frozen=True, order=True)
@@ -511,6 +512,219 @@ def fold(line: str) -> str:
             parts.append("")
         parts[-1] += letter
     return "\r\n ".join(parts)
+
+
+# --- import: events from a file made by Apple Calendar or another app ---
+
+CHECKED_TIME = timedelta(days=3653)  # ten years: how far we compare a repeat rule from the file
+NO_TITLE = "Untitled"
+DAMAGED = "This entry is damaged"
+LONGEST_TITLE = 500  # as in the items table
+
+
+@dataclass(frozen=True)
+class ImportedEvent:
+    """One event from the file, already in the shape Orbit can keep."""
+
+    uid: str  # the same in every export, so we know what was imported before
+    title: str
+    starts_at: datetime
+    ends_at: datetime | None
+    all_day: bool
+    repeat: Repeat | None
+    skipped_days: list[date] = field(default_factory=list)
+    # occurrences changed on their own; in Orbit they are separate items
+    changes: list["ImportedEvent"] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class SkippedEvent:
+    """An event we didn't import. The user sees it with the reason."""
+
+    title: str
+    day: date | None  # empty when even the day can't be read
+    reason: str
+
+
+class CannotImport(Exception):
+    """Orbit has no way to keep this event. The text is the reason shown to the user."""
+
+
+def read_ics(text: str, timezone: ZoneInfo) -> tuple[list[ImportedEvent], list[SkippedEvent]]:
+    """Everything from the file: what can be imported, and what can't. ValueError = not a
+    calendar file at all."""
+    calendars = Calendar.from_ical(text, multiple=True)
+    if not calendars:
+        raise ValueError("there is no calendar in this file")
+    entries = [
+        entry for one in calendars for entry in one.walk("VEVENT") if isinstance(entry, Event)
+    ]
+    events: list[ImportedEvent] = []
+    skipped: list[SkippedEvent] = []
+
+    # A changed occurrence is a separate entry with the uid of its series and RECURRENCE-ID:
+    # the moment when it was supposed to happen. We need them before we read the series.
+    changes: dict[str, list[tuple[date, Event]]] = {}
+    for entry in entries:
+        if "RECURRENCE-ID" in entry:
+            original_day = read_original_day(entry, timezone)
+            if original_day is None:
+                skipped.append(SkippedEvent(ics_title(entry), None, DAMAGED))
+            else:
+                changes.setdefault(ics_uid(entry), []).append((original_day, entry))
+
+    for entry in entries:
+        if "RECURRENCE-ID" in entry:
+            continue
+        event = read_event(entry, timezone)
+        if isinstance(event, SkippedEvent):
+            skipped.append(event)
+        else:
+            event, not_changed = add_changes(event, changes.pop(event.uid, []), timezone)
+            events.append(event)
+            skipped += not_changed
+
+    # What is left has no series here: import these occurrences as ordinary events
+    for original_day, entry in [one for group in changes.values() for one in group]:
+        event = read_event(entry, timezone)
+        if isinstance(event, SkippedEvent):
+            skipped.append(event)
+        else:
+            events.append(replace(event, uid=f"{event.uid}/{original_day}"))
+    return events, skipped
+
+
+def add_changes(
+    series: ImportedEvent, entries: list[tuple[date, Event]], timezone: ZoneInfo
+) -> tuple[ImportedEvent, list[SkippedEvent]]:
+    """The series without the days that were changed, and with what happens instead."""
+    days, changes, skipped = list(series.skipped_days), [], []
+    for original_day, entry in entries:
+        change = read_event(entry, timezone)
+        if isinstance(change, ImportedEvent):
+            changes.append(change)
+        elif not is_cancelled(entry):
+            skipped.append(change)
+            continue  # the original day stays in the series
+        days.append(original_day)
+    return replace(series, skipped_days=days, changes=changes), skipped
+
+
+def read_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent | SkippedEvent:
+    title = ics_title(entry)
+    day = None
+    try:
+        day = local_day(entry.start, timezone)
+        return convert_event(entry, title, timezone)
+    except CannotImport as error:
+        return SkippedEvent(title, day, str(error))
+    except (ValueError, OverflowError):  # what icalendar and datetime raise for wrong values
+        return SkippedEvent(title, day, DAMAGED)
+
+
+def convert_event(entry: Event, title: str, timezone: ZoneInfo) -> ImportedEvent:
+    if is_cancelled(entry):
+        raise CannotImport("It was cancelled")
+    # .end is worked out by the library, also when the file has a duration instead of an end
+    start, end = with_timezone(entry.start, timezone), with_timezone(entry.end, timezone)
+    all_day = not isinstance(entry.start, datetime)
+    repeat = read_repeat(entry, start, timezone)
+    if all_day:
+        last_day = end.date() - timedelta(days=1)  # the file gives the day after the last one
+        if last_day > start.date():
+            if repeat is not None:
+                raise CannotImport("It takes several days and repeats")
+            # an all-day event takes one day in Orbit, so a holiday is a day repeated daily
+            repeat = Repeat("daily", until=last_day)
+    return ImportedEvent(
+        uid=ics_uid(entry),
+        title=title,
+        starts_at=start.astimezone(UTC),
+        ends_at=end.astimezone(UTC) if end > start and not all_day else None,
+        all_day=all_day,
+        repeat=repeat,
+        skipped_days=[local_day(moment, timezone) for moment in entry.exdates],
+    )
+
+
+def read_repeat(entry: Event, start: datetime, timezone: ZoneInfo) -> Repeat | None:
+    """The rule from the file as our Repeat, which knows much less than the standard.
+
+    We don't analyze every option of the standard. We build the closest Repeat and check
+    if it gives the same days as the original rule. If not, we can't import it.
+    """
+    if not entry.rrules and not entry.rdates:
+        return None
+    cannot = CannotImport("It repeats in a way Orbit doesn't support")
+    if len(entry.rrules) != 1 or entry.rdates:  # rdates = extra days outside the rule
+        raise cannot
+    rule = vRecur(entry.rrules[0])  # like {"FREQ": ["WEEKLY"], "BYDAY": ["MO", "WE"]}
+    if "UNTIL" in rule:
+        until = rule["UNTIL"][0]
+        if not isinstance(until, datetime):  # a plain date: that whole day is included
+            until = datetime.combine(until, time.max)
+        rule["UNTIL"] = [with_timezone(until, timezone).astimezone(UTC)]  # dateutil needs UTC
+    text = rule.to_ical().decode()  # type: ignore[no-untyped-call]  # back to "FREQ=WEEKLY;..."
+    original = rrulestr(text, dtstart=start)
+
+    found = [name for name in FREQUENCIES if name.upper() == rule["FREQ"][0]]
+    if not found:
+        raise cannot
+    until_day = None
+    if "UNTIL" in rule or "COUNT" in rule:  # COUNT = "10 times"; we keep only the last day
+        moments = list(original)
+        if not moments:
+            raise cannot
+        until_day = local_day(moments[-1], timezone)
+    codes = rule.get("BYDAY", [WEEKDAY_CODES[start.weekday()]]) if found[0] == "weekly" else []
+    try:
+        weekdays = tuple(sorted({WEEKDAY_CODES.index(code) for code in codes}))
+        repeat = Repeat(found[0], rule.get("INTERVAL", [1])[0], weekdays, until_day)
+    except ValueError:  # e.g. every 100 days
+        raise cannot from None
+
+    slot = TimeSlot(start, start + CHECKED_TIME)
+    ours = Series(start, None, repeat, [], timezone).occurrences_in(slot)
+    theirs = [one for one in original.between(slot.start, slot.end, inc=True) if one in slot]
+    if [one.starts_at for one in ours] != theirs:
+        raise cannot
+    if not repeat.allows_start_on(local_day(start, timezone)):
+        raise cannot
+    return repeat
+
+
+def ics_title(entry: Event) -> str:
+    """In one line, like titles written by hand."""
+    return " ".join(str(entry.get("SUMMARY", "")).split())[:LONGEST_TITLE] or NO_TITLE
+
+
+def read_original_day(entry: Event, timezone: ZoneInfo) -> date | None:
+    """The day when a changed occurrence was supposed to happen. None = it can't be read."""
+    try:
+        moment = entry.RECURRENCE_ID
+        return None if moment is None else local_day(moment, timezone)
+    except (ValueError, OverflowError):
+        return None
+
+
+def ics_uid(entry: Event) -> str:
+    """The standard requires UID. If it's missing, the start and title have to be enough."""
+    return str(entry.get("UID") or f"{entry.get('DTSTART')} {entry.get('SUMMARY')}")
+
+
+def is_cancelled(entry: Event) -> bool:
+    return str(entry.get("STATUS", "")).upper() == "CANCELLED"
+
+
+def with_timezone(value: datetime | date, timezone: ZoneInfo) -> datetime:
+    """A plain date becomes its midnight. A time without a timezone means "local time"."""
+    if not isinstance(value, datetime):
+        value = datetime.combine(value, time.min)
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone)
+
+
+def local_day(value: datetime | date, timezone: ZoneInfo) -> date:
+    return with_timezone(value, timezone).astimezone(timezone).date()
 
 
 # --- login ---

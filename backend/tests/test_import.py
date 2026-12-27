@@ -1,0 +1,283 @@
+"""Events from a file made by Apple Calendar or another app."""
+
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.domain import ImportedEvent, Repeat, SkippedEvent, read_ics
+
+WARSAW = ZoneInfo("Europe/Warsaw")
+CANNOT_REPEAT = "It repeats in a way Orbit doesn't support"
+
+
+def calendar(*entries: str) -> str:
+    """A file with these entries. Each is the inside of one VEVENT, one property in a line."""
+    events = [f"BEGIN:VEVENT\n{entry.strip()}\nEND:VEVENT" for entry in entries]
+    lines = "\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", *events, "END:VCALENDAR"])
+    return lines.replace("\n", "\r\n") + "\r\n"
+
+
+def read_one(entry: str) -> ImportedEvent:
+    events, skipped = read_ics(calendar(entry), WARSAW)
+    assert skipped == []
+    [event] = events
+    return event
+
+
+def reason_for(entry: str) -> str:
+    events, [skipped] = read_ics(calendar(entry), WARSAW)
+    assert events == []
+    return skipped.reason
+
+
+# --- reading one event ---
+
+
+def test_event_with_hours() -> None:
+    event = read_one(
+        "UID:abc\nSUMMARY:Lunch\\, with Ola\n"
+        "DTSTART;TZID=Europe/Warsaw:20261124T130000\nDTEND;TZID=Europe/Warsaw:20261124T140000"
+    )
+
+    assert event == ImportedEvent(
+        uid="abc",
+        title="Lunch, with Ola",
+        starts_at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
+        ends_at=datetime(2026, 11, 24, 13, 0, tzinfo=UTC),
+        all_day=False,
+        repeat=None,
+    )
+
+
+def test_only_a_start_is_enough() -> None:
+    event = read_one("DTSTART:20261124T120000Z")
+
+    assert (event.title, event.ends_at, event.repeat) == ("Untitled", None, None)
+    assert event.uid != ""
+
+
+def test_time_without_a_timezone_is_local() -> None:
+    assert read_one("UID:1\nDTSTART:20260701T100000").starts_at.hour == 8
+
+
+def test_duration_instead_of_an_end_and_over_midnight() -> None:
+    event = read_one("UID:1\nDTSTART:20261124T223000Z\nDURATION:PT2H")
+
+    assert event.ends_at == datetime(2026, 11, 25, 0, 30, tzinfo=UTC)
+
+
+def test_all_day_starts_at_local_midnight() -> None:
+    event = read_one("UID:1\nDTSTART;VALUE=DATE:20261124\nDTEND;VALUE=DATE:20261125")
+
+    assert event.starts_at == datetime(2026, 11, 23, 23, 0, tzinfo=UTC)
+    assert (event.all_day, event.ends_at, event.repeat) == (True, None, None)
+
+
+def test_several_whole_days_become_a_daily_repeat_also_over_the_clock_change() -> None:
+    event = read_one("UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261027")
+
+    assert event.repeat == Repeat("daily", until=date(2026, 10, 26))
+
+
+def test_empty_calendar() -> None:
+    assert read_ics(calendar(), WARSAW) == ([], [])
+
+
+@pytest.mark.parametrize("text", ["", "hello", "{}", "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n"])
+def test_not_a_calendar(text: str) -> None:
+    with pytest.raises(ValueError):
+        read_ics(text, WARSAW)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "DTSTART:garbage",
+        "SUMMARY:x",
+        "DTSTART:20261124T120000Z\nRRULE:FREQ=FOO",
+        "DTSTART:20261124T120000Z\nRECURRENCE-ID:garbage",
+    ],
+)
+def test_damaged_entry_does_not_stop_the_others(entry: str) -> None:
+    events, skipped = read_ics(calendar(entry, "UID:2\nDTSTART:20261124T120000Z"), WARSAW)
+
+    assert [event.uid for event in events] == ["2"]
+    assert [one.reason for one in skipped] == ["This entry is damaged"]
+
+
+def test_cancelled_event_is_reported() -> None:
+    entry = "UID:1\nSUMMARY:Gym\nDTSTART:20261124T120000Z\nSTATUS:CANCELLED"
+
+    _, skipped = read_ics(calendar(entry), WARSAW)
+
+    assert skipped == [SkippedEvent("Gym", date(2026, 11, 24), "It was cancelled")]
+
+
+# --- repeating ---
+
+MONDAY = "UID:1\nDTSTART;TZID=Europe/Warsaw:20260907T100000\nRRULE:"
+
+
+@pytest.mark.parametrize(
+    ("rule", "expected"),
+    [
+        ("FREQ=DAILY", Repeat("daily")),
+        ("FREQ=WEEKLY", Repeat("weekly", weekdays=(0,))),
+        ("FREQ=WEEKLY;INTERVAL=2;BYDAY=WE,MO", Repeat("weekly", 2, (0, 2))),
+        ("FREQ=MONTHLY;BYMONTHDAY=7", Repeat("monthly")),
+        ("FREQ=YEARLY;BYMONTH=9", Repeat("yearly")),
+        # an end: a moment in UTC, a plain date, or a number of times
+        ("FREQ=DAILY;UNTIL=20260910T080000Z", Repeat("daily", until=date(2026, 9, 10))),
+        ("FREQ=DAILY;UNTIL=20260910T075959Z", Repeat("daily", until=date(2026, 9, 9))),
+        ("FREQ=DAILY;UNTIL=20260910", Repeat("daily", until=date(2026, 9, 10))),
+        ("FREQ=WEEKLY;COUNT=10", Repeat("weekly", weekdays=(0,), until=date(2026, 11, 9))),
+    ],
+)
+def test_repeat_that_orbit_knows(rule: str, expected: Repeat) -> None:
+    assert read_one(MONDAY + rule).repeat == expected
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "FREQ=MONTHLY;BYDAY=1MO",  # the first Monday of a month
+        "FREQ=MONTHLY;BYMONTHDAY=-1",
+        "FREQ=HOURLY",
+        "FREQ=DAILY;INTERVAL=100",
+        "FREQ=WEEKLY;BYDAY=TU",  # doesn't fit its own first day
+        "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU",  # weeks counted from Sunday
+        "FREQ=DAILY\nRDATE:20270101T100000Z",
+    ],
+)
+def test_repeat_that_orbit_does_not_know(rule: str) -> None:
+    assert reason_for(MONDAY + rule) == CANNOT_REPEAT
+
+
+def test_repeat_in_a_timezone_that_changes_the_clock_on_other_days() -> None:
+    entry = "UID:1\nDTSTART;TZID=America/New_York:20260907T100000\nRRULE:FREQ=WEEKLY"
+
+    assert reason_for(entry) == CANNOT_REPEAT
+
+
+def test_birthday_without_a_year_as_apple_writes_it() -> None:
+    event = read_one("UID:1\nDTSTART;VALUE=DATE:16040512\nRRULE:FREQ=YEARLY")
+
+    assert (event.all_day, event.repeat) == (True, Repeat("yearly"))
+    assert event.starts_at.astimezone(WARSAW).date() == date(1604, 5, 12)
+
+
+def test_several_days_that_repeat() -> None:
+    entry = "UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261025\nRRULE:FREQ=YEARLY"
+
+    assert reason_for(entry) == "It takes several days and repeats"
+
+
+def test_deleted_day_is_the_local_one() -> None:
+    entry = (
+        "UID:1\nDTSTART;TZID=Europe/Warsaw:20260907T003000\nRRULE:FREQ=DAILY\n"
+        "EXDATE:20260908T223000Z"  # 00:30 on the 9th in Warsaw
+    )
+
+    assert read_one(entry).skipped_days == [date(2026, 9, 9)]
+
+
+def test_changed_and_cancelled_occurrences() -> None:
+    moved = "UID:1\nRECURRENCE-ID:20260914T080000Z\nDTSTART:20260915T080000Z\nSUMMARY:Moved"
+    cancelled = (
+        "UID:1\nRECURRENCE-ID:20260921T080000Z\nDTSTART:20260921T080000Z\nSTATUS:CANCELLED"
+    )
+
+    # the order in the file doesn't matter
+    [event], skipped = read_ics(calendar(moved, MONDAY + "FREQ=WEEKLY", cancelled), WARSAW)
+
+    assert event.skipped_days == [date(2026, 9, 14), date(2026, 9, 21)]
+    assert [change.title for change in event.changes] == ["Moved"]
+    assert skipped == []
+
+
+def test_changed_occurrence_stays_when_its_series_can_not_be_imported() -> None:
+    moved = "UID:1\nRECURRENCE-ID:20260914T080000Z\nDTSTART:20260915T080000Z"
+
+    [event], skipped = read_ics(calendar(MONDAY + "FREQ=MONTHLY;BYDAY=1MO", moved), WARSAW)
+
+    assert event.uid == "1/2026-09-14"
+    assert len(skipped) == 1
+
+
+# --- the whole way: API and database ---
+
+LUNCH = "UID:lunch\nSUMMARY:Lunch\nDTSTART:20260908T100000Z"
+
+
+def send(client: TestClient, content: str, category_id: int | None = None) -> dict[str, object]:
+    body = {"content": content, "category_id": category_id}
+    response = client.post("/api/items/import", json=body)
+    assert response.status_code == 200, response.text
+    return response.json()  # type: ignore[no-any-return]
+
+
+def titles(client: TestClient, first_day: str, last_day: str) -> list[str]:
+    params = {"first_day": first_day, "last_day": last_day}
+    return sorted(item["title"] for item in client.get("/api/items", params=params).json())
+
+
+def test_import_shows_in_the_calendar_and_can_be_repeated(client: TestClient) -> None:
+    file = calendar(LUNCH, LUNCH, "SUMMARY:Broken")
+
+    first = send(client, file)
+    second = send(client, file)
+
+    broken = {"title": "Broken", "day": None, "reason": "This entry is damaged"}
+    assert first == {"added": 1, "already_there": 1, "skipped": [broken]}
+    assert second == {"added": 0, "already_there": 2, "skipped": [broken]}
+    assert titles(client, "2026-09-07", "2026-09-13") == ["Lunch"]
+
+
+def test_changed_occurrence_replaces_the_original_one(client: TestClient) -> None:
+    moved = "UID:1\nRECURRENCE-ID:20260914T080000Z\nDTSTART:20260915T080000Z\nSUMMARY:Moved"
+    file = calendar(MONDAY + "FREQ=WEEKLY\nSUMMARY:Class", moved)
+
+    send(client, file)
+    send(client, file)
+
+    assert titles(client, "2026-09-07", "2026-09-13") == ["Class"]
+    assert titles(client, "2026-09-14", "2026-09-20") == ["Moved"]
+    # deleting "this and following" must take the moved one too: it belongs to the series
+    [first] = client.get(
+        "/api/items", params={"first_day": "2026-09-07", "last_day": "2026-09-07"}
+    ).json()
+    address = f"/api/items/{first['id']}/occurrences/2026-09-07?scope=following"
+    assert client.delete(address).status_code == 204
+    assert titles(client, "2026-09-01", "2026-12-31") == []
+
+
+def test_category_is_set_and_must_be_mine(client: TestClient, friend_client: TestClient) -> None:
+    category = client.post("/api/categories", json={"name": "Old", "color": "blue"}).json()
+
+    send(client, calendar(LUNCH), category["id"])
+
+    params = {"first_day": "2026-09-08", "last_day": "2026-09-08"}
+    [lunch] = client.get("/api/items", params=params).json()
+    assert lunch["category"]["name"] == "Old"
+    body = {"content": calendar(LUNCH), "category_id": category["id"]}
+    assert friend_client.post("/api/items/import", json=body).status_code == 404
+
+
+def test_everyone_imports_to_their_own_calendar(
+    client: TestClient, friend_client: TestClient
+) -> None:
+    send(client, calendar(LUNCH))
+
+    assert titles(friend_client, "2026-09-01", "2026-09-30") == []
+    assert send(friend_client, calendar(LUNCH))["added"] == 1
+
+
+def test_wrong_file_and_not_logged_in(client: TestClient) -> None:
+    response = client.post("/api/items/import", json={"content": "hello"})
+    assert response.status_code == 422
+    assert "not a calendar file" in response.json()["detail"]
+
+    client.cookies.clear()
+    assert client.post("/api/items/import", json={"content": calendar()}).status_code == 401

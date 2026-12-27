@@ -12,7 +12,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 function renderDialog(link: string | null) {
-  const callbacks = { onRenew: vi.fn(), onTurnOff: vi.fn(), onClose: vi.fn() }
+  const callbacks = { onRenew: vi.fn(), onTurnOff: vi.fn(), onImport: vi.fn(), onClose: vi.fn() }
   render(
     <FeedDialog
       link={link === null ? null : new URL(link)}
@@ -47,6 +47,14 @@ test('turned on: shows the link, opens it in Calendar, can be renewed and turned
   fireEvent.click(screen.getByText('Turn off'))
   expect(onRenew).toHaveBeenCalledOnce()
   expect(onTurnOff).toHaveBeenCalledOnce()
+})
+
+test('leads to importing a file', () => {
+  const { onImport } = renderDialog(null)
+
+  fireEvent.click(screen.getByText('Import a file'))
+
+  expect(onImport).toHaveBeenCalledOnce()
 })
 
 test('says when a phone could not open the link', () => {

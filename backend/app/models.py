@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import ARRAY, Date, DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import ARRAY, Date, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -41,6 +41,8 @@ class Item(Base):
     """One row = one thing in the calendar. Only title and type are required."""
 
     __tablename__ = "items"
+    # The same event can't be imported twice. Empty values don't count as equal.
+    __table_args__ = (UniqueConstraint("owner_id", "external_uid"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Whose calendar it is in. Every query for items must filter by this.
@@ -72,6 +74,8 @@ class Item(Base):
     )
     # Filled = it was one occurrence of that series and was changed on its own
     series_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"))
+    # Filled = imported from a file; its UID there. Thanks to it the next import skips this event.
+    external_uid: Mapped[str | None] = mapped_column(Text)
     # A calendar day without an hour ("until Friday"). A plain date has no timezone,
     # so it can't slip to the previous day when converted — unlike midnight in UTC.
     due_at: Mapped[date | None]

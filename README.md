@@ -23,6 +23,8 @@ Jak z niej korzystać: „How it works” na dole paska po lewej (albo klawisz `
 
 Podgląd w Apple Calendar: „Calendar apps” w pasku po lewej tworzy tajny link ICS (tylko do odczytu).
 
+Przeniesienie wydarzeń z innego kalendarza: „Calendar apps” → „Import a file” i plik `.ics` (na Macu: Kalendarz → File → Export → Export).
+
 Statystyki: zakładka „Stats” liczy, ile razy odbyły się wydarzenia o tym samym tytule, np. siłownia.
 
 ## Backup
