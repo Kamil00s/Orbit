@@ -1,7 +1,7 @@
 import { useRef, type TouchEvent } from 'react'
 
 const MIN_DISTANCE = 60 // pixels
-const MAX_TIME = 250 // ms; a finger held longer can be dragging an event (CalendarDrag)
+const MAX_TIME = 400 // ms; a finger held longer can be dragging an event (CalendarDrag)
 
 /** A quick move of one finger to the left or right. Give the result to an element as props. */
 export function useSwipe(onLeft: () => void, onRight: () => void) {

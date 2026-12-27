@@ -16,6 +16,7 @@ const DINNER: TimedItem = {
   invited_by: ANNA,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
   created_at: '2026-11-17T10:00:00Z',
 }
 

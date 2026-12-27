@@ -18,6 +18,7 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     invited_by: null,
     repeat: null,
     occurrence_day: null,
+    all_day: false,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     created_at: '2026-11-17T10:00:00Z',

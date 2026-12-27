@@ -39,6 +39,7 @@ const SINGLE: TimedItem = {
   invited_by: null,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
   created_at: '2026-11-17T10:00:00Z',
 }
 const OCCURRENCE: TimedItem = {

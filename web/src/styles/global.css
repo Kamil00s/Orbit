@@ -2,6 +2,13 @@
   box-sizing: border-box;
 }
 
+html {
+  overscroll-behavior: none; /* the page doesn't bounce when a list inside ends */
+  touch-action: manipulation; /* a quick double tap doesn't zoom */
+  -webkit-text-size-adjust: 100%; /* the iPhone doesn't enlarge letters by itself */
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   margin: 0;
   background: var(--color-sidebar);
@@ -188,12 +195,37 @@ body {
 .item-form__hours {
   display: flex;
   gap: var(--space-2);
-  align-items: center;
 }
 
-.item-form__hours .input {
+/* a small name above a field: the iPhone shows an empty date or hour as a blank box */
+.item-form__field {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0; /* may get narrower than the browser would like */
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.item-form__field .input {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.94rem;
+}
+
+.item-form__switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+
+.item-form__switch input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }
 
 .item-form__repeat {

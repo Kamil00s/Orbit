@@ -4,6 +4,7 @@ import {
   addDays,
   fromDayString,
   shortDay,
+  shortWeek,
   startOfWeek,
   toDayString,
   toTimeString,
@@ -51,4 +52,9 @@ test('day text becomes local midnight and back', () => {
   expect(day.getHours()).toBe(0)
   expect(toDayString(day)).toBe('2026-11-27')
   expect(shortDay(day)).toMatch(/^Fri,? 27 Nov$/) // the comma depends on the browser version
+})
+
+test('short name of a week, also between two months', () => {
+  expect(shortWeek(new Date('2026-11-23T00:00'))).toBe('23–29 Nov')
+  expect(shortWeek(new Date('2026-11-30T00:00'))).toBe('30 Nov – 6 Dec')
 })

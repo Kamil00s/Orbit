@@ -46,7 +46,7 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 | Baza | **PostgreSQL 17** | |
 | Dostęp do bazy | **SQLAlchemy 2.0** + **Alembic** | klasy Pythona zamiast ręcznego SQL; wersjonowane zmiany struktury bazy |
 | Kształt danych API | **Pydantic v2** | pilnuje, co wchodzi i wychodzi z API |
-| Zadania w tle | **APScheduler** | codzienny backup itp., bez dodatkowych usług |
+| Zadania w tle | **APScheduler** | przypomnienia itp., bez dodatkowych usług |
 | Daty | **python-dateutil** | wydarzenia cykliczne; polskie daty („do piątku") rozpoznają własne wzorce w `domain.py` |
 | Frontend | **React 19 + Vite + TypeScript** | |
 | Dane we froncie | **TanStack Query** (+ TanStack Router) | pobieranie i odświeżanie danych z serwera |
@@ -68,7 +68,7 @@ Cztery kontenery:
 |---|---|
 | `db` | PostgreSQL, dane w `./data/pg` |
 | `api` | FastAPI |
-| `worker` | ten sam kod co `api`, ale robi rzeczy w tle: przypomnienia, backup |
+| `worker` | ten sam kod co `api`, ale robi rzeczy w tle, np. przypomnienia |
 | `web` | Caddy: serwuje frontend i przekazuje `/api` do backendu |
 
 ```
@@ -108,14 +108,14 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | Grupa | Pola | Uwagi |
 |---|---|---|
 | podstawa | `id`, `type`, `status`, `title`, `body` | **wymagane tylko `title` i `type`** |
-| czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze |
+| czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ, `ends_at` jest puste |
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
 | struktura | `parent_id`, `position` | |
 | właściciel | `owner_id`, `proposed_by_id` | `proposed_by_id` wypełnione = propozycja czeka na akceptację |
 | dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
 | stan | `completed_at`, `created_at`, `updated_at` | |
 
-Typy: `event` (wydarzenie z godziną) · `task` (todo) · `deadline` · `exam` · `goal` (cel) · `spark` (rzecz „kiedyś", za którą chcę się zabrać) · `habit` (nawyk) · `note`.
+Typy: `event` (wydarzenie z godziną albo na cały dzień) · `task` (todo) · `deadline` · `exam` · `goal` (cel) · `spark` (rzecz „kiedyś", za którą chcę się zabrać) · `habit` (nawyk) · `note`.
 
 Przykłady:
 
@@ -145,6 +145,8 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Kalendarz.** Widoki dzień, tydzień, miesiąc. Klik w puste miejsce tworzy wydarzenie, przeciąganie przesuwa i zmienia długość. Na górze każdego dnia pasek na rzeczy bez godziny (todosy, terminy) — widać je obok wydarzeń, ale nie udają, że zajmują konkretne godziny.
 
+**Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Zajmuje jeden dzień, może się powtarzać i mieć gości.
+
 **Wydarzenia cykliczne.** Najtrudniejsza część projektu, więc robiona od razu z kalendarzem. Wystąpienia nie są zapisywane w bazie — wylicza się je z reguły w chwili, gdy ktoś otwiera dany tydzień (jedno źródło prawdy, edycja reguły niczego nie rozjeżdża).
 
 | Sytuacja | Zachowanie |
@@ -167,7 +169,7 @@ zadzwonić do dziekanatu
 
 **Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów.
 
-**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno) i może coś zaproponować; trafia to do mojego kalendarza dopiero, gdy zaakceptuję. Rzeczy bez godziny i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
+**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno) i może coś zaproponować; trafia to do mojego kalendarza dopiero, gdy zaakceptuję. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
 
 **Wspólne wydarzenia.** Do wydarzenia zapraszam osoby, z którymi łączy mnie udostępniony kalendarz (w dowolną stronę). Wydarzenie dalej jest jednym wierszem i ma jednego właściciela; zaproszenie to osobny wiersz „kto i co odpowiedział".
 
@@ -195,8 +197,8 @@ zadzwonić do dziekanatu
 
 ## 7. Interfejs
 
-- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca.
-- **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Dzień, tydzień i miesiąc zawsze mieszczą się w oknie: godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
+- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, przycisk + dodaje wydarzenie, a okna wysuwają się od dołu.
+- **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
 - **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
@@ -220,7 +222,7 @@ zadzwonić do dziekanatu
 
 **Dostęp spoza domu — później.** Najpierw sieć domowa. Docelowo **Tailscale**: prywatna sieć łącząca moje urządzenia, bez wystawiania czegokolwiek na publiczny internet. Uwaga na przyszłość: powiadomienia na iPhonie działają tylko po HTTPS i tylko po dodaniu aplikacji do ekranu głównego — Tailscale daje HTTPS bez konfiguracji.
 
-**Backup:** codzienny zrzut bazy z rotacją 30 dni. Adres `/health` sprawdza też, czy ostatni backup się udał. Odtwarzanie z backupu musi być choć raz przetestowane.
+**Backup:** codzienny zrzut bazy z rotacją 30 dni: `scripts/backup.sh` uruchamiany przez cron, odtwarzanie przez `scripts/restore.sh`. Do zrobienia: adres `/health` sprawdza też, czy ostatni backup się udał. Odtwarzanie z backupu musi być choć raz przetestowane.
 
 **Bezpieczeństwo:** kilka kont zakładanych z terminala, hasło przechowywane jako hash (argon2), sesja w ciasteczku, limit prób logowania, sekrety w `.env` poza repozytorium.
 
@@ -275,7 +277,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | warunek zapytania (`ColumnElement`) | kawałek `WHERE` trzymany w zmiennej lub funkcji, np. `is_own(...)`, do użycia w wielu zapytaniach |
 | migracja (Alembic) | ponumerowany skrypt zmieniający strukturę bazy, żeby u każdego wyglądała tak samo |
 | schemat (Pydantic) | opis kształtu danych wchodzących i wychodzących z API |
-| worker | proces działający w tle: wysyła przypomnienia, robi backup |
+| worker | proces działający w tle: wysyła przypomnienia |
 | dataclass | klasa do trzymania danych z gotowym konstruktorem i porównywaniem |
 | dunder | metoda typu `__eq__`, `__str__`, `__contains__` — Python wywołuje ją sam przy `==`, `print`, `in` |
 | dekorator | zapis `@coś` nad funkcją, który ją opakowuje, np. rejestruje jako adres API |
@@ -378,6 +380,10 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | budowanie wieloetapowe | Dockerfile z dwoma etapami: pierwszy (Node) buduje frontend, do drugiego (Caddy) trafiają tylko gotowe pliki |
 | healthcheck / `depends_on` | komenda sprawdzająca, czy kontener jest gotowy / „uruchom mnie po tamtym" (u nas: API czeka, aż baza przyjmuje połączenia) |
 | Caddy (reverse proxy) | serwer „z przodu": podaje frontend i przekazuje zapytania do backendu |
+| cron | część Linuksa, która uruchamia komendy o ustalonej porze (u nas: backup o 3:00) |
+| `pg_dump` / `pg_restore` | narzędzia Postgresa: zapis całej bazy do pliku / odtworzenie bazy z pliku |
+| `Cache-Control: no-cache` | „trzymaj kopię, ale za każdym razem zapytaj, czy się zmieniła”; dzięki temu telefon po aktualizacji nie pokazuje starej wersji |
+| `position: sticky` | element przewija się razem z resztą, ale zatrzymuje się przy krawędzi (u nas: „Save” na dole okna) |
 | HTTPS | szyfrowane połączenie; wymagane m.in. do powiadomień |
 | Tailscale | prywatna sieć między moimi urządzeniami, bez wystawiania czegokolwiek publicznie |
 | hash hasła | hasło zapisane w postaci, z której nie da się go odczytać |

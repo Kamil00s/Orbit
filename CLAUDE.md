@@ -33,6 +33,8 @@ pnpm gen:api                                  # typy z API — po każdej zmiani
 
 docker compose up -d --build                  # całość jak na serwerze
 docker compose exec api python -m app.set_user   # użytkownik w Dockerze
+./scripts/backup.sh                           # zrzut bazy do backups/
+./scripts/restore.sh backups/<plik>.dump      # odtworzenie bazy z pliku
 ```
 
 Zależności Pythona dopisuj do `requirements*.txt` ręcznie, z wersją (`==`). Nie używaj `pip freeze >`.
@@ -45,9 +47,9 @@ Zależności Pythona dopisuj do `requirements*.txt` ręcznie, z wersją (`==`). 
 4. **Warstwy:** `routes.py → service.py → repository.py → baza`, każda warstwa w jednym pliku (folder dopiero, gdy plik urośnie do kilkuset linii). Router nie dotyka bazy. Wszystko, co liczy lub decyduje, leży w `backend/app/domain.py` — bez bazy, bez sieci, a aktualny czas przychodzi jako argument (nie `datetime.now()` w środku).
 5. **Czas:** w bazie zawsze UTC ze strefą; na czas lokalny przeliczamy tylko przy wyświetlaniu. Granice dnia liczone w strefie użytkownika. Wszystko, co operuje na dniach, ma test na zmianę czasu.
 6. **Wydarzenia cykliczne wyliczamy przy odczycie** z reguły `rrule`. Nie zapisujemy wystąpień w bazie. Zmiana jednego wystąpienia to wyjątek w regule.
-7. **API:** osobny schemat Pydantic dla każdego typu elementu (wydarzenie ma godzinę wymaganą, zadanie nie ma jej wcale). Typy we froncie są generowane z API (`pnpm gen:api`), nigdy pisane ręcznie.
+7. **API:** osobny schemat Pydantic dla każdego typu elementu (wydarzenie ma początek wymagany, także całodniowe; zadanie nie ma go wcale). Typy we froncie są generowane z API (`pnpm gen:api`), nigdy pisane ręcznie.
 8. **Baza:** usunięcie rodzica nie usuwa dzieci (`SET NULL`) · `position` jest ułamkowe · typy i statusy to zwykły tekst sprawdzany w Pythonie · zmiany struktury tylko przez migracje Alembic.
-9. **Każdy ma swoje dane.** Każde zapytanie o elementy i kategorie filtruje po `owner_id`; cudza rzecz to 404, jakby nie istniała. Udostępniane są tylko wydarzenia z godziną, reszta jest prywatna. Nikt nie zapisuje wprost w cudzym kalendarzu: to propozycja, którą właściciel akceptuje.
+9. **Każdy ma swoje dane.** Każde zapytanie o elementy i kategorie filtruje po `owner_id`; cudza rzecz to 404, jakby nie istniała. Udostępniane są tylko wydarzenia, reszta jest prywatna. Nikt nie zapisuje wprost w cudzym kalendarzu: to propozycja, którą właściciel akceptuje.
 
 ## Python
 
@@ -101,4 +103,4 @@ class TimeSlot:
 - Ról, poziomów uprawnień, samodzielnej rejestracji. Redisa, Celery.
 - Zewnętrznych usług, bez których aplikacja nie działa. Telemetrii i analityki.
 - Wystawiania czegokolwiek na publiczny internet.
-- Commitowania `.env`, `data/`, `.venv`, `node_modules`.
+- Commitowania `.env`, `data/`, `backups/`, `.venv`, `node_modules`.

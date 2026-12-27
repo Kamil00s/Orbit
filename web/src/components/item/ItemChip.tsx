@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
 import { personCssColor } from '../sharing/personColor'
-import { hoursText, isDone, isTimed, isWaiting, occurrenceDay, otherOwner } from './itemTime'
+import { hoursNote, isDone, isTimed, isWaiting, otherOwner } from './itemTime'
 import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
 export function ItemChip({ item, onSelect, onToggle }: Props) {
   const { label, icon } = ITEM_TYPES[item.type]
   const owner = otherOwner(item)
+  const note = hoursNote(item)
   const color = owner ? personCssColor(owner) : categoryCssColor(item.category)
 
   let className = 'item-chip'
@@ -48,12 +49,7 @@ export function ItemChip({ item, onSelect, onToggle }: Props) {
           {icon && <span aria-hidden="true">{icon} </span>}
           {item.title}
         </span>
-        {isTimed(item) && (
-          <span className="item-chip__time">
-            {hoursText(item)}
-            {occurrenceDay(item) !== null && ' ⟳'}
-          </span>
-        )}
+        {note !== '' && <span className="item-chip__time">{note}</span>}
         {owner && <span className="item-chip__time">{owner.username}</span>}
       </button>
     </div>

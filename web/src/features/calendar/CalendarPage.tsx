@@ -2,12 +2,12 @@ import { useState } from 'react'
 
 import type { DayItem, Item, User } from '../../api/client'
 import { CALENDAR_MODES } from '../../components/calendar/calendarModes'
+import { CalendarView } from '../../components/calendar/CalendarView'
 import { startOfDay } from '../../components/calendar/days'
-import { DaysView } from '../../components/calendar/DaysView'
-import { MonthView } from '../../components/calendar/MonthView'
 import { isDone } from '../../components/item/itemTime'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useCalendarView } from '../../hooks/useCalendarView'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { useItemsBetween, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { useMe } from '../../hooks/useSession'
@@ -15,7 +15,7 @@ import { useShortcuts } from '../../hooks/useShortcuts'
 import { useSharedEvents } from '../../hooks/useSharing'
 import { useSwipe } from '../../hooks/useSwipe'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
-import { formForDay, formForTime, type ItemForm } from '../items/itemForm'
+import { formForDay, formForEvent, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
 import { CalendarDrag } from './CalendarDrag'
@@ -35,6 +35,7 @@ type Props = {
 export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props) {
   const now = useNow()
   const me = useMe()
+  const isPhone = useIsPhone()
   const { mode, day, changeMode, changeDay } = useCalendarView() // shows what's around `day`
   const [newItem, setNewItem] = useState<ItemForm | null>(null) // null = window closed
   const [selectedItem, setSelectedItem] = useState<Item | null>(null)
@@ -77,10 +78,21 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
       <div className="calendar-top">
         <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
         <QuickAdd shownDays={days} onShowDay={changeDay} />
+        {isPhone && (
+          <button
+            className="button calendar-top__add"
+            type="button"
+            aria-label="New event"
+            onClick={() => setNewItem(formForEvent(day))}
+          >
+            +
+          </button>
+        )}
       </div>
       <CalendarHeader
         mode={mode}
         day={day}
+        isPhone={isPhone}
         onChangeMode={changeMode}
         onPrevious={goBack}
         onToday={goToToday}
@@ -91,29 +103,19 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
       {items.isSuccess && (
         <CalendarDrag>
           <div className="calendar-page__view" {...swipe}>
-            {mode === 'month' ? (
-              <MonthView
-                month={day}
-                days={days}
-                items={shownItems}
-                now={now}
-                onSelectItem={setSelectedItem}
-                onToggleItem={toggleItem}
-                onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-                onOpenDay={openDay}
-              />
-            ) : (
-              <DaysView
-                days={days}
-                items={shownItems}
-                now={now}
-                onSelectItem={setSelectedItem}
-                onToggleItem={toggleItem}
-                onSelectTime={(moment) => setNewItem(formForTime(moment))}
-                onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
-                onOpenDay={openDay}
-              />
-            )}
+            <CalendarView
+              mode={mode}
+              isPhone={isPhone}
+              day={day}
+              days={days}
+              items={shownItems}
+              now={now}
+              onSelectItem={setSelectedItem}
+              onToggleItem={toggleItem}
+              onSelectTime={(moment) => setNewItem(formForTime(moment))}
+              onSelectDay={(chosen) => setNewItem(formForDay(chosen))}
+              onOpenDay={openDay}
+            />
           </div>
         </CalendarDrag>
       )}

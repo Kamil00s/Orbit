@@ -19,6 +19,7 @@ const EVENT: TimedItem = {
   invited_by: null,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
 }
 
 function move(item: DragData['item'], day = WEDNESDAY): DragData {
@@ -128,4 +129,17 @@ test('category survives the move', () => {
   const data = dropItem(move({ ...EVENT, category }), onto('hours', THURSDAY), 0)
 
   expect(data).toMatchObject({ category_id: 7 })
+})
+
+test('an all-day event changes only its day, wherever it is dropped', () => {
+  const birthday = { ...EVENT, starts_at: '2026-11-24T23:00:00.000Z', ends_at: null, all_day: true }
+
+  for (const kind of ['hours', 'strip', 'month'] as const) {
+    expect(dropItem(move(birthday), onto(kind, THURSDAY), 200)).toMatchObject({
+      starts_at: '2026-11-25T23:00:00.000Z',
+      ends_at: null,
+      all_day: true,
+    })
+  }
+  expect(dropItem(move(birthday), onto('hours', WEDNESDAY), 200)).toBeNull()
 })

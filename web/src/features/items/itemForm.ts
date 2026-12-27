@@ -10,6 +10,7 @@ export type ItemForm = {
   categoryId: string // id as text, because <select> holds text
   personId: string // whose calendar to put it in; empty = mine
   day: string // 2026-11-24
+  allDay: boolean // an event without hours
   startTime: string // 10:00
   endTime: string
   frequency: Frequency | '' // how it repeats; empty = it doesn't
@@ -25,6 +26,7 @@ export const EMPTY_FORM: ItemForm = {
   categoryId: '',
   personId: '',
   day: '',
+  allDay: false,
   startTime: '',
   endTime: '',
   frequency: '',
@@ -42,6 +44,11 @@ export function formForTime(moment: Date): ItemForm {
     day: toDayString(moment),
     startTime: toTimeString(moment),
   }
+}
+
+/** The + button on a phone -> an event on that day; the hour is still to be chosen. */
+export function formForEvent(day: Date): ItemForm {
+  return { ...EMPTY_FORM, type: 'event', day: toDayString(day) }
 }
 
 /** Clicked the strip above the hours -> a task for that day. */
@@ -69,7 +76,8 @@ export function formForItem(item: Item): ItemForm {
     until: repeat?.until ?? '',
     guestIds: item.guests.map((guest) => guest.user.id),
     day: toDayString(start),
-    startTime: toTimeString(start),
+    allDay: item.all_day,
+    startTime: item.all_day ? '' : toTimeString(start), // unticking "all day" asks for an hour
     endTime: item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
   }
 }
@@ -131,8 +139,13 @@ export function buildSuggestion(form: ItemForm): SuggestionCreate {
 
 /** Local hours become UTC here (toISOString). */
 function buildTimes(form: ItemForm) {
+  if (form.allDay) {
+    // the midnight that begins this day; the hours typed before are not sent
+    return { starts_at: fromDayString(form.day).toISOString(), ends_at: null, all_day: true }
+  }
   const start = new Date(`${form.day}T${form.startTime}`) // no "Z" at the end = local time
   return {
+    all_day: false,
     starts_at: start.toISOString(),
     ends_at: form.endTime === '' ? null : endAfter(start, form).toISOString(),
   }

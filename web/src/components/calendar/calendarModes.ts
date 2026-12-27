@@ -4,6 +4,8 @@ import {
   dayTitle,
   monthDays,
   monthTitle,
+  shortDay,
+  shortWeek,
   startOfWeek,
   weekDays,
   weekTitle,
@@ -16,18 +18,32 @@ type ModeConfig = {
   days: (day: Date) => Date[] // every day on the screen, when `day` is the chosen one
   move: (day: Date, count: number) => Date // the ‹ and › buttons: -1 or 1
   title: (day: Date) => string
+  shortTitle: (day: Date) => string // on a phone
 }
 
 // Everything that differs between the views lives here, like ITEM_TYPES for items
 export const CALENDAR_MODES: Record<CalendarMode, ModeConfig> = {
-  day: { label: 'Day', days: (day) => [day], move: addDays, title: dayTitle },
+  day: {
+    label: 'Day',
+    days: (day) => [day],
+    move: addDays,
+    title: dayTitle,
+    shortTitle: shortDay,
+  },
   week: {
     label: 'Week',
     days: (day) => weekDays(startOfWeek(day)),
     move: (day, count) => addDays(day, 7 * count),
     title: (day) => weekTitle(startOfWeek(day)),
+    shortTitle: (day) => shortWeek(startOfWeek(day)),
   },
-  month: { label: 'Month', days: monthDays, move: addMonths, title: monthTitle },
+  month: {
+    label: 'Month',
+    days: monthDays,
+    move: addMonths,
+    title: monthTitle,
+    shortTitle: monthTitle,
+  },
 }
 
 // Object.keys returns plain strings; we know they are exactly the modes

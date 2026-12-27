@@ -17,8 +17,9 @@ export function dropItem(drag: DragData, drop: DropData, minutes: number): ItemC
   const { item } = drag
   if (!isTimed(item)) return moveToDay(item, drop.day)
   if (drag.kind === 'resize') return resize(item, roundToStep(minutes))
-  if (drop.kind === 'strip') return null // an event must keep its hour
-  const movedMinutes = drop.kind === 'hours' ? roundToStep(minutes) : 0
+  if (drop.kind === 'strip' && !item.all_day) return null // it must keep its hour
+  // an all-day event has no hour to move, so only its day changes
+  const movedMinutes = drop.kind === 'hours' && !item.all_day ? roundToStep(minutes) : 0
   // Math.round: between two midnights there can be 23 or 25 hours (clock change)
   const movedDays = Math.round((drop.day.getTime() - drag.day.getTime()) / DAY)
   return moveEvent(item, movedDays, movedMinutes)

@@ -578,6 +578,11 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at?: string | null;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day?: boolean;
             /** Title */
             title: string;
             /** Category Id */
@@ -603,6 +608,11 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at?: string | null;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day?: boolean;
             /** Title */
             title: string;
             /** Category Id */
@@ -643,6 +653,8 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at: string | null;
+            /** All Day */
+            all_day: boolean;
             proposed_by: components["schemas"]["UserRead"] | null;
             repeat: components["schemas"]["Repeat-Output"] | null;
             /** Occurrence Day */
@@ -913,6 +925,8 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at: string | null;
+            /** All Day */
+            all_day: boolean;
             proposed_by: components["schemas"]["UserRead"] | null;
             /** Occurrence Day */
             occurrence_day: string | null;
@@ -970,6 +984,11 @@ export interface components {
             starts_at: string;
             /** Ends At */
             ends_at?: string | null;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day?: boolean;
             /** Title */
             title: string;
         };

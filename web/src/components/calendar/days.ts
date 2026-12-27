@@ -87,6 +87,14 @@ export function shortDay(day: Date): string {
   return day.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
+/** 23–29 Nov, or 30 Nov – 6 Dec */
+export function shortWeek(monday: Date): string {
+  const sunday = addDays(monday, 6)
+  const end = sunday.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+  if (monday.getMonth() === sunday.getMonth()) return `${monday.getDate()}–${end}`
+  return `${monday.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })} – ${end}`
+}
+
 /** '2026-11-24' -> local midnight of that day. Without T00:00 JavaScript would read it as UTC. */
 export function fromDayString(day: string): Date {
   return new Date(`${day}T00:00`)

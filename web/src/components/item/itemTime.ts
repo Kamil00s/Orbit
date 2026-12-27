@@ -1,9 +1,14 @@
 import type { Item, TimedItem, User } from '../../api/client'
-import { toDayString, toTimeString } from '../calendar/days'
+import { startOfDay, toDayString, toTimeString } from '../calendar/days'
 
 /** `item is TimedItem`: after this check TypeScript knows the item has hours. */
 export function isTimed(item: Item): item is TimedItem {
   return 'starts_at' in item
+}
+
+/** An event drawn on the scale of hours. All-day events go to the strip above it. */
+export function hasHour(item: Item): item is TimedItem {
+  return isTimed(item) && !item.all_day
 }
 
 /** Filled for one occurrence of a repeating event: the day that names it. */
@@ -35,15 +40,35 @@ export function isDone(item: Item): boolean {
   return !isTimed(item) && item.completed_at !== null
 }
 
-/** Items without an hour that belong to this day (the strip above the hours). */
+/** Everything on this day that has no hour (the strip above the hours): all-day events first. */
+export function itemsWithoutHour(items: Item[], day: Date): Item[] {
+  const allDayEvents = items.filter(
+    (item) =>
+      isTimed(item) &&
+      item.all_day &&
+      startOfDay(new Date(item.starts_at)).getTime() === day.getTime(),
+  )
+  return [...allDayEvents, ...itemsDueOn(items, day)]
+}
+
+/** Tasks, deadlines and other things that aren't events, due on this day. */
 export function itemsDueOn(items: Item[], day: Date): Item[] {
   const dayString = toDayString(day)
   return items.filter((item) => !isTimed(item) && item.due_at === dayString)
 }
 
-/** 10:00–11:30, or just 10:00 when there is no end */
+/** 10:00–11:30, just 10:00 when there is no end, or "all day" */
 export function hoursText(item: TimedItem): string {
+  if (item.all_day) return 'all day'
   const start = toTimeString(new Date(item.starts_at))
   if (item.ends_at === null) return start
   return `${start}–${toTimeString(new Date(item.ends_at))}`
+}
+
+/** What a tile says next to the title: "10:00–11:30", with ⟳ when it repeats. An all-day event
+ * doesn't say "all day": the place where it is drawn already shows that. */
+export function hoursNote(item: Item): string {
+  const hours = hasHour(item) ? hoursText(item) : ''
+  const sign = occurrenceDay(item) === null ? '' : '⟳'
+  return `${hours} ${sign}`.trim()
 }

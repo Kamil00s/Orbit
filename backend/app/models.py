@@ -59,6 +59,9 @@ class Item(Base):
     # A moment in time, only for things that happen at a specific hour. Always in UTC.
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # An event without hours, like a birthday. starts_at is then the midnight that begins the
+    # day, so everything that works with starts_at works here too; ends_at stays empty.
+    all_day: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Filled = repeats. starts_at/ends_at are then the first occurrence; the rest is worked out
     # from this rule when someone looks at the calendar (domain.Series), never saved.
     rrule: Mapped[str | None] = mapped_column(String(200))

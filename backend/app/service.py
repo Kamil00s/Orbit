@@ -321,6 +321,7 @@ class ItemService:
         # a task loses its hours instead of keeping hidden ones
         item.starts_at = fields.get("starts_at")
         item.ends_at = fields.get("ends_at")
+        item.all_day = fields.get("all_day", False)
         item.due_at = fields.get("due_at")
         item.rrule = fields["rrule"]
         if item.rrule is None:
@@ -549,12 +550,15 @@ FEED_PAST = timedelta(days=90)
 FEED_FUTURE = timedelta(days=365)
 
 
-def ics_entry(item: Item | EventRead) -> IcsEntry | None:
+def ics_entry(item: Item | EventRead, timezone: ZoneInfo) -> IcsEntry | None:
     """An item as a line of the file. None = it has no date, or it's a finished task."""
     if item.starts_at is not None:
         # days of one series share the id, so the day makes them different
         day = "" if item.occurrence_day is None else f"-{item.occurrence_day}"
-        return IcsEntry(f"{item.id}{day}@orbit", item.title, item.starts_at, item.ends_at)
+        uid = f"{item.id}{day}@orbit"
+        if item.all_day:  # a plain date in the file means "all day"
+            return IcsEntry(uid, item.title, item.starts_at.astimezone(timezone).date())
+        return IcsEntry(uid, item.title, item.starts_at, item.ends_at)
     if isinstance(item, EventRead) or item.due_at is None or item.completed_at is not None:
         return None
     return IcsEntry(f"{item.id}@orbit", item.title, item.due_at)
@@ -588,7 +592,9 @@ class FeedService:
         items = ItemService(self.session, user, self.timezone, self.now).list_items_between(
             today - FEED_PAST, today + FEED_FUTURE
         )
-        entries = [entry for item in items if (entry := ics_entry(item)) is not None]
+        entries = [
+            entry for item in items if (entry := ics_entry(item, self.timezone)) is not None
+        ]
         return to_ics(entries, self.now())
 
 

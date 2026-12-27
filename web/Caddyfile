@@ -7,6 +7,10 @@
 	handle {
 		root * /srv
 		try_files {path} /index.html   # unknown paths -> React app (for future page routes)
+		# "no-cache" = keep it, but ask us every time if it changed. Without this a phone could
+		# show the old version after an update. Files in /assets get a new name when they change.
+		@page not path /assets/*
+		header @page Cache-Control no-cache
 		file_server
 	}
 }

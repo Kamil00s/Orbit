@@ -57,8 +57,8 @@ function sendUpdate({ item, data, scope }: Update): Promise<Item> {
 /** How the item will look after the change. A changed type waits for the server's answer. */
 export function applyChange(item: Item, data: ItemCreate): Item {
   if (isTimed(item) && 'starts_at' in data) {
-    const { title, starts_at, ends_at = null } = data
-    return { ...item, title, starts_at, ends_at }
+    const { title, starts_at, ends_at = null, all_day = false } = data
+    return { ...item, title, starts_at, ends_at, all_day }
   }
   if (!isTimed(item) && !('starts_at' in data)) {
     return { ...item, title: data.title, due_at: data.due_at ?? null }

@@ -7,16 +7,27 @@ import {
 type Props = {
   mode: CalendarMode
   day: Date
+  isPhone: boolean
   onChangeMode: (mode: CalendarMode) => void
   onPrevious: () => void
   onToday: () => void
   onNext: () => void
 }
 
-export function CalendarHeader({ mode, day, onChangeMode, onPrevious, onToday, onNext }: Props) {
+export function CalendarHeader({
+  mode,
+  day,
+  isPhone,
+  onChangeMode,
+  onPrevious,
+  onToday,
+  onNext,
+}: Props) {
+  const { title, shortTitle } = CALENDAR_MODES[mode]
+
   return (
     <header className="calendar-header" data-tour="navigation">
-      <h2 className="calendar-header__title">{CALENDAR_MODES[mode].title(day)}</h2>
+      <h2 className="calendar-header__title">{isPhone ? shortTitle(day) : title(day)}</h2>
       <button className="button button--outline" type="button" onClick={onToday}>
         Today
       </button>

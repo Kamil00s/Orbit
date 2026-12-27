@@ -1,11 +1,12 @@
 import type { TimedItem } from '../../api/client'
-import { blocksForDay, type Block } from './dayLayout'
+import { blocksForDay, minutesOfDay, type Block } from './dayLayout'
 import { startOfDay } from './days'
 
 /** Which hours a day column shows: from `first` (included) to `last` (not included). */
 export type HourRange = { first: number; last: number }
 
 export const WHOLE_DAY: HourRange = { first: 0, last: 24 }
+const MORNING = 8 * 60 // in minutes
 const DAYTIME: HourRange = { first: 7, last: 23 } // nothing usually happens at night
 
 /**
@@ -24,6 +25,17 @@ export function visibleHours(items: TimedItem[], days: Date[]): HourRange {
     }
   }
   return { first, last }
+}
+
+/**
+ * Where to scroll when the hours don't fit (on a phone): an hour before now, or before the
+ * first event when today isn't shown.
+ */
+export function firstMinuteToSee(items: TimedItem[], days: Date[], now: Date): number {
+  const isTodayShown = days.some((day) => day.getTime() === startOfDay(now).getTime())
+  if (isTodayShown) return minutesOfDay(now) - 60
+  const starts = days.flatMap((day) => blocksForDay(items, day)).map((block) => block.start)
+  return starts.length === 0 ? MORNING : Math.min(...starts) - 60
 }
 
 export function hoursIn({ first, last }: HourRange): number[] {

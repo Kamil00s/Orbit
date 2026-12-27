@@ -112,9 +112,12 @@ class NewTimes(BaseModel):
     # AwareDatetime: a datetime without a timezone is rejected — we couldn't tell when it is
     starts_at: AwareDatetime
     ends_at: AwareDatetime | None = None
+    all_day: bool = False  # starts_at = midnight of that day
 
     @model_validator(mode="after")  # runs after all fields were read and checked one by one
-    def check_end_after_start(self) -> Self:
+    def check_end(self) -> Self:
+        if self.all_day and self.ends_at is not None:
+            raise ValueError("an all-day event has no end hour")
         if self.ends_at is not None:
             TimeSlot(self.starts_at, self.ends_at)  # raises ValueError -> Pydantic sends 422
         return self
@@ -200,6 +203,7 @@ class EventRead(SavedItem):
     type: Literal["event"]
     starts_at: datetime
     ends_at: datetime | None
+    all_day: bool
     proposed_by: UserRead | None  # filled = waits for the owner's approval
     repeat: Repeat | None
     # Filled = one occurrence of a repeating event. All of them share the id of the series,
@@ -289,6 +293,7 @@ class SharedEventRead(BaseModel):
     title: str
     starts_at: datetime
     ends_at: datetime | None
+    all_day: bool
     proposed_by: UserRead | None
     occurrence_day: date | None
     created_at: datetime

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import type { TimedItem } from '../../api/client'
 import { blocksForDay } from './dayLayout'
-import { cutBlocks, hoursIn, isInRange, topInRange, visibleHours } from './hourRange'
+import { cutBlocks, firstMinuteToSee, hoursIn, isInRange, topInRange, visibleHours } from './hourRange'
 
 const TUESDAY = new Date('2026-11-24T00:00')
 const WEDNESDAY = new Date('2026-11-25T00:00')
@@ -20,6 +20,7 @@ function event(start: string, end: string | null = null): TimedItem {
     invited_by: null,
     repeat: null,
     occurrence_day: null,
+    all_day: false,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     created_at: '2026-11-17T10:00:00Z',
@@ -72,4 +73,13 @@ test('the line "now" is not drawn at night', () => {
   expect(isInRange(7 * 60, DAYTIME)).toBe(true)
   expect(isInRange(6 * 60 + 59, DAYTIME)).toBe(false)
   expect(isInRange(23 * 60, DAYTIME)).toBe(false)
+})
+
+test('scrolls to an hour before now, or before the first event of another day', () => {
+  const now = new Date('2026-11-24T15:20')
+  const items = [event('2026-11-25T18:00'), event('2026-11-25T12:30')]
+
+  expect(firstMinuteToSee(items, [TUESDAY], now)).toBe(14 * 60 + 20)
+  expect(firstMinuteToSee(items, [WEDNESDAY], now)).toBe(11 * 60 + 30)
+  expect(firstMinuteToSee([], [WEDNESDAY], now)).toBe(8 * 60)
 })

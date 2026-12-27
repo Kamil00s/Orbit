@@ -29,6 +29,7 @@ const SUGGESTION: Suggestion = {
   invited_by: null,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
   created_at: '2026-11-24T10:00:00Z',
 }
 const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }

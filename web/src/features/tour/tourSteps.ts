@@ -34,8 +34,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'day-strip',
     title: 'Things without an hour',
     text:
-      'In the day and week views, tasks and deadlines wait above the hours. Add one with the + ' +
-      'next to a day, tick it when it’s done. The moon ☾ shows the night hours.',
+      'Tasks, deadlines and all-day events wait above the hours. Add one with +, tick a task ' +
+      'when it’s done. The moon ☾ shows the night hours.',
   },
   {
     target: 'tabs',
@@ -55,8 +55,8 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'calendars',
     title: 'Shared calendars',
     text:
-      'Use + to show your calendar to someone else on this server. They see only events with ' +
-      'an hour. Tick a person to lay their calendar over yours.',
+      'Use + to show your calendar to someone else on this server. They see only events, ' +
+      'not tasks. Tick a person to lay their calendar over yours.',
   },
   {
     target: 'tabs', // the Invitations button appears next to them

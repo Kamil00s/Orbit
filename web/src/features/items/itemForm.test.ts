@@ -43,6 +43,7 @@ test('clicked hour becomes the start in UTC; the end stays empty', () => {
     category_id: null,
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
+    all_day: false,
     repeat: null,
     guest_ids: [],
   })
@@ -84,6 +85,7 @@ const EVENT = {
   invited_by: null,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
 }
 
 test.each<[string, Item]>([
@@ -119,6 +121,7 @@ test('suggestion has only a title and hours; my category is not sent', () => {
     title: 'Lecture',
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
+    all_day: false,
   })
 })
 
@@ -203,4 +206,25 @@ test('editing without changes keeps the guests, also the ones who declined', () 
   const item: Item = { ...EVENT, starts_at: '2026-11-24T09:00:00.000Z', ends_at: null, guests }
 
   expect(buildItem(formForItem(item))).toMatchObject({ guest_ids: [2, 3] })
+})
+
+test('all day: starts at local midnight, and hours typed before are not sent', () => {
+  const form = { ...EVENT_FORM, allDay: true, endTime: '12:00' }
+
+  expect(buildItem(form)).toMatchObject({
+    starts_at: '2026-11-23T23:00:00.000Z',
+    ends_at: null,
+    all_day: true,
+  })
+  expect(buildItem({ ...form, day: '2026-07-01' })).toMatchObject({
+    starts_at: '2026-06-30T22:00:00.000Z', // in summer the midnight is at another hour in UTC
+  })
+})
+
+test('editing an all-day event without changes keeps it; the hours are empty', () => {
+  const birthday: Item = { ...EVENT, starts_at: '2026-11-23T23:00:00.000Z', ends_at: null, all_day: true }
+  const form = formForItem(birthday)
+
+  expect(form).toMatchObject({ day: '2026-11-24', allDay: true, startTime: '', endTime: '' })
+  expect(buildItem(form)).toMatchObject({ starts_at: birthday.starts_at, all_day: true })
 })

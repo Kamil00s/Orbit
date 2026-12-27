@@ -134,3 +134,15 @@ test('nobody shares with me: no calendar to choose', () => {
 
   expect(screen.queryByLabelText('Calendar')).toBeNull()
 })
+
+test('all day hides the hours, and unticking brings them back', () => {
+  const onSave = renderDialog(EVENT_FORM)
+
+  fireEvent.click(screen.getByLabelText('All day'))
+  expect(screen.queryByLabelText('From')).toBeNull()
+  fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ all_day: true, ends_at: null }))
+
+  fireEvent.click(screen.getByLabelText('All day'))
+  expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('10:00')
+})

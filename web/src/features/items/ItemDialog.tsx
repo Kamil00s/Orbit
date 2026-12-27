@@ -98,17 +98,17 @@ export function ItemDialog({
             onChange={(categoryId) => change({ categoryId })}
           />
         )}
-        <input
-          className="input"
-          type="date"
-          value={form.day}
-          onChange={(event) => setForm(withDay(form, event.target.value))}
-          aria-label="Day"
-          required={hasHours}
-        />
-        {hasHours && (
-          <HoursFields startTime={form.startTime} endTime={form.endTime} onChange={change} />
-        )}
+        <label className="item-form__field">
+          Day
+          <input
+            className="input"
+            type="date"
+            value={form.day}
+            onChange={(event) => setForm(withDay(form, event.target.value))}
+            required={hasHours}
+          />
+        </label>
+        {hasHours && <HoursFields form={form} onChange={change} />}
         {hasHours && !isSuggestion && <RepeatFields form={form} onChange={change} />}
         {hasHours && !isSuggestion && (
           <GuestFields

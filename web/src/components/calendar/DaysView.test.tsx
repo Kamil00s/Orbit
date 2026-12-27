@@ -21,6 +21,7 @@ const EVENT: TimedItem = {
   invited_by: null,
   repeat: null,
   occurrence_day: null,
+  all_day: false,
 }
 const TASK: Item = {
   ...BASE,
@@ -123,4 +124,12 @@ test('a task can be ticked in the calendar without opening it; an event cannot',
   expect(onToggleItem).toHaveBeenCalledWith(TASK)
   expect(onSelectItem).not.toHaveBeenCalled()
   expect(screen.queryByLabelText('Done: Lecture')).toBeNull()
+})
+
+test('an all-day event is above the hours, not between them', () => {
+  const birthday = { ...EVENT, starts_at: '2026-11-23T23:00:00Z', all_day: true }
+  const { columns } = renderWeek([birthday])
+
+  expect(Array.from(columns, (column) => column.textContent).join('')).toBe('')
+  expect(screen.getByText('Lecture').closest('.day-header')?.textContent).toContain('24')
 })
