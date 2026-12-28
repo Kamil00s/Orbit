@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import type { DayItem, TimedItem } from '../../api/client'
 import type { DragData, DropData } from '../../components/calendar/dragData'
-import { dropItem } from './dropItem'
+import { dropItem as dropAt } from './dropItem'
 
 const WEDNESDAY = new Date('2026-11-25T00:00')
 const THURSDAY = new Date('2026-11-26T00:00')
@@ -32,7 +32,13 @@ function resize(item: TimedItem): DragData {
 }
 
 function onto(kind: DropData['kind'], day: Date): DropData {
-  return { kind, day, minutesShown: 0 } // dropItem gets the minutes already counted
+  // dropItem gets the minutes already counted; the calendar begins at 7:00
+  return { kind, day, firstMinute: 7 * 60, minutesShown: 0 }
+}
+
+/** Where it landed is important only for a task dropped on the hours. */
+function dropItem(drag: DragData, drop: DropData, minutes: number) {
+  return dropAt(drag, drop, minutes, 0)
 }
 
 test('event moves to another day and hour, its length stays', () => {
@@ -89,12 +95,12 @@ test('dropped where it was, or an event on the strip without hours: nothing chan
   expect(dropItem(move(TASK), onto('month', WEDNESDAY), 0)).toBeNull()
 })
 
-test.each(['strip', 'month', 'hours'] as const)('task dropped on %s only changes its day', (kind) => {
+test.each(['strip', 'month'] as const)('task dropped on %s only changes its day', (kind) => {
   expect(dropItem(move(TASK), onto(kind, THURSDAY), 120)).toEqual({
     type: 'task',
     title: 'x',
     category_id: null,
-    due_at: '2026-11-26', // dragging never gives it an hour
+    due_at: '2026-11-26',
   })
 })
 
@@ -143,4 +149,31 @@ test('an all-day event changes only its day, wherever it is dropped', () => {
     })
   }
   expect(dropItem(move(birthday), onto('hours', WEDNESDAY), 200)).toBeNull()
+})
+
+test.each([
+  ['a quarter near the place', 14 * 60 + 5, '2026-11-26T13:00:00.000Z'],
+  ['the first hour shown, when it sticks out above', 6 * 60, '2026-11-26T06:00:00.000Z'],
+  ['still the same day at the very bottom', 24 * 60 + 10, '2026-11-26T22:45:00.000Z'],
+])('task dropped on the hours becomes an event: %s', (_name, landed, starts_at) => {
+  const category = { id: 7, name: 'Exam', color: 'red' }
+
+  const data = dropAt(move({ ...TASK, category }), onto('hours', THURSDAY), 0, landed)
+
+  expect(data).toMatchObject({
+    type: 'event',
+    title: 'x',
+    category_id: 7,
+    starts_at,
+    ends_at: null,
+    all_day: false,
+  })
+})
+
+test('task without a day, dropped at 10:00 on the day of the clock change', () => {
+  const sunday = new Date('2026-10-25T00:00')
+
+  const data = dropAt(move({ ...TASK, due_at: null }), onto('hours', sunday), 0, 600)
+
+  expect(data).toMatchObject({ starts_at: '2026-10-25T09:00:00.000Z' })
 })

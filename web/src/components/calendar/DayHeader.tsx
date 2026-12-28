@@ -30,7 +30,7 @@ export function DayHeader({
   onSelectDay,
   onOpenDay,
 }: Props) {
-  const data: DropData = { kind: 'strip', day, minutesShown: 0 }
+  const data: DropData = { kind: 'strip', day, firstMinute: 0, minutesShown: 0 }
   const { setNodeRef } = useDroppable({ id: dropId(data), data })
   const isToday = startOfDay(now).getTime() === day.getTime()
   const shownItems = isOnlyDay ? items : items.slice(0, MAX_CHIPS)

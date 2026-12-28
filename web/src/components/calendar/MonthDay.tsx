@@ -31,7 +31,7 @@ export function MonthDay({
   onSelectDay,
   onOpenDay,
 }: Props) {
-  const data: DropData = { kind: 'month', day, minutesShown: 0 }
+  const data: DropData = { kind: 'month', day, firstMinute: 0, minutesShown: 0 }
   const { setNodeRef, isOver } = useDroppable({ id: dropId(data), data })
   const isToday = startOfDay(now).getTime() === day.getTime()
   const dayItems = itemsOnDay(items, day)

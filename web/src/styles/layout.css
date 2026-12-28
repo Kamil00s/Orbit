@@ -371,6 +371,28 @@
   border-radius: var(--radius);
 }
 
+.item-row__plan {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--color-text-muted);
+  border: none;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.item-row__plan:hover {
+  color: var(--color-accent);
+}
+
+.item-row__plan:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
 .item-row__title {
   overflow-wrap: anywhere; /* a very long word must not stretch the page */
 }

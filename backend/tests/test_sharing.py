@@ -107,8 +107,7 @@ def test_viewer_sees_events_but_nothing_without_an_hour(
     client: TestClient, friend_client: TestClient
 ) -> None:
     client.post("/api/items", json=EVENT)
-    for type in ("task", "exam"):
-        client.post("/api/items", json={"type": type, "title": type, "due_at": "2026-11-25"})
+    client.post("/api/items", json={"type": "task", "title": "Call", "due_at": "2026-11-25"})
     share(client)
 
     assert titles_seen_by(friend_client) == ["Lecture"]

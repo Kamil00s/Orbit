@@ -14,7 +14,7 @@ type Props = {
 
 /** One item as a tile on the calendar. Color: its category, or the person whose it is. */
 export function ItemChip({ item, onSelect, onToggle }: Props) {
-  const { label, icon } = ITEM_TYPES[item.type]
+  const { label } = ITEM_TYPES[item.type]
   const owner = otherOwner(item)
   const note = hoursNote(item)
   const color = owner ? personCssColor(owner) : categoryCssColor(item.category)
@@ -45,10 +45,7 @@ export function ItemChip({ item, onSelect, onToggle }: Props) {
         title={`${label}: ${item.title}`}
         onClick={() => onSelect(item)}
       >
-        <span className="item-chip__title">
-          {icon && <span aria-hidden="true">{icon} </span>}
-          {item.title}
-        </span>
+        <span className="item-chip__title">{item.title}</span>
         {note !== '' && <span className="item-chip__time">{note}</span>}
         {owner && <span className="item-chip__time">{owner.username}</span>}
       </button>

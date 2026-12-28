@@ -7,17 +7,18 @@ import { useDeleteItem, useUpdateItem } from '../../hooks/useItems'
 import { useLocations } from '../../hooks/useLocations'
 import { useConnectedPeople } from '../../hooks/useSharing'
 import { ItemDialog } from './ItemDialog'
-import { formForItem } from './itemForm'
+import { formForItem, type ItemForm } from './itemForm'
 import { ScopeDialog } from './ScopeDialog'
 
 type Props = {
   item: Item
+  initialForm?: ItemForm // missing = the item as it is now
   onDeleted: (item: Item) => void // not called for repeating events: they can't be undone yet
   onClose: () => void
 }
 
 /** Connects the item window with "update" and "delete" on the server. */
-export function EditItem({ item, onDeleted, onClose }: Props) {
+export function EditItem({ item, initialForm = formForItem(item), onDeleted, onClose }: Props) {
   const categories = useCategories()
   const connected = useConnectedPeople()
   const locations = useLocations()
@@ -50,7 +51,7 @@ export function EditItem({ item, onDeleted, onClose }: Props) {
     <>
       <ItemDialog
         title="Edit"
-        initialForm={formForItem(item)}
+        initialForm={initialForm}
         categories={categories.data ?? []}
         connected={connected}
         locations={locations.data} // not loaded yet -> no suggestions, the field still works

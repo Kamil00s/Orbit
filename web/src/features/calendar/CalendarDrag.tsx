@@ -25,8 +25,12 @@ function readDrag(event: DragMoveEvent): Change | null {
   if (event.over === null) return null // not above any day
   const drag = event.active.data.current as DragData // dnd-kit doesn't know our types
   const drop = event.over.data.current as DropData
-  const minutes = (event.delta.y / event.over.rect.height) * drop.minutesShown
-  const data = dropItem(drag, drop, minutes)
+  const { top, height } = event.over.rect
+  const moved = (event.delta.y / height) * drop.minutesShown
+  // the top edge of the dragged tile shows the hour: that's where an event would begin
+  const tileTop = event.active.rect.current.translated?.top ?? top
+  const landed = drop.firstMinute + ((tileTop - top) / height) * drop.minutesShown
+  const data = dropItem(drag, drop, moved, landed)
   return data === null ? null : { item: drag.item, data }
 }
 

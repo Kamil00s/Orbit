@@ -412,7 +412,7 @@
 }
 
 .drag-overlay .item-chip {
-  height: 100%; /* as tall as the original */
+  min-height: 100%; /* as tall as the original, or taller: the new hour must be visible */
 }
 
 /* the original stays in its place, pale; a copy follows the pointer */

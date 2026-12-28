@@ -226,16 +226,10 @@ body {
   cursor: pointer;
 }
 
-.type-picker__item[aria-pressed='true'],
-.type-picker__item[data-chosen='true'] {
+.type-picker__item[aria-pressed='true'] {
   background: var(--color-surface);
   color: var(--color-text);
   font-weight: 500;
-}
-
-.type-picker__item option {
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 
 /* rows that belong together: when, where, with whom */

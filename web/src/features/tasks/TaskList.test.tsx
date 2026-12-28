@@ -9,7 +9,7 @@ afterEach(cleanup) // remove the rendered component after each test
 const NOW = new Date('2026-11-24T12:00')
 const TASK: DayItem = {
   id: 1,
-  type: 'exam',
+  type: 'task',
   title: 'Calculus',
   category: { id: 7, name: 'University', color: 'blue' },
   due_at: null,
@@ -18,7 +18,7 @@ const TASK: DayItem = {
 }
 
 function renderList(items: DayItem[]) {
-  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn() }
+  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn(), onPlan: vi.fn() }
   render(<TaskList items={items} now={NOW} {...callbacks} />)
   return callbacks
 }
@@ -29,10 +29,9 @@ test('empty list says so', () => {
   expect(screen.getByText(/No tasks yet/)).toBeDefined()
 })
 
-test('row shows type and category; only sections with items are visible', () => {
+test('row shows the category; only sections with items are visible', () => {
   renderList([TASK])
 
-  expect(screen.getByText('Exam')).toBeDefined()
   expect(screen.getByText('University')).toBeDefined()
   expect(screen.getByText('No date')).toBeDefined()
   expect(screen.queryByText('Today')).toBeNull()
@@ -60,4 +59,15 @@ test('when everything is done, the list says so and keeps the done ones', () => 
 
   expect(screen.getByText('All done.')).toBeDefined()
   expect(screen.getByText('Done (1)')).toBeDefined()
+})
+
+test('an open task can be put in the calendar, a done one cannot', () => {
+  const { onSelect, onPlan } = renderList([TASK])
+  fireEvent.click(screen.getByLabelText('Put in the calendar: Calculus'))
+  expect(onPlan).toHaveBeenCalledWith(TASK)
+  expect(onSelect).not.toHaveBeenCalled()
+  cleanup()
+
+  renderList([{ ...TASK, completed_at: '2026-11-23T10:00:00Z' }])
+  expect(screen.queryByLabelText('Put in the calendar: Calculus')).toBeNull()
 })

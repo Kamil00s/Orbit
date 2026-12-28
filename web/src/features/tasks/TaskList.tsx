@@ -7,10 +7,11 @@ type Props = {
   now: Date
   onSelect: (item: DayItem) => void
   onToggle: (item: DayItem) => void
+  onPlan: (item: DayItem) => void
 }
 
 /** All tasks in sections. Empty sections don't show. */
-export function TaskList({ items, now, onSelect, onToggle }: Props) {
+export function TaskList({ items, now, onSelect, onToggle, onPlan }: Props) {
   if (items.length === 0) {
     return <p className="status">No tasks yet. Add the first one above.</p>
   }
@@ -22,7 +23,13 @@ export function TaskList({ items, now, onSelect, onToggle }: Props) {
     return (
       <ul className="item-list">
         {rowItems.map((item) => (
-          <ItemRow key={item.id} item={item} onSelect={onSelect} onToggle={onToggle} />
+          <ItemRow
+            key={item.id}
+            item={item}
+            onSelect={onSelect}
+            onToggle={onToggle}
+            onPlan={onPlan}
+          />
         ))}
       </ul>
     )

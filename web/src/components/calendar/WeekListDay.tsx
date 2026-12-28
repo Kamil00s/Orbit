@@ -28,7 +28,7 @@ export function WeekListDay({
   onOpenDay,
 }: Props) {
   // "month": dropping something here changes its day and leaves the hour, like in the month
-  const data: DropData = { kind: 'month', day, minutesShown: 0 }
+  const data: DropData = { kind: 'month', day, firstMinute: 0, minutesShown: 0 }
   const { setNodeRef, isOver } = useDroppable({ id: dropId(data), data })
 
   let className = 'week-list__day'

@@ -21,10 +21,10 @@ def local(month: int, day: int, hour: int, minute: int = 0, year: int = 2026) ->
 # --- the four examples from SPEC.md ---
 
 
-def test_exam_keeps_the_hour_in_the_title() -> None:  # exams have no hour until stage 3
+def test_event_with_a_date_and_an_hour() -> None:
     parsed = parse("egzamin z analizy 12 lutego 9:00")
 
-    assert parsed == QuickAdd("exam", "egzamin z analizy 9:00", due_at=date(2027, 2, 12))
+    assert parsed == QuickAdd("event", "egzamin z analizy", starts_at=local(2, 12, 9, year=2027))
 
 
 def test_task_with_a_day() -> None:
@@ -194,8 +194,7 @@ def test_repeating(text: str, repeat: Repeat, start: datetime) -> None:
     ("text", "type"),
     [
         ("x", "task"),
-        ("egzamin 12 lutego", "exam"),
-        ("deadline projekt za 3 dni", "deadline"),
+        ("egzamin 12 lutego", "task"),
         ("pn śr pt 7:00 x", "event"),
         ("x jutro 9:00-10:00", "event"),
     ],

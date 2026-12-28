@@ -41,9 +41,9 @@ Zależności Pythona dopisuj do `requirements*.txt` ręcznie, z wersją (`==`). 
 
 ## Reguły projektu
 
-1. **Zero bloków czasu.** Kod nigdy sam nie ustawia `starts_at`/`ends_at`. Automatyczne propozycje operują wyłącznie na dacie dziennej (`due_at`).
+1. **Zero bloków czasu.** Kod nigdy sam nie ustawia `starts_at`/`ends_at`; godzinę wybiera użytkownik (wpisuje ją albo upuszcza coś na godzinie). Automatyczne propozycje operują wyłącznie na dacie dziennej (`due_at`).
 2. **Wymagany jest tylko tytuł.** Żadnych innych pól obowiązkowych. Każda funkcja musi działać, gdy pola opcjonalne są puste — i mieć na to test.
-3. **Jedna tabela `items`, jeden komponent elementu.** Nowy rodzaj rzeczy = nowa wartość `type` + wpis w konfiguracji typów we froncie. Nie twórz nowej tabeli, osobnych endpointów ani osobnego komponentu. `if (item.type === …)` w JSX to sygnał, że czegoś brakuje w konfiguracji.
+3. **Jedna tabela `items`, jeden komponent elementu.** Są tylko dwa typy: `event` i `task`. Inny rodzaj rzeczy (egzamin, cel) to kategoria, nie nowy typ. Nie twórz nowej tabeli, osobnych endpointów ani osobnego komponentu. `if (item.type === …)` w JSX to sygnał, że czegoś brakuje w konfiguracji.
 4. **Warstwy:** `routes.py → service.py → repository.py → baza`, każda warstwa w jednym pliku (folder dopiero, gdy plik urośnie do kilkuset linii). Router nie dotyka bazy. Wszystko, co liczy lub decyduje, leży w `backend/app/domain.py` — bez bazy, bez sieci, a aktualny czas przychodzi jako argument (nie `datetime.now()` w środku).
 5. **Czas:** w bazie zawsze UTC ze strefą; na czas lokalny przeliczamy tylko przy wyświetlaniu. Granice dnia liczone w strefie użytkownika. Wszystko, co operuje na dniach, ma test na zmianę czasu.
 6. **Wydarzenia cykliczne wyliczamy przy odczycie** z reguły `rrule`. Nie zapisujemy wystąpień w bazie. Zmiana jednego wystąpienia to wyjątek w regule.

@@ -22,7 +22,12 @@ const CLICK_STEP = 30 // a click lands on a full or half hour
 
 /** One day with hours: events as blocks, a click on an empty place picks an hour. */
 export function DayColumn({ day, items, range, now, onSelectItem, onSelectTime }: Props) {
-  const data: DropData = { kind: 'hours', day, minutesShown: minutesIn(range) }
+  const data: DropData = {
+    kind: 'hours',
+    day,
+    firstMinute: range.first * 60,
+    minutesShown: minutesIn(range),
+  }
   const { setNodeRef } = useDroppable({ id: dropId(data), data })
   const isToday = startOfDay(now).getTime() === day.getTime()
   const nowMinute = minutesOfDay(now)

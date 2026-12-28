@@ -14,7 +14,6 @@ from app.schemas import (
     CategoryRead,
     CategoryWrite,
     CompletedWrite,
-    DayItemRead,
     EventRead,
     FeedRead,
     ImportFile,
@@ -29,6 +28,7 @@ from app.schemas import (
     SharedEventRead,
     ShareRead,
     SuggestionCreate,
+    TaskRead,
     UserRead,
 )
 from app.service import (
@@ -156,7 +156,7 @@ def list_items_between(
     return service.list_items_between(first_day, last_day)
 
 
-@items_router.get("/without-hours", response_model=list[DayItemRead])
+@items_router.get("/without-hours", response_model=list[TaskRead])
 def list_day_items(service: ItemServiceDep) -> list[Item]:
     return service.list_day_items()
 
@@ -191,7 +191,7 @@ def update_item(item_id: int, data: ItemCreate, service: ItemServiceDep) -> Item
     return service.update_item(item_id, data)
 
 
-@items_router.put("/{item_id}/completed", response_model=DayItemRead)
+@items_router.put("/{item_id}/completed", response_model=TaskRead)
 def set_completed(item_id: int, data: CompletedWrite, service: ItemServiceDep) -> Item:
     return service.set_completed(item_id, data.completed)
 

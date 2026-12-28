@@ -51,7 +51,7 @@ export function itemsWithoutHour(items: Item[], day: Date): Item[] {
   return [...allDayEvents, ...itemsDueOn(items, day)]
 }
 
-/** Tasks, deadlines and other things that aren't events, due on this day. */
+/** Tasks due on this day. */
 export function itemsDueOn(items: Item[], day: Date): Item[] {
   const dayString = toDayString(day)
   return items.filter((item) => !isTimed(item) && item.due_at === dayString)

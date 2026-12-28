@@ -74,7 +74,7 @@ test('hours are visible only for types that have them', () => {
   renderDialog(formForTime(new Date('2026-11-24T10:00')))
   expect(screen.getByLabelText('From')).toBeDefined()
 
-  type('Other type', 'exam')
+  fireEvent.click(screen.getByText('Task'))
 
   expect(screen.queryByLabelText('From')).toBeNull()
 })

@@ -30,7 +30,7 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 2. **Luźny styl: wymagany jest tylko tytuł.** Data, godzina, ważność, tagi — zawsze opcjonalne. Dodanie czegoś trwa kilka sekund.
 3. **Aplikacja działa przy niekompletnych danych.** Brak jakiegoś pola nigdy nie blokuje funkcji ani nie wywołuje błędu — funkcja liczy z tego, co jest, albo cicho się nie pokazuje.
 4. **Zero bloków czasu.** Aplikacja nigdy sama nie rezerwuje godzin na pracę i nie rozpisuje dnia. Może podpowiedzieć „do kiedy", nigdy „o której". Godziny wpisuję tylko ja.
-5. **Wszystko jest jednym rodzajem rzeczy** (jak bloki w Notion). Wydarzenie, zadanie, egzamin i cel to ten sam „element" z innym typem — jeden model w bazie, jeden komponent w UI.
+5. **Wszystko jest jednym rodzajem rzeczy** (jak bloki w Notion). Wydarzenie i zadanie to ten sam „element" z innym typem, a egzamin czy cel to kategoria — jeden model w bazie, jeden komponent w UI.
 6. **Spokojny interfejs.** Ciemny motyw domyślnie, dużo oddechu, subtelne animacje, żadnych czerwonych alarmów „ZALEGŁE 47".
 7. **Proste rozwiązania, które rozumiem.** Ma to być wzorowy software engineering, ale taki, w którym po tygodniu przerwy rozumiem każdą linijkę (szczegóły w `CLAUDE.md`).
 8. **Dane są moje.** Lokalna baza, eksport, backup, zero telemetrii.
@@ -103,7 +103,7 @@ Kierunek zależności: `routes → service → repository → baza`. Logika, kt�
 
 **Jedna tabela `items` na wszystko.** Rodzaj rzeczy określa pole `type`, a elementy można zagnieżdżać przez `parent_id` (egzamin → etapy przygotowań, cel → kroki).
 
-Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i jeden sposób przeciągania. Zamiana notatki w zadanie albo przeciągnięcie zadania na inny dzień to zmiana jednego pola. Koszt: baza sama nie pilnuje, że np. cel nie ma godziny — pilnuje tego kod i testy.
+Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i jeden sposób przeciągania. Zamiana zadania w wydarzenie albo przeciągnięcie zadania na inny dzień to zmiana jednego pola. Koszt: baza sama nie pilnuje, że np. zadanie nie ma godziny — pilnuje tego kod i testy.
 
 | Grupa | Pola | Uwagi |
 |---|---|---|
@@ -117,18 +117,18 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
 | stan | `completed_at`, `created_at`, `updated_at` | |
 
-Typy: `event` (wydarzenie z godziną albo na cały dzień) · `task` (todo) · `deadline` · `exam` · `goal` (cel) · `spark` (rzecz „kiedyś", za którą chcę się zabrać) · `habit` (nawyk) · `note`.
+Są tylko dwa typy: `event` (wydarzenie z godziną albo na cały dzień) i `task` (zadanie, najwyżej z dniem). Wszystko inne, np. egzamin, deadline, cel albo nawyk, to kategoria.
 
 Przykłady:
 
 | Rzecz | Zapis |
 |---|---|
 | Wykład w środy 10:00 | `event` + godziny + powtarzanie co tydzień |
-| Egzamin 12 lutego | `exam` + `due_at` (od etapu 3 także opcjonalna godzina) |
+| Egzamin 12 lutego | `event` z godziną albo `task` z samym dniem, kategoria „Egzamin” |
 | Odnowić legitymację | `task` + `due_at`, reszta pusta |
 | Zadzwonić do dziekanatu | `task` bez daty — leży w Inboxie |
-| Nauczyć się risotto | `spark` |
-| Wrócić do biegania | `goal`, a pod nim kroki jako dzieci |
+| Nauczyć się risotto | `task` bez daty, kategoria „Kiedyś” |
+| Wrócić do biegania | `task`, kategoria „Cel”, a pod nim kroki jako dzieci |
 
 Tabele poboczne: `users`, `sessions`, `categories`, `calendar_shares`, `invitations` (kto jest zaproszony na wydarzenie i co odpowiedział), `tags`, `reminders`, `push_subscriptions`.
 
@@ -147,7 +147,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Kalendarz.** Widoki dzień, tydzień, miesiąc. Klik w puste miejsce tworzy wydarzenie, przeciąganie przesuwa i zmienia długość. Na górze każdego dnia pasek na rzeczy bez godziny (todosy, terminy) — widać je obok wydarzeń, ale nie udają, że zajmują konkretne godziny.
 
-**Okno dodawania.** Otwiera je przycisk + obok szybkiego dodawania (w kalendarzu i w zadaniach) albo klik w kalendarz. Najpierw tytuł i rodzaj (Event, Task, reszta na liście), potem data z podpowiedziami (dziś, jutro, weekend, przyszły tydzień). Godzin aplikacja nie podpowiada.
+**Okno dodawania.** Otwiera je przycisk + obok szybkiego dodawania (w kalendarzu i w zadaniach) albo klik w kalendarz. Najpierw tytuł i rodzaj (Event albo Task), potem data z podpowiedziami (dziś, jutro, weekend, przyszły tydzień). Godzin aplikacja nie podpowiada.
 
 **Miejsce.** Wydarzenie może mieć miejsce, wpisane dowolnym tekstem. Pod polem jest do pięciu miejsc, które ta osoba wpisywała najczęściej; seria liczy się raz, a „Gym” i „gym” to to samo. Widzą je też goście i osoby oglądające kalendarz, trafia również do linku ICS. W trakcie pisania (od 3 liter) podpowiadają się też prawdziwe adresy i miasta z OpenStreetMap; pyta o nie backend, a gdy wyszukiwarka nie działa albo jest wyłączona, pole przyjmuje dowolny tekst jak zwykle. Otwarcie wydarzenia niczego nie wysyła, mapa otwiera się dopiero po kliknięciu.
 
@@ -162,7 +162,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 | Zmiana czasu letni/zimowy | zajęcia o 10:00 zostają o 10:00 |
 | Seria bez końca | wyliczana tylko dla oglądanego zakresu dat |
 
-**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin. Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
+**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin, a na godzinę zamienia zadanie w wydarzenie o tej godzinie. To samo robi ikona kalendarza przy zadaniu w zakładce Tasks: otwiera okno, w którym wystarczy wpisać godzinę. Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
 
 **Szybkie dodawanie.** Jedno pole tekstowe, do którego piszę normalnym zdaniem; aplikacja sama rozpoznaje datę i rodzaj rzeczy i pokazuje pod polem, co zrozumiała, zanim nacisnę Enter:
 
@@ -216,7 +216,7 @@ zadzwonić do dziekanatu
 - **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
-- **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
+- **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie.
 - **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
 - **Klawiatura:** `N` szybkie dodawanie, `T` dziś, `←`/`→` wstecz/dalej, `D`/`W`/`M` widok, `?` przewodnik. Później: paleta poleceń pod `Ctrl+K`.

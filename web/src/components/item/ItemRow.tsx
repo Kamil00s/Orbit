@@ -1,17 +1,19 @@
 import type { DayItem } from '../../api/client'
 import { fromDayString, shortDay } from '../calendar/days'
 import { CategoryDot } from '../category/CategoryDot'
+import { Icon } from '../ui/Icon'
 import { isDone } from './itemTime'
-import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
   item: DayItem
   onSelect: (item: DayItem) => void
   onToggle: (item: DayItem) => void
+  onPlan: (item: DayItem) => void // choose an hour, so that it becomes an event
 }
 
-/** One item as a list row: a checkbox to tick it, the rest of the row opens it. */
-export function ItemRow({ item, onSelect, onToggle }: Props) {
+/** One item as a list row: a checkbox to tick it, a button to put it in the calendar,
+ * and the rest of the row opens it. */
+export function ItemRow({ item, onSelect, onToggle, onPlan }: Props) {
   return (
     <li className={isDone(item) ? 'item-row item-row--done' : 'item-row'}>
       <input
@@ -29,10 +31,20 @@ export function ItemRow({ item, onSelect, onToggle }: Props) {
               <CategoryDot category={item.category} /> {item.category.name}
             </span>
           )}
-          <span>{ITEM_TYPES[item.type].label}</span>
           {item.due_at !== null && <span>{shortDay(fromDayString(item.due_at))}</span>}
         </span>
       </button>
+      {!isDone(item) && (
+        <button
+          className="item-row__plan"
+          type="button"
+          onClick={() => onPlan(item)}
+          aria-label={`Put in the calendar: ${item.title}`}
+          title="Put in the calendar"
+        >
+          <Icon name="calendar" />
+        </button>
+      )}
     </li>
   )
 }

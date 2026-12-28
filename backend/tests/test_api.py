@@ -32,10 +32,14 @@ def test_create_with_only_title_defaults_to_task(client: TestClient) -> None:
 
 
 def test_create_with_type(client: TestClient) -> None:
-    response = client.post("/api/items", json={"title": "Analiza", "type": "exam"})
+    response = client.post("/api/items", json={"title": "Analiza", "type": "task"})
 
     assert response.status_code == 201
-    assert response.json()["type"] == "exam"
+    assert response.json()["type"] == "task"
+
+
+def test_other_kinds_are_categories_not_types(client: TestClient) -> None:
+    assert client.post("/api/items", json={"title": "x", "type": "exam"}).status_code == 422
 
 
 def test_empty_title_is_rejected(client: TestClient) -> None:
@@ -80,10 +84,9 @@ def test_wrong_time_fields_are_rejected(client: TestClient, data: dict[str, str]
     assert client.post("/api/items", json=data).status_code == 422
 
 
-@pytest.mark.parametrize("type", ["task", "deadline", "exam", "goal", "spark", "habit", "note"])
-def test_every_day_type_works_with_and_without_a_day(client: TestClient, type: str) -> None:
-    without_day = client.post("/api/items", json={"type": type, "title": "x"})
-    with_day = client.post("/api/items", json={"type": type, "title": "x", "due_at": "2026-11-25"})
+def test_task_works_with_and_without_a_day(client: TestClient) -> None:
+    without_day = client.post("/api/items", json={"type": "task", "title": "x"})
+    with_day = client.post("/api/items", json={"title": "x", "due_at": "2026-11-25"})
 
     assert without_day.json()["due_at"] is None
     assert with_day.json()["due_at"] == "2026-11-25"

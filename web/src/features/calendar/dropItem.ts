@@ -1,6 +1,6 @@
 import type { Item, ItemCreate, TimedItem } from '../../api/client'
 import type { DragData, DropData } from '../../components/calendar/dragData'
-import { toDayString } from '../../components/calendar/days'
+import { toDayString, toTimeString } from '../../components/calendar/days'
 import { isTimed } from '../../components/item/itemTime'
 import { buildItem, formForItem, withDay } from '../items/itemForm'
 
@@ -12,10 +12,18 @@ const MINUTES_WITHOUT_END = 60 // an event with no end is drawn as one hour, so 
 /**
  * The item after it was dropped, as data for the API. Null = nothing changes.
  * `minutes`: how far down it was dragged, in the scale of the hours.
+ * `landed`: on which minute of the day it was dropped (important only above the hours).
  */
-export function dropItem(drag: DragData, drop: DropData, minutes: number): ItemCreate | null {
+export function dropItem(
+  drag: DragData,
+  drop: DropData,
+  minutes: number,
+  landed: number,
+): ItemCreate | null {
   const { item } = drag
-  if (!isTimed(item)) return moveToDay(item, drop.day)
+  if (!isTimed(item)) {
+    return drop.kind === 'hours' ? becomeEvent(item, drop, landed) : moveToDay(item, drop.day)
+  }
   if (drag.kind === 'resize') return resize(item, roundToStep(minutes))
   if (drop.kind === 'strip' && !item.all_day) return null // it must keep its hour
   // an all-day event has no hour to move, so only its day changes
@@ -33,6 +41,21 @@ function moveToDay(item: Item, day: Date): ItemCreate | null {
   const form = formForItem(item)
   const newDay = toDayString(day)
   return form.day === newDay ? null : buildItem({ ...form, day: newDay })
+}
+
+/** A task dropped on an hour becomes an event at that hour. The user chose it by dropping. */
+function becomeEvent(item: Item, drop: DropData, landed: number): ItemCreate {
+  // never above the first hour that is shown, and never on the next day
+  const minutes = Math.min(Math.max(roundToStep(landed), drop.firstMinute), 24 * 60 - STEP)
+  const { day } = drop
+  // Date accepts minutes above 59 and converts them to hours itself
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes)
+  return buildItem({
+    ...formForItem(item),
+    type: 'event',
+    day: toDayString(start),
+    startTime: toTimeString(start),
+  })
 }
 
 function moveEvent(item: TimedItem, days: number, minutes: number): ItemCreate | null {

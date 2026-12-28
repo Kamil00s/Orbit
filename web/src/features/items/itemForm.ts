@@ -85,6 +85,14 @@ export function formForItem(item: Item): ItemForm {
   }
 }
 
+/** A task to be put in the calendar -> an event on its day; the hour is still to be chosen.
+ * No day, or a day that has passed -> today. */
+export function formForPlanning(item: Item, now: Date): ItemForm {
+  const form = formForItem(item)
+  const today = toDayString(now)
+  return { ...form, type: 'event', day: form.day > today ? form.day : today }
+}
+
 /** The same form on another day. A weekly event moves its weekday too. */
 export function withDay(form: ItemForm, day: string): ItemForm {
   if (form.day === '' || day === '') return { ...form, day }

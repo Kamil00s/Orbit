@@ -7,7 +7,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useDayItems, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { EditItem } from '../items/EditItem'
-import { EMPTY_FORM } from '../items/itemForm'
+import { EMPTY_FORM, formForItem, formForPlanning, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
 import { TaskList } from './TaskList'
@@ -15,7 +15,8 @@ import { TaskList } from './TaskList'
 /** The Tasks tab: everything without an hour. */
 export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
   const now = useNow()
-  const [selectedItem, setSelectedItem] = useState<DayItem | null>(null)
+  // the opened task, and what its form shows at the beginning
+  const [opened, setOpened] = useState<{ item: DayItem; form: ItemForm } | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const items = useDayItems()
   const setCompleted = useSetCompleted()
@@ -37,18 +38,20 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
           <TaskList
             items={items.data}
             now={now}
-            onSelect={setSelectedItem}
+            onSelect={(item) => setOpened({ item, form: formForItem(item) })}
+            onPlan={(item) => setOpened({ item, form: formForPlanning(item, now) })}
             onToggle={(item) => setCompleted.mutate({ id: item.id, completed: !isDone(item) })}
           />
         )}
       </div>
 
       {isAdding && <NewItem form={EMPTY_FORM} onClose={() => setIsAdding(false)} />}
-      {selectedItem !== null && (
+      {opened !== null && (
         <EditItem
-          item={selectedItem}
+          item={opened.item}
+          initialForm={opened.form}
           onDeleted={onDeleted}
-          onClose={() => setSelectedItem(null)}
+          onClose={() => setOpened(null)}
         />
       )}
     </main>

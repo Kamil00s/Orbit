@@ -163,7 +163,7 @@ class Series:
         return Occurrence(day=local_start.date(), starts_at=starts_at, ends_at=ends_at)
 
 
-# --- quick add: "egzamin z analizy 12 lutego" -> what kind of thing and when ---
+# --- quick add: "egzamin z analizy 12 lutego" -> an event or a task, and when ---
 
 MONTHS = (
     "stycznia lutego marca kwietnia maja czerwca "
@@ -179,12 +179,7 @@ WEEKDAYS = (  # from Monday; every form that people write
     "nd|ndz|niedziela|niedzielę|niedzieli|niedziele",
 )
 RELATIVE_DAYS = {"dziś": 0, "dzisiaj": 0, "jutro": 1, "jutra": 1, "pojutrze": 2}
-QuickAddType = Literal["event", "task", "exam", "deadline"]
-TYPE_WORDS: dict[str, QuickAddType] = {
-    "egzamin": "exam",
-    "kolokwium": "exam",
-    "deadline": "deadline",
-}
+QuickAddType = Literal["event", "task"]
 
 # Regular expressions: patterns of text. (?:...) groups without remembering, (...) remembers,
 # \b and (?!\w) = the word starts/ends here, so "pt" is not found inside "optyk".
@@ -232,11 +227,10 @@ def parse_quick_add(text: str, now: datetime, timezone: ZoneInfo) -> QuickAdd:
     text = " ".join(text.split())  # single spaces, so the patterns stay simple
     today = now.astimezone(timezone).date()
 
-    type: QuickAddType = TYPE_WORDS.get(text.split(" ")[0].lower(), "task")
     hours, rest = find_hours(text)
-    if type != "task" or hours is None:  # exams and deadlines have no hour (yet)
+    if hours is None:
         day, rest = find_day(text, today, earliest=today)
-        return QuickAdd(type=type, title=clean_title(rest, text), due_at=day)
+        return QuickAdd(type="task", title=clean_title(rest, text), due_at=day)
 
     start, end = hours
     is_still_ahead = datetime.combine(today, start, timezone) > now

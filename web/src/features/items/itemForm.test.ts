@@ -8,6 +8,7 @@ import {
   EMPTY_FORM,
   formForDay,
   formForItem,
+  formForPlanning,
   formForTime,
   formWeekdays,
   withDay,
@@ -92,7 +93,7 @@ const EVENT = {
 
 test.each<[string, Item]>([
   ['no date', { ...DAY, type: 'task', due_at: null }],
-  ['a day', { ...DAY, type: 'exam', due_at: '2026-11-24' }],
+  ['a day', { ...DAY, type: 'task', due_at: '2026-11-24' }],
   ['a category', { ...DAY, type: 'task', due_at: null, category: UNIVERSITY }],
   ['no end', { ...EVENT, starts_at: '2026-11-24T09:00:00.000Z', ends_at: null }],
   [
@@ -237,4 +238,16 @@ test('editing without changes keeps the location; cleared text means no location
 
   expect(copyOf(event)).toMatchObject({ location: 'Gym' })
   expect(buildItem({ ...formForItem(event), location: '  ' })).toMatchObject({ location: null })
+})
+
+test.each([
+  ['no day', null, '2026-11-24'],
+  ['a day that has passed', '2026-11-20', '2026-11-24'],
+  ['a day ahead', '2026-11-27', '2026-11-27'],
+])('planning a task with %s: an event, still without an hour', (_name, due_at, day) => {
+  const task: Item = { ...DAY, type: 'task', due_at }
+
+  const form = formForPlanning(task, new Date('2026-11-24T23:30'))
+
+  expect(form).toMatchObject({ type: 'event', title: task.title, day, startTime: '' })
 })

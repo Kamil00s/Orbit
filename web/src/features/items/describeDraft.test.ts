@@ -7,9 +7,9 @@ test('title alone', () => {
 })
 
 test('a day', () => {
-  const text = describeDraft({ type: 'exam', title: 'Algebra', due_at: '2026-11-27' })
+  const text = describeDraft({ type: 'task', title: 'Algebra', due_at: '2026-11-27' })
 
-  expect(text).toMatch(/^Exam · Algebra · Fri,? 27 Nov$/)
+  expect(text).toMatch(/^Task · Algebra · Fri,? 27 Nov$/)
 })
 
 test('an hour is shown in local time, the end and the repeat only when they exist', () => {

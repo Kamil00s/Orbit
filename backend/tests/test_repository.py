@@ -44,7 +44,7 @@ def test_add_item_gets_id_and_utc_created_at(session: Session) -> None:
 
 
 def test_add_item_is_not_saved_without_commit(session: Session) -> None:
-    add(session, title="szkic", type="note")
+    add(session, title="szkic", type="task")
     session.rollback()  # the service never committed -> the change disappears
 
     assert repository.list_day_items(session, OWNER_ID) == []
@@ -86,7 +86,7 @@ def test_due_day_is_matched_including_both_ends(session: Session) -> None:
 
 def test_day_items_are_sorted_by_day_and_skip_events(session: Session) -> None:
     undated = add(session, type="task", title="no day")
-    sunday = add(session, type="exam", title="later", due_at=SUNDAY)
+    sunday = add(session, type="task", title="later", due_at=SUNDAY)
     monday = add(session, type="task", title="sooner", due_at=MONDAY)
     add_event(session, WEEK.start)
 

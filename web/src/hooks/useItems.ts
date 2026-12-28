@@ -9,9 +9,11 @@ import {
   setCompleted,
   updateItem,
   updateOccurrence,
+  type DayItem,
   type Item,
   type ItemCreate,
   type Scope,
+  type TimedItem,
 } from '../api/client'
 import { toDayString } from '../components/calendar/days'
 import { isTimed, itemKey, occurrenceDay } from '../components/item/itemTime'
@@ -54,13 +56,33 @@ function sendUpdate({ item, data, scope }: Update): Promise<Item> {
   return day === null ? updateItem(item.id, data) : updateOccurrence(item.id, day, scope, data)
 }
 
-/** How the item will look after the change. A changed type waits for the server's answer. */
-export function applyChange(item: Item, data: ItemCreate): Item {
-  if (isTimed(item) && 'starts_at' in data) {
-    const { title, starts_at, ends_at = null, all_day = false, location = null } = data
-    return { ...item, title, starts_at, ends_at, all_day, location }
+/** A task that is becoming an event: what they have in common, and nothing more yet. */
+function newEvent({ id, title, category, created_at }: DayItem): Omit<TimedItem, 'starts_at'> {
+  return {
+    id,
+    title,
+    category,
+    created_at,
+    type: 'event',
+    ends_at: null,
+    all_day: false,
+    location: null,
+    proposed_by: null,
+    repeat: null,
+    occurrence_day: null,
+    guests: [],
+    invited_by: null,
   }
-  if (!isTimed(item) && !('starts_at' in data)) {
+}
+
+/** How the item will look after the change. An event changed into a task waits for the server. */
+export function applyChange(item: Item, data: ItemCreate): Item {
+  if ('starts_at' in data) {
+    const { title, starts_at, ends_at = null, all_day = false, location = null } = data
+    const event = isTimed(item) ? item : newEvent(item)
+    return { ...event, title, starts_at, ends_at, all_day, location }
+  }
+  if (!isTimed(item)) {
     return { ...item, title: data.title, due_at: data.due_at ?? null }
   }
   return item

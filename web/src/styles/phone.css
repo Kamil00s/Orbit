@@ -411,6 +411,11 @@
     height: 22px;
   }
 
+  .item-row__plan {
+    width: 44px;
+    height: 44px;
+  }
+
   .item-row__open {
     flex-direction: column;
     gap: 0;

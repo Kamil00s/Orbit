@@ -36,14 +36,15 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'day-strip',
     title: 'Things without an hour',
     text:
-      'Tasks, deadlines and all-day events wait above the hours. Add one with +, tick a task ' +
-      'when it’s done. The moon ☾ shows the night hours.',
+      'Tasks and all-day events wait above the hours. Tick a task when it’s done, or drag it ' +
+      'down onto an hour to make it an event. The moon ☾ shows the night hours.',
   },
   {
     target: 'tabs',
     title: 'Tasks',
     text:
-      'The Tasks tab lists everything without an hour, also things with no date at all. ' +
+      'The Tasks tab lists everything without an hour, also things with no date at all. The ' +
+      'small calendar next to a task turns it into an event. ' +
       'Deleted something by mistake? For a few seconds you can undo it.',
   },
   {
@@ -70,7 +71,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: 'categories',
     title: 'Categories',
-    text: 'Add a category with + and give it a color. Its events and tasks take that color.',
+    text: 'Exam, Home, Gym… Add your own with + and give it a color. Its events and tasks take that color.',
   },
   {
     target: 'calendar-apps',

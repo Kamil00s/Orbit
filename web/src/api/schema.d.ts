@@ -593,42 +593,6 @@ export interface components {
             /** Completed */
             completed: boolean;
         };
-        /** DeadlineCreate */
-        DeadlineCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "deadline";
-        };
-        /** DeadlineRead */
-        DeadlineRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "deadline";
-        };
         /** EventCreate */
         "EventCreate-Input": {
             /**
@@ -729,42 +693,6 @@ export interface components {
             guests: components["schemas"]["GuestRead"][];
             invited_by: components["schemas"]["UserRead"] | null;
         };
-        /** ExamCreate */
-        ExamCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "exam";
-        };
-        /** ExamRead */
-        ExamRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "exam";
-        };
         /**
          * FeedRead
          * @description The link for calendar apps, without the server's address: the browser knows that.
@@ -772,42 +700,6 @@ export interface components {
         FeedRead: {
             /** Path */
             path: string | null;
-        };
-        /** GoalCreate */
-        GoalCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "goal";
-        };
-        /** GoalRead */
-        GoalRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "goal";
         };
         /** GuestRead */
         GuestRead: {
@@ -822,42 +714,6 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
-        };
-        /** HabitCreate */
-        HabitCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "habit";
-        };
-        /** HabitRead */
-        HabitRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "habit";
         };
         /**
          * ImportFile
@@ -887,42 +743,6 @@ export interface components {
             username: string;
             /** Password */
             password: string;
-        };
-        /** NoteCreate */
-        NoteCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "note";
-        };
-        /** NoteRead */
-        NoteRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "note";
         };
         /**
          * PlaceSearch
@@ -1043,42 +863,6 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** SparkCreate */
-        SparkCreate: {
-            /** Title */
-            title: string;
-            /** Category Id */
-            category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Type
-             * @constant
-             */
-            type: "spark";
-        };
-        /** SparkRead */
-        SparkRead: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            category: components["schemas"]["CategoryRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "spark";
-        };
         /**
          * SuggestionCreate
          * @description An event for someone else's calendar. No category: categories belong to the owner.
@@ -1101,20 +885,23 @@ export interface components {
             /** Location */
             location?: string | null;
         };
-        /** TaskCreate */
+        /**
+         * TaskCreate
+         * @description Can have a day, but never an hour.
+         */
         TaskCreate: {
             /** Title */
             title: string;
             /** Category Id */
             category_id?: number | null;
-            /** Due At */
-            due_at?: string | null;
             /**
              * Type
              * @default task
              * @constant
              */
             type?: "task";
+            /** Due At */
+            due_at?: string | null;
         };
         /** TaskRead */
         TaskRead: {
@@ -1128,15 +915,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Due At */
-            due_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "task";
+            /** Due At */
+            due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
         };
         /** UserRead */
         UserRead: {
@@ -1288,7 +1075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"])[];
+                    "application/json": (components["schemas"]["EventRead"] | components["schemas"]["TaskRead"])[];
                 };
             };
             /** @description Validation Error */
@@ -1313,7 +1100,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"];
             };
         };
         responses: {
@@ -1323,7 +1110,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"];
                 };
             };
             /** @description Validation Error */
@@ -1354,7 +1141,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"])[];
+                    "application/json": components["schemas"]["TaskRead"][];
                 };
             };
             /** @description Validation Error */
@@ -1420,7 +1207,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventCreate-Output"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                    "application/json": components["schemas"]["EventCreate-Output"] | components["schemas"]["TaskCreate"];
                 };
             };
             /** @description Validation Error */
@@ -1482,7 +1269,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"];
             };
         };
         responses: {
@@ -1492,7 +1279,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"];
                 };
             };
             /** @description Validation Error */
@@ -1560,7 +1347,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                    "application/json": components["schemas"]["TaskRead"];
                 };
             };
             /** @description Validation Error */
@@ -1590,7 +1377,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"] | components["schemas"]["DeadlineCreate"] | components["schemas"]["ExamCreate"] | components["schemas"]["GoalCreate"] | components["schemas"]["SparkCreate"] | components["schemas"]["HabitCreate"] | components["schemas"]["NoteCreate"];
+                "application/json": components["schemas"]["EventCreate-Input"] | components["schemas"]["TaskCreate"];
             };
         };
         responses: {
@@ -1600,7 +1387,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"];
+                    "application/json": components["schemas"]["EventRead"] | components["schemas"]["TaskRead"];
                 };
             };
             /** @description Validation Error */

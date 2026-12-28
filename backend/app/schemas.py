@@ -128,12 +128,6 @@ class NewItem(BaseModel):
     category_id: int | None = None
 
 
-class NewDayItem(NewItem):
-    """Types that can have a day, but never an hour."""
-
-    due_at: date | None = None
-
-
 class NewTimes(BaseModel):
     """Start and end of an event, checked in one place."""
 
@@ -162,45 +156,15 @@ class EventCreate(NewItem, NewTimes):
     guest_ids: list[int] = []  # everyone invited; a person missing here is no longer invited
 
 
-class TaskCreate(NewDayItem):
+class TaskCreate(NewItem):
+    """Can have a day, but never an hour."""
+
     type: Literal["task"] = "task"  # the default: {"title": "..."} alone makes a task
-
-
-class DeadlineCreate(NewDayItem):
-    type: Literal["deadline"]
-
-
-class ExamCreate(NewDayItem):
-    type: Literal["exam"]
-
-
-class GoalCreate(NewDayItem):
-    type: Literal["goal"]
-
-
-class SparkCreate(NewDayItem):
-    type: Literal["spark"]
-
-
-class HabitCreate(NewDayItem):
-    type: Literal["habit"]
-
-
-class NoteCreate(NewDayItem):
-    type: Literal["note"]
+    due_at: date | None = None
 
 
 # "One of these". Pydantic tries them and takes the one that fits.
-ItemCreate = (
-    EventCreate
-    | TaskCreate
-    | DeadlineCreate
-    | ExamCreate
-    | GoalCreate
-    | SparkCreate
-    | HabitCreate
-    | NoteCreate
-)
+ItemCreate = EventCreate | TaskCreate
 
 # --- reading: what the API sends back ---
 
@@ -215,11 +179,6 @@ class SavedItem(BaseModel):
     title: str
     category: CategoryRead | None
     created_at: datetime
-
-
-class SavedDayItem(SavedItem):
-    due_at: date | None
-    completed_at: datetime | None
 
 
 InvitationStatus = Literal["waiting", "accepted", "declined"]
@@ -247,39 +206,14 @@ class EventRead(SavedItem):
     invited_by: UserRead | None  # filled = someone else's event, and I am a guest
 
 
-class TaskRead(SavedDayItem):
+class TaskRead(SavedItem):
     type: Literal["task"]
+    due_at: date | None
+    completed_at: datetime | None
 
-
-class DeadlineRead(SavedDayItem):
-    type: Literal["deadline"]
-
-
-class ExamRead(SavedDayItem):
-    type: Literal["exam"]
-
-
-class GoalRead(SavedDayItem):
-    type: Literal["goal"]
-
-
-class SparkRead(SavedDayItem):
-    type: Literal["spark"]
-
-
-class HabitRead(SavedDayItem):
-    type: Literal["habit"]
-
-
-class NoteRead(SavedDayItem):
-    type: Literal["note"]
-
-
-AnyDayItem = TaskRead | DeadlineRead | ExamRead | GoalRead | SparkRead | HabitRead | NoteRead
 
 # discriminator="type": look at `type` first and use exactly that schema
-DayItemRead = Annotated[AnyDayItem, Field(discriminator="type")]
-ItemRead = Annotated[EventRead | AnyDayItem, Field(discriminator="type")]
+ItemRead = Annotated[EventRead | TaskRead, Field(discriminator="type")]
 
 
 class CompletedWrite(BaseModel):

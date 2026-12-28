@@ -9,6 +9,7 @@ export type DragData = { kind: 'move' | 'resize'; item: Item; day: Date }
 export type DropData = {
   kind: 'hours' | 'strip' | 'month'
   day: Date
+  firstMinute: number // of the day, at its top edge
   minutesShown: number // how much time its height means; 0 = it doesn't show hours
 }
 
