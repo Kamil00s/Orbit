@@ -2,18 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { fetchInvitations, fetchSuggestions, type TimedItem } from '../../api/client'
+import { fetchInvitations, type TimedItem } from '../../api/client'
 import { Sidebar } from './Sidebar'
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchInvitations: vi.fn(),
-  fetchSuggestions: vi.fn(),
 }))
 
 beforeEach(() => {
   vi.mocked(fetchInvitations).mockResolvedValue([])
-  vi.mocked(fetchSuggestions).mockResolvedValue([])
 })
 afterEach(cleanup)
 

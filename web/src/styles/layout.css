@@ -218,14 +218,14 @@
 
 /* --- sharing --- */
 
-.suggestion {
+.invitation {
   display: flex;
   flex-direction: column;
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
-.suggestion__title {
+.invitation__title {
   overflow-wrap: anywhere;
 }
 

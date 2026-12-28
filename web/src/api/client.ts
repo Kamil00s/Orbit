@@ -21,8 +21,6 @@ export type CategoryWrite = components['schemas']['CategoryWrite']
 export type User = components['schemas']['UserRead']
 export type Share = components['schemas']['ShareRead']
 export type SharedEvent = components['schemas']['SharedEventRead']
-export type Suggestion = components['schemas']['EventRead']
-export type SuggestionCreate = components['schemas']['SuggestionCreate']
 /** Everything with the same title, counted for the Stats tab. */
 export type Activity = components['schemas']['ActivityRead']
 export type LoginRequest = components['schemas']['LoginRequest']
@@ -175,24 +173,6 @@ export function fetchSharedEvents(
   lastDay: string,
 ): Promise<SharedEvent[]> {
   return request(`/api/shared-calendars/${ownerId}/events?first_day=${firstDay}&last_day=${lastDay}`)
-}
-
-export function createSuggestion(ownerId: number, data: SuggestionCreate): Promise<SharedEvent> {
-  return sendJson('POST', `/api/shared-calendars/${ownerId}/suggestions`, data)
-}
-
-/** What other people suggested to me. */
-export function fetchSuggestions(): Promise<Suggestion[]> {
-  return request('/api/suggestions')
-}
-
-export function acceptSuggestion(id: number): Promise<Suggestion> {
-  return sendJson('POST', `/api/suggestions/${id}/accept`)
-}
-
-/** Declining someone's suggestion, or taking back my own. */
-export function deleteSuggestion(id: number): Promise<void> {
-  return request(`/api/suggestions/${id}`, { method: 'DELETE' })
 }
 
 /** Events I'm invited to and haven't answered yet. */

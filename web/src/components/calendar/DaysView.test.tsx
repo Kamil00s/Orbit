@@ -16,7 +16,6 @@ const EVENT: TimedItem = {
   title: 'Lecture',
   starts_at: '2026-11-24T09:00:00Z',
   ends_at: null,
-  proposed_by: null,
   guests: [],
   invited_by: null,
   repeat: null,
@@ -105,15 +104,13 @@ test('color of a chip comes from its category', () => {
   expect(chipColor('Student card')).toBe('var(--color-category-none)')
 })
 
-test("someone else's event shows whose it is, and whether it waits for approval", () => {
+test("someone else's event shows whose it is", () => {
   const anna = { id: 2, username: 'anna' }
-  const me = { id: 1, username: 'me' }
-  renderWeek([EVENT, { ...EVENT, id: 9, title: 'Dinner', sharedBy: anna, proposed_by: me }])
+  renderWeek([EVENT, { ...EVENT, id: 9, title: 'Dinner', sharedBy: anna }])
 
   const chip = screen.getByText('Dinner').closest('.item-chip')
   expect(chip?.textContent).toContain('anna')
   expect(chip?.className).toContain('item-chip--shared')
-  expect(chip?.className).toContain('item-chip--waiting')
   expect(screen.getByText('Lecture').closest('.item-chip')?.className).toBe('item-chip')
 })
 

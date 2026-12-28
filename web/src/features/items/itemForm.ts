@@ -1,4 +1,4 @@
-import type { Item, ItemCreate, ItemType, Repeat, SuggestionCreate } from '../../api/client'
+import type { Item, ItemCreate, ItemType, Repeat } from '../../api/client'
 import { addDays, fromDayString, toDayString, toTimeString, weekdayOf } from '../../components/calendar/days'
 import { isTimed } from '../../components/item/itemTime'
 import { moveWeekday, type Frequency } from '../../components/item/repeat'
@@ -8,7 +8,6 @@ export type ItemForm = {
   type: ItemType
   title: string
   categoryId: string // id as text, because <select> holds text
-  personId: string // whose calendar to put it in; empty = mine
   day: string // 2026-11-24
   allDay: boolean // an event without hours
   startTime: string // 10:00
@@ -25,7 +24,6 @@ export const EMPTY_FORM: ItemForm = {
   type: 'task',
   title: '',
   categoryId: '',
-  personId: '',
   day: '',
   allDay: false,
   startTime: '',
@@ -142,11 +140,6 @@ export function copyOf(item: Item): ItemCreate {
   if (!isTimed(item) || !('starts_at' in data)) return data
   // The form knows only hours and minutes, and an end at most a day later. Keep the exact times.
   return { ...data, starts_at: item.starts_at, ends_at: item.ends_at }
-}
-
-/** Form -> a suggestion for someone else's calendar. */
-export function buildSuggestion(form: ItemForm): SuggestionCreate {
-  return { title: form.title.trim(), ...buildTimes(form), location: buildLocation(form) }
 }
 
 function buildLocation(form: ItemForm): string | null {

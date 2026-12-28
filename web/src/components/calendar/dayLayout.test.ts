@@ -13,7 +13,6 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     type: 'event',
     title: `event ${id}`,
     category: null,
-    proposed_by: null,
     guests: [],
     invited_by: null,
     repeat: null,

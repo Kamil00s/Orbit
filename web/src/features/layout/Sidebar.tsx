@@ -3,10 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { Logo } from '../../components/ui/Logo'
 import { useInvitations } from '../../hooks/useInvitations'
-import { useSuggestions } from '../../hooks/useSharing'
 import { useTheme } from '../../hooks/useTheme'
 import { Invitations } from '../sharing/Invitations'
-import { Suggestions } from '../sharing/Suggestions'
 
 export type View = 'calendar' | 'tasks' | 'stats'
 
@@ -31,10 +29,8 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
   const { theme, toggleTheme } = useTheme()
   const [isMenuOpen, setIsMenuOpen] = useState(false) // matters only on a phone
   const invitations = useInvitations()
-  const suggestions = useSuggestions()
   // On a phone they are hidden under "More", so the button gets a dot
-  const isSomethingWaiting =
-    (invitations.data ?? []).length > 0 || (suggestions.data ?? []).length > 0
+  const isSomethingWaiting = (invitations.data ?? []).length > 0
 
   function choose(chosen: View) {
     setIsMenuOpen(false)
@@ -79,7 +75,6 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
       <div className={isMenuOpen ? 'sidebar__menu sidebar__menu--open' : 'sidebar__menu'}>
         <div className="sidebar__waiting">
           <Invitations />
-          <Suggestions />
         </div>
         {children}
         <div className="sidebar__bottom">

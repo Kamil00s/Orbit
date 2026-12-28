@@ -1,17 +1,12 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
-  acceptSuggestion,
   createShare,
-  createSuggestion,
   deleteShare,
-  deleteSuggestion,
   fetchGivenShares,
   fetchReceivedShares,
   fetchSharedEvents,
-  fetchSuggestions,
   type SharedEvent,
-  type SuggestionCreate,
   type TimedItem,
   type User,
 } from '../api/client'
@@ -19,7 +14,6 @@ import { toDayString } from '../components/calendar/days'
 import { ITEMS_KEY } from './useItems'
 
 const SHARES_KEY = ['shares']
-const SUGGESTIONS_KEY = ['suggestions']
 export const EVERY_MINUTE = 60_000
 
 export function useGivenShares() {
@@ -37,15 +31,6 @@ export function useConnectedPeople(): User[] {
   const people = [...(given.data ?? []), ...(received.data ?? [])].map((share) => share.user)
   // someone can be on both lists: keep only the first time they appear
   return people.filter((person, index) => people.findIndex(({ id }) => id === person.id) === index)
-}
-
-/** Suggestions come from other people, so we ask again every minute. */
-export function useSuggestions() {
-  return useQuery({
-    queryKey: SUGGESTIONS_KEY,
-    queryFn: fetchSuggestions,
-    refetchInterval: EVERY_MINUTE,
-  })
 }
 
 /** Someone else's event in the shape the calendar draws, with a note whose it is. */
@@ -75,12 +60,12 @@ export function useSharedEvents(owners: User[], first: Date, last: Date) {
   }
 }
 
-/** Refreshes everything that sharing touches: shares, suggestions and the calendar itself. */
+/** Refreshes everything that sharing touches: shares and the calendar itself. */
 function useRefreshSharing() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all(
-      [SHARES_KEY, SUGGESTIONS_KEY, ITEMS_KEY].map((queryKey) =>
+      [SHARES_KEY, ITEMS_KEY].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     )
@@ -92,22 +77,4 @@ export function useCreateShare() {
 
 export function useDeleteShare() {
   return useMutation({ mutationFn: deleteShare, onSuccess: useRefreshSharing() })
-}
-
-export function useCreateSuggestion() {
-  return useMutation({
-    mutationFn: ({ ownerId, data }: { ownerId: number; data: SuggestionCreate }) =>
-      createSuggestion(ownerId, data),
-    onSuccess: useRefreshSharing(),
-  })
-}
-
-// onSettled, not onSuccess: also after an error the list may be outdated
-// (e.g. the author has just taken the suggestion back)
-export function useAcceptSuggestion() {
-  return useMutation({ mutationFn: acceptSuggestion, onSettled: useRefreshSharing() })
-}
-
-export function useDeleteSuggestion() {
-  return useMutation({ mutationFn: deleteSuggestion, onSettled: useRefreshSharing() })
 }

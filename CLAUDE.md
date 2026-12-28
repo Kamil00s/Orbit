@@ -49,7 +49,7 @@ Zależności Pythona dopisuj do `requirements*.txt` ręcznie, z wersją (`==`). 
 6. **Wydarzenia cykliczne wyliczamy przy odczycie** z reguły `rrule`. Nie zapisujemy wystąpień w bazie. Zmiana jednego wystąpienia to wyjątek w regule.
 7. **API:** osobny schemat Pydantic dla każdego typu elementu (wydarzenie ma początek wymagany, także całodniowe; zadanie nie ma go wcale). Typy we froncie są generowane z API (`pnpm gen:api`), nigdy pisane ręcznie.
 8. **Baza:** usunięcie rodzica nie usuwa dzieci (`SET NULL`) · `position` jest ułamkowe · typy i statusy to zwykły tekst sprawdzany w Pythonie · zmiany struktury tylko przez migracje Alembic.
-9. **Każdy ma swoje dane.** Każde zapytanie o elementy i kategorie filtruje po `owner_id`; cudza rzecz to 404, jakby nie istniała. Udostępniane są tylko wydarzenia, reszta jest prywatna. Nikt nie zapisuje wprost w cudzym kalendarzu: to propozycja, którą właściciel akceptuje.
+9. **Każdy ma swoje dane.** Każde zapytanie o elementy i kategorie filtruje po `owner_id`; cudza rzecz to 404, jakby nie istniała. Udostępniane są tylko wydarzenia, reszta jest prywatna. Nikt nie zapisuje w cudzym kalendarzu: do wydarzenia można tylko zaprosić, a gość sam akceptuje.
 
 ## Python
 

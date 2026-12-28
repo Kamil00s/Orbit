@@ -64,10 +64,6 @@ def test_categories_require_login(anon_client: TestClient) -> None:
         ("POST", "/api/shares"),
         ("DELETE", "/api/shares/1"),
         ("GET", "/api/shared-calendars/1/events"),
-        ("POST", "/api/shared-calendars/1/suggestions"),
-        ("GET", "/api/suggestions"),
-        ("POST", "/api/suggestions/1/accept"),
-        ("DELETE", "/api/suggestions/1"),
     ],
 )
 def test_sharing_requires_login(anon_client: TestClient, method: str, path: str) -> None:

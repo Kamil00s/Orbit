@@ -113,7 +113,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
 | struktura | `parent_id`, `position` | |
 | import | `external_uid` | UID wydarzenia z pliku; dzięki niemu ponowny import nie robi duplikatów |
-| właściciel | `owner_id`, `proposed_by_id` | `proposed_by_id` wypełnione = propozycja czeka na akceptację |
+| właściciel | `owner_id` | |
 | dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
 | stan | `completed_at`, `created_at`, `updated_at` | |
 
@@ -175,7 +175,7 @@ zadzwonić do dziekanatu
 
 **Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów.
 
-**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno) i może coś zaproponować; trafia to do mojego kalendarza dopiero, gdy zaakceptuję. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
+**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno), ale nic w nim nie zmienia. Żeby zrobić coś razem, zaprasza się drugą osobę do wydarzenia. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
 
 **Wspólne wydarzenia.** Do wydarzenia zapraszam osoby, z którymi łączy mnie udostępniony kalendarz (w dowolną stronę). Wydarzenie dalej jest jednym wierszem i ma jednego właściciela; zaproszenie to osobny wiersz „kto i co odpowiedział".
 

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
 import { personCssColor } from '../sharing/personColor'
-import { hoursNote, isDone, isTimed, isWaiting, otherOwner } from './itemTime'
+import { hoursNote, isDone, isTimed, otherOwner } from './itemTime'
 import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
@@ -22,7 +22,6 @@ export function ItemChip({ item, onSelect, onToggle }: Props) {
   let className = 'item-chip'
   if (isDone(item)) className += ' item-chip--done'
   if (owner) className += ' item-chip--shared'
-  if (isWaiting(item)) className += ' item-chip--waiting'
 
   return (
     <div

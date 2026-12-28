@@ -2,15 +2,11 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
-from sqlalchemy.orm import Session
 
-from app.models import Item, User
 from tests.conftest import FRIEND, USERNAME
 
 WEEK = {"first_day": "2026-11-23", "last_day": "2026-11-29"}
 EVENT = {"type": "event", "title": "Lecture", "starts_at": "2026-11-25T10:00:00+01:00"}
-SUGGESTION = {"title": "Dinner", "starts_at": "2026-11-27T18:00:00+01:00"}
 OWNER_ID = 1
 FRIEND_ID = 2
 
@@ -21,14 +17,6 @@ def share(client: TestClient) -> int:
     assert response.status_code == 201
     share_id: int = response.json()["id"]
     return share_id
-
-
-def suggest(friend_client: TestClient) -> int:
-    path = f"/api/shared-calendars/{OWNER_ID}/suggestions"
-    response = friend_client.post(path, json=SUGGESTION)
-    assert response.status_code == 201
-    item_id: int = response.json()["id"]
-    return item_id
 
 
 def titles_in_week(client: TestClient) -> list[str]:
@@ -134,7 +122,6 @@ def test_calendar_not_shared_is_404(client: TestClient, friend_client: TestClien
 
     path = f"/api/shared-calendars/{FRIEND_ID}"
     assert client.get(f"{path}/events", params=WEEK).status_code == 404
-    assert client.post(f"{path}/suggestions", json=SUGGESTION).status_code == 404
 
 
 @pytest.mark.parametrize("who", ["owner", "viewer"])
@@ -152,113 +139,3 @@ def test_both_sides_can_end_sharing(
 
 def test_ending_missing_share_is_404(client: TestClient) -> None:
     assert client.delete("/api/shares/123").status_code == 404
-
-
-# --- suggestions ---
-
-
-def test_suggestion_waits_outside_the_calendar(
-    client: TestClient, friend_client: TestClient
-) -> None:
-    share(client)
-    item_id = suggest(friend_client)
-
-    assert titles_in_week(client) == []
-    [suggestion] = client.get("/api/suggestions").json()
-    assert suggestion["id"] == item_id
-    assert suggestion["proposed_by"] == {"id": FRIEND_ID, "username": FRIEND}
-    assert suggestion["ends_at"] is None
-    assert titles_seen_by(friend_client) == ["Dinner"]  # the author sees that it waits
-
-
-def test_waiting_suggestion_cannot_be_edited_as_a_normal_item(
-    client: TestClient, friend_client: TestClient
-) -> None:
-    share(client)
-    item_id = suggest(friend_client)
-
-    for person in (client, friend_client):
-        assert person.put(f"/api/items/{item_id}", json=EVENT).status_code == 404
-        assert person.delete(f"/api/items/{item_id}").status_code == 404
-
-
-def test_accepted_suggestion_becomes_owners_event(
-    client: TestClient, friend_client: TestClient
-) -> None:
-    share(client)
-    item_id = suggest(friend_client)
-
-    response = client.post(f"/api/suggestions/{item_id}/accept")
-
-    assert response.json()["proposed_by"] is None
-    assert titles_in_week(client) == ["Dinner"]
-    assert client.get("/api/suggestions").json() == []
-    # the author can't take it back anymore, it belongs to the owner
-    assert friend_client.delete(f"/api/suggestions/{item_id}").status_code == 404
-    assert friend_client.delete(f"/api/items/{item_id}").status_code == 404
-    assert client.delete(f"/api/items/{item_id}").status_code == 204
-
-
-def test_author_cannot_accept_own_suggestion(
-    client: TestClient, friend_client: TestClient
-) -> None:
-    share(client)
-    item_id = suggest(friend_client)
-
-    assert friend_client.post(f"/api/suggestions/{item_id}/accept").status_code == 404
-    assert titles_in_week(client) == []
-
-
-@pytest.mark.parametrize("who", ["owner", "author"])
-def test_suggestion_can_be_declined_or_taken_back(
-    client: TestClient, friend_client: TestClient, who: str
-) -> None:
-    share(client)
-    item_id = suggest(friend_client)
-    person = client if who == "owner" else friend_client
-
-    assert person.delete(f"/api/suggestions/{item_id}").status_code == 204
-
-    assert client.get("/api/suggestions").json() == []
-    assert titles_seen_by(friend_client) == []
-    assert client.post(f"/api/suggestions/{item_id}/accept").status_code == 404
-
-
-def test_normal_event_cannot_be_deleted_as_a_suggestion(
-    client: TestClient, friend_client: TestClient
-) -> None:
-    item_id = client.post("/api/items", json=EVENT).json()["id"]
-    share(client)
-
-    assert friend_client.delete(f"/api/suggestions/{item_id}").status_code == 404
-    assert titles_in_week(client) == ["Lecture"]
-
-
-@pytest.mark.parametrize(
-    "extra",
-    [
-        {"starts_at": "2026-11-27T18:00:00"},  # no timezone
-        {"ends_at": SUGGESTION["starts_at"]},  # ends when it starts
-        {"category_id": 1},  # categories belong to the owner
-        {"title": ""},
-    ],
-)
-def test_wrong_suggestion_is_rejected(
-    client: TestClient, friend_client: TestClient, extra: dict[str, object]
-) -> None:
-    share(client)
-
-    path = f"/api/shared-calendars/{OWNER_ID}/suggestions"
-    assert friend_client.post(path, json={**SUGGESTION, **extra}).status_code == 422
-
-
-def test_deleting_the_author_does_not_accept_their_suggestion(
-    client: TestClient, friend_client: TestClient, session: Session
-) -> None:
-    share(client)
-    suggest(friend_client)
-
-    session.execute(delete(User).where(User.id == FRIEND_ID))
-    session.commit()
-
-    assert session.query(Item).count() == 0

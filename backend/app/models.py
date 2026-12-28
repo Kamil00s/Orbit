@@ -47,15 +47,7 @@ class Item(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # Whose calendar it is in. Every query for items must filter by this.
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # Filled = someone else suggested this event and the owner hasn't accepted it yet.
-    # CASCADE, not SET NULL: empty means "accepted", so deleting the person who suggested it
-    # must not silently accept it.
-    proposed_by_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE")
-    )
-    # foreign_keys: there are two links to users, so we say which one this is
-    owner: Mapped[User] = relationship(foreign_keys=[owner_id])
-    proposed_by: Mapped[User | None] = relationship(lazy="joined", foreign_keys=[proposed_by_id])
+    owner: Mapped[User] = relationship()
     type: Mapped[str] = mapped_column(String(20))  # plain text, allowed values checked in Python
     title: Mapped[str] = mapped_column(String(500))
     # A moment in time, only for things that happen at a specific hour. Always in UTC.
@@ -132,7 +124,7 @@ class Invitation(Base):
 
 
 class CalendarShare(Base):
-    """`owner` lets `viewer` see their events and suggest new ones. One direction only."""
+    """`owner` lets `viewer` see their events. One direction only."""
 
     __tablename__ = "calendar_shares"
     # the same person can't get access twice

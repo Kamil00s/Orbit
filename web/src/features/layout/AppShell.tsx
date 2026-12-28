@@ -51,12 +51,7 @@ export function AppShell() {
         <CategorySection />
       </Sidebar>
       {view === 'calendar' && (
-        <CalendarPage
-          people={people}
-          visible={visible}
-          onShowPerson={showPerson}
-          onDeleted={setDeletedItem}
-        />
+        <CalendarPage people={people} visible={visible} onDeleted={setDeletedItem} />
       )}
       {view === 'tasks' && <TasksPage onDeleted={setDeletedItem} />}
       {view === 'stats' && <StatsPage />}

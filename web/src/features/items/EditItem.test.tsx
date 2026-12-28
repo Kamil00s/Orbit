@@ -34,7 +34,6 @@ const SINGLE: TimedItem = {
   category: null,
   starts_at: '2026-12-02T09:00:00Z',
   ends_at: null,
-  proposed_by: null,
   guests: [],
   invited_by: null,
   repeat: null,

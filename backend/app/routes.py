@@ -27,7 +27,6 @@ from app.schemas import (
     ShareCreate,
     SharedEventRead,
     ShareRead,
-    SuggestionCreate,
     TaskRead,
     UserRead,
 )
@@ -291,35 +290,6 @@ def list_shared_events(
     owner_id: int, first_day: date, last_day: date, service: ShareServiceDep
 ) -> list[Item | EventRead]:
     return service.list_events(owner_id, first_day, last_day)
-
-
-@shared_calendars_router.post(
-    "/{owner_id}/suggestions", status_code=201, response_model=SharedEventRead
-)
-def create_suggestion(owner_id: int, data: SuggestionCreate, service: ShareServiceDep) -> Item:
-    return service.suggest(owner_id, data)
-
-
-# --- /api/suggestions: what others suggested to me ---
-
-suggestions_router = APIRouter(
-    prefix="/api/suggestions", tags=["sharing"], dependencies=[Depends(get_current_user)]
-)
-
-
-@suggestions_router.get("", response_model=list[EventRead])
-def list_suggestions(service: ShareServiceDep) -> list[Item]:
-    return service.list_suggestions()
-
-
-@suggestions_router.post("/{item_id}/accept", response_model=EventRead)
-def accept_suggestion(item_id: int, service: ShareServiceDep) -> Item:
-    return service.accept(item_id)
-
-
-@suggestions_router.delete("/{item_id}", status_code=204)
-def delete_suggestion(item_id: int, service: ShareServiceDep) -> None:
-    service.delete_suggestion(item_id)
 
 
 # --- /api/invitations: events I'm invited to. Inviting itself = guest_ids in an event ---

@@ -28,12 +28,11 @@ import { SelectedItem } from './SelectedItem'
 type Props = {
   people: User[] // everyone who shares a calendar with me
   visible: VisibleCalendars
-  onShowPerson: (personId: number) => void
   onDeleted: (item: Item) => void
 }
 
 /** The Calendar tab: a day, week or month, with other people's calendars laid over mine. */
-export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props) {
+export function CalendarPage({ people, visible, onDeleted }: Props) {
   const now = useNow()
   const me = useMe()
   const isPhone = useIsPhone()
@@ -124,12 +123,7 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
       )}
 
       {newItem !== null && (
-        <NewItem
-          form={newItem}
-          people={people}
-          onSuggested={onShowPerson} // so the waiting suggestion is visible at once
-          onClose={() => setNewItem(null)}
-        />
+        <NewItem form={newItem} onClose={() => setNewItem(null)} />
       )}
       {selectedItem !== null && (
         <SelectedItem

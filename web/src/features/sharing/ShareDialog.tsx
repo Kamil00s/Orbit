@@ -50,7 +50,7 @@ export function ShareDialog({
       </form>
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
       <p className="status share-list__empty">
-        They will see your events and can suggest new ones. Tasks stay private.
+        They will see your events, and you can invite each other. Tasks stay private.
       </p>
       <ShareList
         title="They see my calendar"

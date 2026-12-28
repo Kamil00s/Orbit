@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { Item, TimedItem } from '../../api/client'
-import { hoursNote, hoursText, isDone, isWaiting, itemsDueOn, itemsWithoutHour } from './itemTime'
+import { hoursNote, hoursText, isDone, itemsDueOn, itemsWithoutHour } from './itemTime'
 
 const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
 const UNDATED: Item = { ...BASE, type: 'task', due_at: null, completed_at: null }
@@ -11,7 +11,6 @@ const EVENT: TimedItem = {
   type: 'event',
   starts_at: '2026-11-24T09:00:00Z',
   ends_at: null,
-  proposed_by: null,
   guests: [],
   invited_by: null,
   repeat: null,
@@ -36,12 +35,6 @@ test('done: only items that were ticked; events never are', () => {
   expect(isDone(UNDATED)).toBe(false)
   expect(isDone({ ...UNDATED, completed_at: '2026-11-24T09:00:00Z' })).toBe(true)
   expect(isDone(EVENT)).toBe(false)
-})
-
-test('waiting: only an event suggested by someone', () => {
-  expect(isWaiting(EVENT)).toBe(false)
-  expect(isWaiting({ ...EVENT, proposed_by: { id: 2, username: 'anna' } })).toBe(true)
-  expect(isWaiting(UNDATED)).toBe(false)
 })
 
 test('all-day event is in the strip of its day, before tasks', () => {

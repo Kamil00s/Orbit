@@ -10,8 +10,8 @@ from app.models import CalendarShare, Category, Invitation, Item, User, UserSess
 
 
 def is_own(owner_id: int) -> ColumnElement[bool]:
-    """Condition: in this person's calendar and not waiting for their approval."""
-    return (Item.owner_id == owner_id) & Item.proposed_by_id.is_(None)
+    """Condition: it belongs to this person."""
+    return Item.owner_id == owner_id
 
 
 def happens_in(slot: TimeSlot) -> ColumnElement[bool]:
@@ -156,28 +156,10 @@ def delete_share(session: Session, share: CalendarShare) -> None:
     session.flush()
 
 
-def list_shared_events(
-    session: Session, owner_id: int, viewer_id: int, slot: TimeSlot
-) -> list[Item]:
-    """The owner's events, plus what the viewer suggested and the owner hasn't decided about.
-
-    Only events: things without an hour have no starts_at, so happens_in() never matches them.
-    """
-    viewers_suggestion = (Item.owner_id == owner_id) & (Item.proposed_by_id == viewer_id)
-    query = select(Item).where(is_own(owner_id) | viewers_suggestion, happens_in(slot))
+def list_shared_events(session: Session, owner_id: int, slot: TimeSlot) -> list[Item]:
+    """Only events: things without an hour have no starts_at, so happens_in() never matches them."""
+    query = select(Item).where(is_own(owner_id), happens_in(slot))
     return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
-
-
-def list_suggestions(session: Session, owner_id: int) -> list[Item]:
-    """Events suggested to this person, waiting for their decision."""
-    query = select(Item).where(Item.owner_id == owner_id, Item.proposed_by_id.is_not(None))
-    return list(session.scalars(query.order_by(Item.starts_at, Item.id)))
-
-
-def get_suggestion(session: Session, item_id: int) -> Item | None:
-    return session.scalar(
-        select(Item).where(Item.id == item_id, Item.proposed_by_id.is_not(None))
-    )
 
 
 # --- invitations to events ---

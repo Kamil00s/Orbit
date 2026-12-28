@@ -15,8 +15,7 @@ type Props = {
   errorMessage: string | null
 }
 
-/** Events from other people, suggested or with an invitation, that wait for my answer. Nothing
- * gets to my calendar without "Accept". */
+/** Invitations that wait for my answer. Nothing gets to my calendar without "Accept". */
 export function WaitingDialog({
   title,
   events,
@@ -31,8 +30,8 @@ export function WaitingDialog({
       {events.length === 0 && <p className="status">Nothing is waiting for you.</p>}
       <ul className="item-list">
         {events.map((event) => (
-          <li key={event.id} className="suggestion">
-            <strong className="suggestion__title">{event.title}</strong>
+          <li key={event.id} className="invitation">
+            <strong className="invitation__title">{event.title}</strong>
             <span className="status">
               {shortDay(new Date(event.starts_at))}, {hoursText(event)}
               {event.location !== null && (
@@ -42,7 +41,7 @@ export function WaitingDialog({
                 </>
               )}
               {event.repeat !== null && ` · ${repeatText(event.repeat)}`} · from{' '}
-              {(event.proposed_by ?? event.invited_by)?.username}
+              {event.invited_by?.username}
             </span>
             <div className="dialog__actions">
               <button

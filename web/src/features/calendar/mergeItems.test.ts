@@ -11,7 +11,6 @@ const DINNER: TimedItem = {
   category: null,
   starts_at: '2026-11-25T17:00:00Z',
   ends_at: null,
-  proposed_by: null,
   guests: [],
   invited_by: ANNA,
   repeat: null,

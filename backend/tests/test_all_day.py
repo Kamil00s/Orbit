@@ -87,13 +87,11 @@ def test_other_people_see_that_it_is_all_day(
     client.post("/api/shares", json={"username": FRIEND})
     client.post("/api/items", json=BIRTHDAY)
     path = "/api/shared-calendars/1"
-    suggestion = {key: value for key, value in BIRTHDAY.items() if key != "type"}
-    assert friend_client.post(f"{path}/suggestions", json=suggestion).status_code == 201
 
     params = {"first_day": "2026-11-25", "last_day": "2026-11-25"}
     events = friend_client.get(f"{path}/events", params=params).json()
 
-    assert [event["all_day"] for event in events] == [True, True]
+    assert [event["all_day"] for event in events] == [True]
 
 
 def test_calendar_apps_get_a_date_without_an_hour(client: TestClient) -> None:

@@ -15,7 +15,6 @@ function event(start: string, end: string | null = null): TimedItem {
     type: 'event',
     title: 'x',
     category: null,
-    proposed_by: null,
     guests: [],
     invited_by: null,
     repeat: null,

@@ -39,7 +39,6 @@ from app.schemas import (
     InvitationStatus,
     ItemCreate,
     Scope,
-    SuggestionCreate,
     UserRead,
 )
 
@@ -94,11 +93,6 @@ class AlreadyShared(AppError):
 class ShareNotFound(AppError):
     status_code = 404
     message = "This calendar is not shared with you"
-
-
-class SuggestionNotFound(AppError):
-    status_code = 404
-    message = "This suggestion does not exist anymore"
 
 
 class CannotInvite(AppError):
@@ -491,7 +485,7 @@ class CategoryService:
 
 
 class ShareService:
-    """Use cases for sharing calendars and suggesting events.
+    """Use cases for sharing calendars.
 
     `user` is always the person who is asking: sometimes the owner of a shared calendar,
     sometimes the one looking at it.
@@ -536,39 +530,9 @@ class ShareService:
         if last_day < first_day:
             raise InvalidDayRange()
         slot = slot_for_days(first_day, last_day, self.timezone)
-        events = repository.list_shared_events(self.session, owner_id, self.user.id, slot)
+        events = repository.list_shared_events(self.session, owner_id, slot)
         series = repository.list_series(self.session, owner_id, before=slot.end)
         return [*events, *occurrences_of(series, slot, self.timezone)]
-
-    def suggest(self, owner_id: int, data: SuggestionCreate) -> Item:
-        """Puts an event in someone else's calendar, but it waits for their approval."""
-        self._check_access(owner_id)
-        item = Item(
-            owner_id=owner_id, proposed_by_id=self.user.id, type="event", **data.model_dump()
-        )
-        repository.add_item(self.session, item)
-        self.session.commit()
-        return item
-
-    def list_suggestions(self) -> list[Item]:
-        """What other people suggested to me."""
-        return repository.list_suggestions(self.session, self.user.id)
-
-    def accept(self, item_id: int) -> Item:
-        item = repository.get_suggestion(self.session, item_id)
-        if item is None or item.owner_id != self.user.id:  # only the owner can accept
-            raise SuggestionNotFound()
-        item.proposed_by_id = None  # from now on it's a normal event of the owner
-        self.session.commit()
-        return item
-
-    def delete_suggestion(self, item_id: int) -> None:
-        """The owner declines it, or its author takes it back."""
-        item = repository.get_suggestion(self.session, item_id)
-        if item is None or self.user.id not in (item.owner_id, item.proposed_by_id):
-            raise SuggestionNotFound()
-        repository.delete_item(self.session, item)
-        self.session.commit()
 
     def _check_access(self, owner_id: int) -> None:
         if repository.find_share(self.session, owner_id, self.user.id) is None:

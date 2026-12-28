@@ -31,11 +31,6 @@ export function canBeMoved(item: Item): boolean {
   return otherOwner(item) === null
 }
 
-/** Suggested, but the owner of the calendar hasn't accepted it yet. */
-export function isWaiting(item: Item): boolean {
-  return isTimed(item) && item.proposed_by !== null
-}
-
 export function isDone(item: Item): boolean {
   return !isTimed(item) && item.completed_at !== null
 }

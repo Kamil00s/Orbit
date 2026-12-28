@@ -111,20 +111,18 @@ def test_suggested_locations_need_login(anon_client: TestClient) -> None:
 # --- other people and other apps ---
 
 
-def test_suggested_event_has_its_location_on_both_sides(
+def test_guests_and_viewers_see_the_location_but_it_is_not_suggested_to_them(
     client: TestClient, friend_client: TestClient
 ) -> None:
     client.post("/api/shares", json={"username": FRIEND})
-    dinner = {"title": "Dinner", "starts_at": EVENT["starts_at"], "location": "Cafe"}
-    shared = f"/api/shared-calendars/{OWNER_ID}"
+    item_id = add(client, location="Cafe", guest_ids=[2])["id"]
 
-    item_id = friend_client.post(f"{shared}/suggestions", json=dinner).json()["id"]
+    seen = friend_client.get(f"/api/shared-calendars/{OWNER_ID}/events", params=WEEK).json()
+    [invitation] = friend_client.get("/api/invitations").json()
+    friend_client.post(f"/api/invitations/{item_id}/accept")
 
-    assert friend_client.get(f"{shared}/events", params=WEEK).json()[0]["location"] == "Cafe"
-    assert client.get("/api/suggestions").json()[0]["location"] == "Cafe"
-    assert suggested(client) == []  # not accepted yet, so it is not the owner's place
-    client.post(f"/api/suggestions/{item_id}/accept")
-    assert suggested(client) == ["Cafe"]
+    assert (seen[0]["location"], invitation["location"]) == ("Cafe", "Cafe")
+    assert suggested(friend_client) == []
 
 
 def test_location_in_the_file_for_calendar_apps() -> None:

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 
-import type { Suggestion } from '../../api/client'
+import type { TimedItem } from '../../api/client'
 import { CalendarsSection } from './CalendarsSection'
 import { ShareDialog } from './ShareDialog'
 import { SharedEventDialog } from './SharedEventDialog'
@@ -17,16 +17,15 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const ANNA = { id: 2, username: 'anna' }
-const SUGGESTION: Suggestion = {
+const INVITATION: TimedItem = {
   id: 5,
   type: 'event',
   title: 'Dinner',
   category: null,
   starts_at: '2026-11-27T17:00:00Z',
   ends_at: null,
-  proposed_by: ANNA,
   guests: [],
-  invited_by: null,
+  invited_by: ANNA,
   repeat: null,
   occurrence_day: null,
   all_day: false,
@@ -35,21 +34,21 @@ const SUGGESTION: Suggestion = {
 }
 const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }
 
-test('suggestion shows what, when and from whom; both answers work', () => {
+test('invitation shows what, when and from whom; both answers work', () => {
   const onAccept = vi.fn()
   const onDecline = vi.fn()
-  render(<WaitingDialog title="Suggestions" events={[SUGGESTION]} {...{ onAccept, onDecline }} {...WINDOW} />)
+  render(<WaitingDialog title="Invitations" events={[INVITATION]} {...{ onAccept, onDecline }} {...WINDOW} />)
 
   expect(screen.getByText(/27 Nov, 18:00 · from anna/)).toBeDefined()
   fireEvent.click(screen.getByText('Accept'))
   fireEvent.click(screen.getByText('Decline'))
 
-  expect(onAccept).toHaveBeenCalledWith(SUGGESTION)
-  expect(onDecline).toHaveBeenCalledWith(SUGGESTION)
+  expect(onAccept).toHaveBeenCalledWith(INVITATION)
+  expect(onDecline).toHaveBeenCalledWith(INVITATION)
 })
 
-test('no suggestions: says so', () => {
-  render(<WaitingDialog title="Suggestions" events={[]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
+test('no invitations: says so', () => {
+  render(<WaitingDialog title="Invitations" events={[]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
 
   expect(screen.getByText('Nothing is waiting for you.')).toBeDefined()
 })
@@ -74,7 +73,7 @@ test('sharing: adds a person and ends sharing in both directions', () => {
 test("someone else's event is read only, with at most one action", () => {
   const onClick = vi.fn()
   const { rerender } = render(
-    <SharedEventDialog event={SUGGESTION} note="anna's calendar" action={null} {...WINDOW} />,
+    <SharedEventDialog event={INVITATION} note="anna's calendar" action={null} {...WINDOW} />,
   )
   expect(screen.getByText("anna's calendar")).toBeDefined()
   expect(screen.queryByLabelText('Title')).toBeNull()
@@ -83,7 +82,7 @@ test("someone else's event is read only, with at most one action", () => {
   const action = { label: 'Leave', onClick }
   const guests = [{ user: ANNA, status: 'accepted' as const }]
   rerender(
-    <SharedEventDialog event={{ ...SUGGESTION, guests }} note="" action={action} {...WINDOW} />,
+    <SharedEventDialog event={{ ...INVITATION, guests }} note="" action={action} {...WINDOW} />,
   )
   fireEvent.click(screen.getByText('Leave'))
 
@@ -93,7 +92,7 @@ test("someone else's event is read only, with at most one action", () => {
 
 test('invitation to a repeating event says from whom and how it repeats', () => {
   const repeat = { frequency: 'weekly' as const, interval: 1, weekdays: [4], until: null }
-  const invitation = { ...SUGGESTION, proposed_by: null, invited_by: ANNA, repeat }
+  const invitation = { ...INVITATION, repeat }
   render(
     <WaitingDialog
       title="Invitations"
@@ -124,11 +123,11 @@ test('checkboxes show and hide calendars', () => {
 })
 
 test('location of an event is shown to other people', () => {
-  const event = { ...SUGGESTION, location: 'Cafe & Bar' }
+  const event = { ...INVITATION, location: 'Cafe & Bar' }
   render(<SharedEventDialog event={event} note="" action={null} {...WINDOW} />)
   expect(screen.getByText('Cafe & Bar').getAttribute('href')).toContain('query=Cafe%20%26%20Bar')
   cleanup()
 
-  render(<WaitingDialog title="Suggestions" events={[event]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
+  render(<WaitingDialog title="Invitations" events={[event]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
   expect(screen.getByText('Cafe & Bar')).toBeDefined()
 })

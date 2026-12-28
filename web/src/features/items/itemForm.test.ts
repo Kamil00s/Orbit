@@ -4,7 +4,6 @@ import type { Guest, Item } from '../../api/client'
 import {
   copyOf,
   buildItem,
-  buildSuggestion,
   EMPTY_FORM,
   formForDay,
   formForItem,
@@ -82,7 +81,6 @@ const DAY = { ...BASE, completed_at: null }
 const EVENT = {
   ...BASE,
   type: 'event' as const,
-  proposed_by: null,
   guests: [],
   invited_by: null,
   repeat: null,
@@ -117,16 +115,6 @@ test.each<[string, Item]>([
 
   expect({ ...item, guest_ids: [] }).toMatchObject(fields) // guests: see the test below
   expect(category_id).toBe(item.category?.id ?? null)
-})
-
-test('suggestion has only a title and hours; my category is not sent', () => {
-  expect(buildSuggestion({ ...EVENT_FORM, categoryId: '7', personId: '2' })).toEqual({
-    title: 'Lecture',
-    starts_at: '2026-11-24T09:00:00.000Z',
-    ends_at: null,
-    all_day: false,
-    location: null,
-  })
 })
 
 // --- repeating (24 November 2026 is a Tuesday, number 1) ---

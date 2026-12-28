@@ -197,7 +197,6 @@ class EventRead(SavedItem):
     ends_at: datetime | None
     all_day: bool
     location: str | None
-    proposed_by: UserRead | None  # filled = waits for the owner's approval
     repeat: Repeat | None
     # Filled = one occurrence of a repeating event. All of them share the id of the series,
     # so this day is what tells them apart.
@@ -250,15 +249,6 @@ class ShareRead(BaseModel):
     user: UserRead
 
 
-class SuggestionCreate(NewTimes):
-    """An event for someone else's calendar. No category: categories belong to the owner."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    title: str = Field(min_length=1, max_length=500)
-    location: Location | None = None
-
-
 class SharedEventRead(BaseModel):
     """An event in someone else's calendar. Only what the viewer needs, no category."""
 
@@ -271,6 +261,5 @@ class SharedEventRead(BaseModel):
     ends_at: datetime | None
     all_day: bool
     location: str | None
-    proposed_by: UserRead | None
     occurrence_day: date | None
     created_at: datetime

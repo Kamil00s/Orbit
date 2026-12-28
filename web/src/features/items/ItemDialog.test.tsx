@@ -19,9 +19,8 @@ afterEach(cleanup)
 type Extra = {
   errorMessage?: string
   onDelete?: () => void
-  people?: User[]
+  connected?: User[]
   locations?: string[]
-  onSuggest?: () => void
 }
 
 function renderDialog(form: ItemForm, { errorMessage, ...props }: Extra = {}) {
@@ -109,35 +108,21 @@ test('chosen category is saved', () => {
 const PEOPLE = [{ id: 2, username: 'anna' }]
 const EVENT_FORM = { ...formForTime(new Date('2026-11-24T10:00')), title: 'Dinner' }
 
-test("event for someone else's calendar becomes a suggestion", () => {
-  const onSuggest = vi.fn()
-  const onSave = renderDialog(EVENT_FORM, { people: PEOPLE, onSuggest })
+test('people are invited to an event; a task is only mine', () => {
+  const onSave = renderDialog(EVENT_FORM, { connected: PEOPLE })
 
-  type('Calendar', '2')
-  expect(screen.queryByLabelText('Category')).toBeNull() // categories are personal
-  fireEvent.click(screen.getByText('Suggest'))
-
-  expect(onSuggest).toHaveBeenCalledWith(2, expect.objectContaining({ title: 'Dinner' }))
-  expect(onSave).not.toHaveBeenCalled()
-})
-
-test('a task is always mine, even if a person was chosen before', () => {
-  const onSuggest = vi.fn()
-  const onSave = renderDialog(EVENT_FORM, { people: PEOPLE, onSuggest })
-
-  type('Calendar', '2')
-  fireEvent.click(screen.getByText('Task'))
-  expect(screen.queryByLabelText('Calendar')).toBeNull()
+  fireEvent.click(screen.getByLabelText('anna'))
   fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ guest_ids: [2] }))
 
-  expect(onSave).toHaveBeenCalledOnce()
-  expect(onSuggest).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText('Task'))
+  expect(screen.queryByLabelText('anna')).toBeNull()
 })
 
-test('nobody shares with me: no calendar to choose', () => {
+test('nobody shares with me: nobody to invite', () => {
   renderDialog(EVENT_FORM)
 
-  expect(screen.queryByLabelText('Calendar')).toBeNull()
+  expect(screen.queryByText('Invite')).toBeNull()
 })
 
 test('all day hides the hours, and unticking brings them back', () => {
