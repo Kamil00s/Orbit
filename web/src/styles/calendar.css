@@ -187,7 +187,14 @@
 .day-header--today,
 .day-column--today,
 .month-day--today {
+  --color-grid: var(--color-border); /* the usual lines would disappear on this background */
   background-color: var(--color-today);
+}
+
+/* a strong line at the top; a shadow takes no space, so nothing moves like with a border */
+.day-header--today,
+.month-day--today {
+  box-shadow: inset 0 3px var(--color-accent);
 }
 
 /* one under another in the week; side by side in the wide day view */
@@ -387,6 +394,7 @@
 }
 
 .month-day--today .month-day__number {
+  font-weight: 700;
   background: var(--color-accent);
   color: var(--color-accent-text);
 }

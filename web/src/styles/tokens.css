@@ -8,7 +8,7 @@
   --color-border: #3b3c41;
   --color-sidebar: #17181a; /* the page behind the main panel */
   --color-sidebar-active: #2a2b2f;
-  --color-today: #26272b; /* background of today in the calendar */
+  --color-today: #2d3228; /* background of today in the calendar */
   --color-text: #ececea;
   --color-text-muted: #a6a6a2;
   --color-accent: #c8f169; /* one strong color, used only for what matters: today, now, the main button */
@@ -49,7 +49,7 @@
   --color-border: #cfcec6;
   --color-sidebar: #e2e1da;
   --color-sidebar-active: #f7f6f2;
-  --color-today: #f0f2e4;
+  --color-today: #e4ead2;
   --color-text: #262628;
   --color-text-muted: #595955;
   --color-accent: #456b0f;

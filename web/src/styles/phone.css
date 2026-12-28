@@ -368,6 +368,11 @@
     border-bottom: 1px solid var(--color-grid);
   }
 
+  .week-list__day--today {
+    background: var(--color-today);
+    box-shadow: inset 3px 0 var(--color-accent); /* days lie one under another: the line is on the left */
+  }
+
   .week-list__day--over {
     background: var(--color-surface);
   }
