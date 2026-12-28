@@ -33,6 +33,34 @@ class FeedRead(BaseModel):
     path: str | None  # empty = turned off
 
 
+# --- import from a calendar file ---
+
+
+class ImportFile(BaseModel):
+    """The browser reads the file and sends its text, so it's ordinary JSON."""
+
+    content: str = Field(max_length=20_000_000)  # about 20 MB
+    category_id: int | None = None
+
+
+class SkippedEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str
+    day: date | None
+    reason: str
+
+
+class ImportRead(BaseModel):
+    """What happened with the events from the file."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    added: int
+    already_there: int  # imported before, so left alone
+    skipped: list[SkippedEventRead]
+
+
 # --- statistics ---
 
 

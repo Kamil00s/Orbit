@@ -17,6 +17,8 @@ from app.schemas import (
     DayItemRead,
     EventRead,
     FeedRead,
+    ImportFile,
+    ImportRead,
     ItemCreate,
     ItemRead,
     LoginRequest,
@@ -34,6 +36,7 @@ from app.service import (
     AuthService,
     CategoryService,
     FeedService,
+    ImportResult,
     InvitationService,
     ItemService,
     ShareService,
@@ -177,6 +180,12 @@ def parse_quick_add(data: QuickAddText, service: ItemServiceDep) -> ItemCreate:
 
 
 # PUT = "replace the whole thing", so it takes the same data as creating
+@items_router.post("/import", response_model=ImportRead)
+def import_ics(data: ImportFile, service: ItemServiceDep) -> ImportResult:
+    """Adds events from an .ics file. Doing it again with the same file adds nothing."""
+    return service.import_ics(data.content, data.category_id)
+
+
 @items_router.put("/{item_id}", response_model=ItemRead)
 def update_item(item_id: int, data: ItemCreate, service: ItemServiceDep) -> Item:
     return service.update_item(item_id, data)

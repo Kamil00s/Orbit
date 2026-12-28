@@ -75,6 +75,20 @@ def add_item(session: Session, item: Item) -> Item:
     return item
 
 
+def add_items(session: Session, items: list[Item]) -> None:
+    """Many at once: a file can hold thousands of events."""
+    session.add_all(items)
+    session.flush()  # after this every item has its id
+
+
+def list_external_uids(session: Session, owner_id: int) -> set[str]:
+    """What this person has already imported."""
+    query = select(Item.external_uid).where(
+        Item.owner_id == owner_id, Item.external_uid.is_not(None)
+    )
+    return {uid for uid in session.scalars(query) if uid is not None}
+
+
 def delete_item(session: Session, item: Item) -> None:
     session.delete(item)
     session.flush()

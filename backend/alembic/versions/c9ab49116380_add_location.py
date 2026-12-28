@@ -1,7 +1,7 @@
 """add location
 
 Revision ID: c9ab49116380
-Revises: c356add2d6cf
+Revises: 71148a45ad46
 Create Date: 2026-12-28 11:45:22.135652
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'c9ab49116380'
-down_revision: Union[str, Sequence[str], None] = 'c356add2d6cf'
+down_revision: Union[str, Sequence[str], None] = '71148a45ad46'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
