@@ -3,18 +3,18 @@
 :root {
   color-scheme: dark; /* the browser's own checkboxes, pickers and scrollbars in dark colors */
 
-  --color-bg: #131315;
-  --color-surface: #1e1e21;
-  --color-border: #2c2c30;
-  --color-sidebar: #0a0a0b; /* the page behind the main panel */
-  --color-sidebar-active: #1e1e21;
-  --color-today: #19191c; /* background of today in the calendar */
-  --color-text: #f2f2f0;
-  --color-text-muted: #92928f;
+  --color-bg: #1f2023;
+  --color-surface: #2a2b2f;
+  --color-border: #3b3c41;
+  --color-sidebar: #17181a; /* the page behind the main panel */
+  --color-sidebar-active: #2a2b2f;
+  --color-today: #26272b; /* background of today in the calendar */
+  --color-text: #ececea;
+  --color-text-muted: #a6a6a2;
   --color-accent: #c8f169; /* one strong color, used only for what matters: today, now, the main button */
   --color-accent-text: #14160c;
   --color-warning: #f0b36b; /* calm, not alarm red */
-  --color-grid: #212124;
+  --color-grid: #2e2f33;
   --color-backdrop: rgb(0 0 0 / 62%);
 
   /* ready-made category colors, saved in the database by name (blue, green...) */
@@ -26,7 +26,7 @@
   --color-category-pink: #e39bd0;
   --color-category-purple: #b99cf0;
   --color-category-gray: #9aa0ad;
-  --color-category-none: #5f6572; /* items without a category */
+  --color-category-none: #7a8190; /* items without a category */
 
   --radius: 10px;
   --radius-small: 6px;
@@ -40,22 +40,22 @@
 }
 
 /* data-theme is set on <html> by useTheme. Only colors change; whatever is not here stays.
-   Category colors are darker than above, because now they lie on white. */
+   Category colors are darker than above, because now they lie on a light background. */
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --color-bg: #ffffff;
-  --color-surface: #f3f3f1;
-  --color-border: #dededa;
-  --color-sidebar: #ecece8;
-  --color-sidebar-active: #ffffff;
-  --color-today: #f8f9f3;
-  --color-text: #18181a;
-  --color-text-muted: #63635f;
-  --color-accent: #4b7310;
+  --color-bg: #f7f6f2;
+  --color-surface: #eae9e3;
+  --color-border: #cfcec6;
+  --color-sidebar: #e2e1da;
+  --color-sidebar-active: #f7f6f2;
+  --color-today: #f0f2e4;
+  --color-text: #262628;
+  --color-text-muted: #595955;
+  --color-accent: #456b0f;
   --color-accent-text: #ffffff;
   --color-warning: #925a12;
-  --color-grid: #ebebe7;
+  --color-grid: #e3e2dc;
   --color-backdrop: rgb(20 20 18 / 45%);
 
   --color-category-blue: #4a66d8;
@@ -66,5 +66,5 @@
   --color-category-pink: #bb4fa2;
   --color-category-purple: #7a55cc;
   --color-category-gray: #6d7382;
-  --color-category-none: #8a90a0;
+  --color-category-none: #7f8595;
 }
