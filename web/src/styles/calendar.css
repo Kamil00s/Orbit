@@ -192,9 +192,13 @@
 }
 
 /* a strong line at the top; a shadow takes no space, so nothing moves like with a border */
-.day-header--today,
-.month-day--today {
+.day-header--today {
   box-shadow: inset 0 3px var(--color-accent);
+}
+
+/* a square has no column below it, so the line goes all around */
+.month-day--today {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
 /* one under another in the week; side by side in the wide day view */
@@ -355,7 +359,8 @@
   cursor: pointer;
 }
 
-.month-day--outside {
+/* today stays clear also when it belongs to another month */
+.month-day--outside:not(.month-day--today) {
   opacity: 0.45;
 }
 
@@ -369,8 +374,10 @@
 
 .month-day__top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   width: 100%;
+  height: 22px; /* the same on every day, so that the tiles below are in one line */
 }
 
 .month-day__number {
@@ -394,19 +401,21 @@
 }
 
 .month-day--today .month-day__number {
-  font-weight: 700;
+  padding: 0 7px;
+  border-radius: var(--radius-small);
+  font-size: 0.95rem;
+  font-weight: 800;
   background: var(--color-accent);
   color: var(--color-accent-text);
 }
 
-/* title and hour in one line: a square of the month is low */
+/* title and hour in one line: a square of the month is low. The title comes first: an hour that
+   doesn't fit next to it wraps to a second line, and that one is cut off by the height */
 .month-day .item-chip__open {
-  flex-direction: row;
+  flex-flow: row wrap;
   gap: var(--space-1);
-}
-
-.month-day .item-chip__title {
-  flex-shrink: 1; /* a long title gives way, the hour stays visible */
+  height: calc(1.3em + 4px); /* one line of text and the padding */
+  overflow: hidden;
 }
 
 .month-day--over {
@@ -425,6 +434,17 @@
 
 .drag-overlay .item-chip {
   min-height: 100%; /* as tall as the original, or taller: the new hour must be visible */
+}
+
+/* an event on several days: one bar, cut only by the lines between the days */
+.draggable--began-before .item-chip {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.draggable--goes-on .item-chip {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 /* the original stays in its place, pale; a copy follows the pointer */

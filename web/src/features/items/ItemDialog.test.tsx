@@ -232,3 +232,20 @@ test('a new category is chosen at once, and what was typed stays', async () => {
   fireEvent.click(saveItem)
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Maths', category_id: 8 }))
 })
+
+test('several days: one click shows the last day, and with hours the end is required', () => {
+  const onSave = renderDialog(EVENT_FORM)
+  expect(screen.queryByLabelText('Last day')).toBeNull()
+
+  fireEvent.click(screen.getByText('Several days'))
+  expect(screen.getByLabelText<HTMLInputElement>('To').required).toBe(true)
+
+  fireEvent.click(screen.getByText('All day'))
+  fireEvent.click(screen.getByText('Save'))
+  const { starts_at, ends_at } = onSave.mock.lastCall![0] // from midnight, over two days
+  expect(new Date(ends_at)).toEqual(addDays(new Date(starts_at), 2))
+
+  fireEvent.click(screen.getByText('Several days'))
+  fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ ends_at: null }))
+})

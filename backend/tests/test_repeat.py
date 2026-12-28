@@ -1,6 +1,6 @@
 """Repeating events: the pure logic, without a database."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -152,6 +152,24 @@ def test_event_until_midnight_is_not_on_the_next_day() -> None:
     evening = series(ends_at=datetime(2026, 11, 26, 0, 0, tzinfo=WARSAW))
 
     assert days(evening, date(2026, 11, 26), date(2026, 11, 26)) == []
+
+
+@pytest.mark.parametrize("saturday", [date(2026, 10, 24), date(2027, 3, 27)])
+def test_whole_days_stay_whole_when_the_clock_changes_between_them(saturday: date) -> None:
+    weekend = series(
+        Repeat("weekly", weekdays=(5,)),
+        starts_at=datetime(2026, 9, 5, 0, 0, tzinfo=WARSAW),
+        ends_at=datetime(2026, 9, 7, 0, 0, tzinfo=WARSAW),
+        all_day=True,
+    )
+    sunday, monday = saturday + timedelta(days=1), saturday + timedelta(days=2)
+
+    occurrence = weekend.occurrence_on(saturday)
+
+    assert occurrence is not None
+    assert occurrence.ends_at == datetime.combine(monday, time.min, WARSAW)
+    assert days(weekend, sunday, sunday) == [saturday]
+    assert days(weekend, monday, monday) == []
 
 
 def test_day_is_local_also_when_utc_still_has_the_day_before() -> None:

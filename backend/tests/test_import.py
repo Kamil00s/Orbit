@@ -85,10 +85,12 @@ def test_all_day_starts_at_local_midnight() -> None:
     assert (event.all_day, event.ends_at, event.repeat) == (True, None, None)
 
 
-def test_several_whole_days_become_a_daily_repeat_also_over_the_clock_change() -> None:
+def test_several_whole_days_are_one_event_also_over_the_clock_change() -> None:
     event = read_one("UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261027")
 
-    assert event.repeat == Repeat("daily", until=date(2026, 10, 26))
+    assert (event.all_day, event.repeat) == (True, None)
+    assert event.starts_at == datetime(2026, 10, 22, 22, 0, tzinfo=UTC)
+    assert event.ends_at == datetime(2026, 10, 26, 23, 0, tzinfo=UTC)  # midnight in winter time
 
 
 def test_empty_calendar() -> None:
@@ -193,11 +195,20 @@ def test_timezone_that_changes_the_clock_on_other_days() -> None:
 def test_several_days_that_repeat() -> None:
     entry = "UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261025\nRRULE:FREQ=YEARLY"
 
-    _, events = split(entry)
+    event = read_one(entry)
 
-    assert [event.repeat for event in events] == [
-        Repeat("daily", until=date(year, 10, 24)) for year in (2026, 2027, 2028)
-    ]
+    assert event.repeat == Repeat("yearly")
+    assert event.ends_at == datetime(2026, 10, 24, 22, 0, tzinfo=UTC)
+
+
+def test_several_days_split_into_separate_events_keep_whole_days() -> None:
+    # every last Saturday of a month, two days: in October the clock changes in between
+    entry = "UID:1\nDTSTART;VALUE=DATE:20260926\nDTEND;VALUE=DATE:20260928\nRRULE:"
+
+    _, events = split(entry + "FREQ=MONTHLY;BYDAY=-1SA;COUNT=2")
+
+    ends = [event.ends_at.astimezone(WARSAW) for event in events if event.ends_at]
+    assert [f"{end:%Y-%m-%d %H:%M}" for end in ends] == ["2026-09-28 00:00", "2026-11-02 00:00"]
 
 
 def test_deleted_and_changed_days_of_a_split_series() -> None:

@@ -1,5 +1,5 @@
 import type { Item, TimedItem } from '../../api/client'
-import { isTimed, itemsDueOn } from '../item/itemTime'
+import { byStart, hasHour, itemsDueOn, longEventsOn, touchesDay } from '../item/itemTime'
 import { addDays, startOfDay } from './days'
 
 export const MINUTES_IN_DAY = 24 * 60
@@ -29,23 +29,14 @@ export function blocksForDay(items: TimedItem[], day: Date): Block[] {
   return blocks
 }
 
-/** Everything on one day. Events first (from the earliest): when a month square is too low
+/** Everything on one day. Events first (long ones, then from the earliest): when a month square is too low
  * for everything, the calendar must not hide them behind tasks. */
 export function itemsOnDay(items: Item[], day: Date): Item[] {
   const events = items
-    .filter(isTimed)
+    .filter(hasHour)
     .filter((item) => touchesDay(item, day))
-    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
-  return [...events, ...itemsDueOn(items, day)]
-}
-
-function touchesDay(item: TimedItem, day: Date): boolean {
-  const dayStart = startOfDay(day)
-  const dayEnd = addDays(dayStart, 1)
-  const start = new Date(item.starts_at)
-  if (start >= dayEnd) return false
-  if (start >= dayStart) return true
-  return item.ends_at !== null && new Date(item.ends_at) > dayStart // started on an earlier day
+    .sort(byStart)
+  return [...longEventsOn(items, day), ...events, ...itemsDueOn(items, day)]
 }
 
 function minutesOnDay(item: TimedItem, day: Date): { start: number; end: number } {

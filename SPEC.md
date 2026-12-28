@@ -110,7 +110,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | Grupa | Pola | Uwagi |
 |---|---|---|
 | podstawa | `id`, `type`, `status`, `title`, `notes` | **wymagane tylko `title` i `type`** |
-| czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ, `ends_at` jest puste |
+| czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ na początku pierwszego dnia, `ends_at` to północ na końcu ostatniego (puste = jeden dzień) |
 | miejsce | `location` | zwykły tekst, tylko w wydarzeniach |
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
 | struktura | `parent_id`, `hidden_until` | `hidden_until` = do kiedy nie podsuwać tego zadania |
@@ -152,7 +152,9 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Miejsce.** Wydarzenie może mieć miejsce, wpisane dowolnym tekstem. Pod polem jest do pięciu miejsc, które ta osoba wpisywała najczęściej; seria liczy się raz, a „Gym” i „gym” to to samo. Widzą je też goście i osoby oglądające kalendarz, trafia również do linku ICS. W trakcie pisania (od 3 liter) podpowiadają się też prawdziwe adresy i miasta z OpenStreetMap; pyta o nie backend, a gdy wyszukiwarka nie działa albo jest wyłączona, pole przyjmuje dowolny tekst jak zwykle. Otwarcie wydarzenia niczego nie wysyła, mapa otwiera się dopiero po kliknięciu.
 
-**Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Zajmuje jeden dzień, może się powtarzać i mieć gości.
+**Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Może się powtarzać i mieć gości.
+
+**Kilka dni.** Przycisk „Several days” w oknie wydarzenia dodaje datę ostatniego dnia, także dla wydarzeń z godzinami (wtedy godzina końca jest wymagana). Takie wydarzenie widać na każdym z jego dni: w miesiącu i w pasku nad godzinami, nie na skali godzin, bo zasłoniłoby resztę. Z godzinami liczy się od pełnej doby: impreza od 22:00 do 3:00 to dalej jeden wieczór na skali godzin.
 
 **Wydarzenia cykliczne.** Najtrudniejsza część projektu, więc robiona od razu z kalendarzem. Wystąpienia nie są zapisywane w bazie — wylicza się je z reguły w chwili, gdy ktoś otwiera dany tydzień (jedno źródło prawdy, edycja reguły niczego nie rozjeżdża).
 
@@ -196,7 +198,7 @@ dentist tomorrow 5pm
 
 **Terminy i egzaminy.** Odliczanie dni jest w „Następnych wydarzeniach". Gdy tytuł albo kategoria wygląda na egzamin („egzamin", „kolokwium", „exam"…), a do terminu są co najmniej 4 dni, okno proponuje trzy kroki przygotowań z samymi datami: pierwsze przejście materiału, zadania, powtórka dzień przed. Dodaje się je jednym kliknięciem.
 
-**Następne wydarzenia.** W pasku po lewej trzy najbliższe wydarzenia (do 90 dni naprzód) i odliczanie („jutro, 18:00", „za 5 dni"). Wydarzenie cykliczne jest tam raz, a całodniowe zostaje do końca swojego dnia.
+**Następne wydarzenia.** W pasku po lewej trzy najbliższe wydarzenia (do 90 dni naprzód) i odliczanie („jutro, 18:00", „za 5 dni"). Wydarzenie cykliczne jest tam raz, a całodniowe zostaje do końca swojego (ostatniego) dnia.
 
 **Szukanie.** Okno z jednym polem („Search" w pasku albo klawisz `/`). Szuka w tytule, miejscu i notatkach moich rzeczy oraz wydarzeń, na które się zgodziłem; najbliższe dzisiaj są pierwsze, najwyżej 50. Polskie znaki nie mają znaczenia: „lodz" znajdzie „Łódź". Wydarzenie cykliczne pojawia się raz, jako najbliższe wystąpienie.
 
@@ -214,7 +216,7 @@ dentist tomorrow 5pm
 |---|---|
 | Ten sam plik drugi raz | wydarzenia, które już są, zostają bez zmian |
 | „10 razy" | seria z datą ostatniego dnia |
-| Kilka całych dni (urlop) | wydarzenie całodniowe powtarzane codziennie do ostatniego dnia |
+| Kilka całych dni (urlop) | jedno wydarzenie całodniowe na kilka dni |
 | Powtarzanie, którego nie znamy („drugi wtorek miesiąca") | osobne wydarzenia, najdalej na dwa lata naprzód; lista po imporcie mówi, które to |
 | Link i goście | dopisane na końcu notatek |
 | Alarmy | nie są przenoszone |

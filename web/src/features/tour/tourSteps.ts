@@ -42,8 +42,9 @@ export const ENGLISH_STEPS: TourStep[] = [
     target: 'day-strip',
     title: 'Things without an hour',
     text:
-      'Tasks and all-day events wait above the hours. Tick a task when it’s done, or drag it ' +
-      'down onto an hour to make it an event. The moon ☾ shows the night hours.',
+      'Tasks, all-day events and those that take several days wait above the hours. Tick a task ' +
+      'when it’s done, or drag it down onto an hour to make it an event. The ' +
+      'moon ☾ shows the night hours.',
   },
   {
     target: 'tabs',
@@ -151,7 +152,7 @@ export const POLISH_STEPS: TourStep[] = [
     target: 'day-strip',
     title: 'Rzeczy bez godziny',
     text:
-      'Zadania i wydarzenia całodniowe czekają nad godzinami. Odhacz zrobione zadanie albo ' +
+      'Zadania oraz wydarzenia całodniowe i kilkudniowe czekają nad godzinami. Odhacz zrobione zadanie albo ' +
       'przeciągnij je na godzinę, żeby stało się wydarzeniem. Księżyc ☾ pokazuje godziny nocne.',
   },
   {

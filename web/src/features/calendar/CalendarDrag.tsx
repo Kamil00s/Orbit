@@ -12,8 +12,9 @@ import { useState, type ReactNode } from 'react'
 
 import type { Item, ItemCreate } from '../../api/client'
 import type { DragData, DropData } from '../../components/calendar/dragData'
+import { startOfDay } from '../../components/calendar/days'
 import { ItemChip } from '../../components/item/ItemChip'
-import { occurrenceDay } from '../../components/item/itemTime'
+import { isTimed, occurrenceDay } from '../../components/item/itemTime'
 import { applyChange, useUpdateItem } from '../../hooks/useItems'
 import { ScopeDialog } from '../items/ScopeDialog'
 import { t } from '../../language/language'
@@ -56,6 +57,8 @@ export function CalendarDrag({ children }: { children: ReactNode }) {
     else updateItem.mutate({ ...change, scope: 'this' })
   }
 
+  const shown = active && (preview ? applyChange(active.item, preview.data) : active.item)
+
   return (
     <DndContext
       sensors={sensors}
@@ -71,9 +74,10 @@ export function CalendarDrag({ children }: { children: ReactNode }) {
       )}
       {/* a copy that follows the pointer above everything, already with the new hours */}
       <DragOverlay className="drag-overlay" dropAnimation={null}>
-        {active?.kind === 'move' && (
+        {active?.kind === 'move' && shown && (
           <ItemChip
-            item={preview === null ? active.item : applyChange(active.item, preview.data)}
+            item={shown}
+            day={isTimed(shown) ? startOfDay(new Date(shown.starts_at)) : active.day}
             onSelect={() => {}}
             onToggle={() => {}}
           />

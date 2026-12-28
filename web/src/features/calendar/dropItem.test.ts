@@ -177,3 +177,15 @@ test('task without a day, dropped at 10:00 on the day of the clock change', () =
 
   expect(data).toMatchObject({ starts_at: '2026-10-25T09:00:00.000Z' })
 })
+
+test('several days move by days wherever dropped, and the end keeps its hour', () => {
+  const trip = { ...EVENT, starts_at: '2026-10-21T16:00:00.000Z', ends_at: '2026-10-23T10:00:00.000Z' }
+  const drag = move(trip, new Date('2026-10-22T00:00')) // grabbed on its second day
+
+  for (const kind of ['hours', 'strip', 'month'] as const) {
+    expect(dropItem(drag, onto(kind, new Date('2026-10-24T00:00')), 200)).toMatchObject({
+      starts_at: '2026-10-23T16:00:00.000Z',
+      ends_at: '2026-10-25T11:00:00.000Z', // still 12:00, already in winter time
+    })
+  }
+})

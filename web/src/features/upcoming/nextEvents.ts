@@ -1,6 +1,6 @@
 import type { Item, TimedItem } from '../../api/client'
 import { daysBetween, shortDay } from '../../components/calendar/days'
-import { hoursText, isTimed } from '../../components/item/itemTime'
+import { hoursText, isTimed, lastDayOf } from '../../components/item/itemTime'
 import { t } from '../../language/language'
 
 /** Events that haven't started yet, the nearest first. A repeating one only once, otherwise
@@ -20,10 +20,10 @@ export function nextEvents(items: Item[], now: Date, limit: number): TimedItem[]
   return result.slice(0, limit)
 }
 
-/** An all-day event starts at midnight, but it should stay here for its whole day. */
+/** An all-day event starts at midnight, but it should stay here until its last day ends. */
 function isAhead(event: TimedItem, now: Date): boolean {
-  const start = new Date(event.starts_at)
-  return event.all_day ? daysBetween(now, start) >= 0 : start > now
+  if (event.all_day) return daysBetween(now, lastDayOf(event)) >= 0
+  return new Date(event.starts_at) > now
 }
 
 /** "Today, 18:00", "Tomorrow, 18:00", "Fri 27 Nov · in 5 days": far away the hour matters less,
@@ -31,7 +31,7 @@ function isAhead(event: TimedItem, now: Date): boolean {
 export function whenText(event: TimedItem, now: Date): string {
   const start = new Date(event.starts_at)
   const count = daysBetween(now, start)
-  if (count === 0) return `${t('Today')}, ${hoursText(event)}`
+  if (count <= 0) return `${t('Today')}, ${hoursText(event)}`
   if (count === 1) return `${t('Tomorrow')}, ${hoursText(event)}`
   return `${shortDay(start)} · ${t('in {count} days', { count })}`
 }

@@ -178,7 +178,9 @@ def series_of(item: Item, timezone: ZoneInfo) -> Series | None:
     """The repeating event as a domain object, or None when it doesn't repeat."""
     if item.repeat is None or item.starts_at is None:
         return None
-    return Series(item.starts_at, item.ends_at, item.repeat, item.skipped_days, timezone)
+    return Series(
+        item.starts_at, item.ends_at, item.repeat, item.skipped_days, timezone, item.all_day
+    )
 
 
 def occurrence_read(item: Item, occurrence: Occurrence) -> EventRead:
@@ -788,7 +790,8 @@ def ics_entry(item: Item | EventRead, timezone: ZoneInfo) -> IcsEntry | None:
         uid = f"{item.id}{day}@orbit"
         if item.all_day:  # a plain date in the file means "all day"
             day_only = item.starts_at.astimezone(timezone).date()
-            return IcsEntry(uid, item.title, day_only, None, item.location, item.notes)
+            end_day = None if item.ends_at is None else item.ends_at.astimezone(timezone).date()
+            return IcsEntry(uid, item.title, day_only, end_day, item.location, item.notes)
         return IcsEntry(
             uid, item.title, item.starts_at, item.ends_at, item.location, item.notes
         )

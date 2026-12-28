@@ -15,6 +15,7 @@ import { DayField } from './DayField'
 import { GuestFields } from './GuestFields'
 import { HoursFields } from './HoursFields'
 import { buildItem, withDay, type ItemForm } from './itemForm'
+import { LastDayField } from './LastDayField'
 import { LocationField } from './LocationField'
 import { RepeatFields } from './RepeatFields'
 import { TypePicker } from './TypePicker'
@@ -85,7 +86,16 @@ export function ItemDialog({
             isRequired={hasHours}
             now={now}
             onChange={(day) => setForm(withDay(form, day))}
-          />
+          >
+            {hasHours && (
+              <LastDayField
+                day={form.day}
+                endDay={form.endDay}
+                now={now}
+                onChange={(endDay) => change({ endDay })}
+              />
+            )}
+          </DayField>
           {hasHours && (
             <>
               <HoursFields form={form} onChange={change} />

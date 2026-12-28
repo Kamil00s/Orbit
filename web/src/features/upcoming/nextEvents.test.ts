@@ -73,3 +73,12 @@ test('days are counted by midnights, also across the clock change', () => {
   expect(whenText(event(1, '2026-03-28T00:30'), NOW)).toBe('Tomorrow, 00:30')
   expect(whenText(event(1, '2026-03-30T00:30'), NOW)).toBe('Mon 30 Mar · in 3 days')
 })
+
+test('several whole days stay until the last one ends', () => {
+  const trip = { all_day: true, ends_at: new Date('2026-03-28T00:00').toISOString() }
+  const lasting = event(1, '2026-03-25T00:00', trip)
+  const over = event(2, '2026-03-24T00:00', { ...trip, ends_at: new Date('2026-03-27T00:00').toISOString() })
+
+  expect(ids(nextEvents([lasting, over], NOW, 5))).toEqual([1])
+  expect(whenText(lasting, NOW)).toBe('Today, until Fri 27 Mar')
+})

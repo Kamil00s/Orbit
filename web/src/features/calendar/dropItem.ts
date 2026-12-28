@@ -1,7 +1,7 @@
 import type { Item, ItemCreate, TimedItem } from '../../api/client'
 import type { DragData, DropData } from '../../components/calendar/dragData'
-import { toDayString, toTimeString } from '../../components/calendar/days'
-import { isTimed } from '../../components/item/itemTime'
+import { addDays, toDayString, toTimeString } from '../../components/calendar/days'
+import { hasHour, isTimed, takesSeveralDays } from '../../components/item/itemTime'
 import { buildItem, formForItem, withDay } from '../items/itemForm'
 
 const STEP = 15 // dragging moves by quarters of an hour
@@ -25,9 +25,9 @@ export function dropItem(
     return drop.kind === 'hours' ? becomeEvent(item, drop, landed) : moveToDay(item, drop.day)
   }
   if (drag.kind === 'resize') return resize(item, roundToStep(minutes))
-  if (drop.kind === 'strip' && !item.all_day) return null // it must keep its hour
-  // an all-day event has no hour to move, so only its day changes
-  const movedMinutes = drop.kind === 'hours' && !item.all_day ? roundToStep(minutes) : 0
+  if (drop.kind === 'strip' && hasHour(item)) return null // it must keep its hour
+  // all day, or several days: it isn't drawn on the hours, so only its day changes
+  const movedMinutes = drop.kind === 'hours' && hasHour(item) ? roundToStep(minutes) : 0
   // Math.round: between two midnights there can be 23 or 25 hours (clock change)
   const movedDays = Math.round((drop.day.getTime() - drag.day.getTime()) / DAY)
   return moveEvent(item, movedDays, movedMinutes)
@@ -64,8 +64,14 @@ function moveEvent(item: TimedItem, days: number, minutes: number): ItemCreate |
   // setDate/setMinutes move the clock on the wall: 10:00 stays 10:00 over the clock change
   start.setDate(start.getDate() + days)
   start.setMinutes(start.getMinutes() + minutes)
-  const end = item.ends_at === null ? null : new Date(start.getTime() + duration(item))
-  return withTimes(item, start, end)
+  return withTimes(item, start, movedEnd(item, start, days))
+}
+
+function movedEnd(item: TimedItem, start: Date, days: number): Date | null {
+  if (item.ends_at === null) return null
+  // whole or several days: the end moves by days too, because a day can have 23 or 25 hours
+  if (item.all_day || takesSeveralDays(item)) return addDays(new Date(item.ends_at), days)
+  return new Date(start.getTime() + duration(item))
 }
 
 function resize(item: TimedItem, minutes: number): ItemCreate | null {

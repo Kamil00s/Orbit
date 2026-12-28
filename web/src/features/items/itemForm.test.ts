@@ -107,6 +107,23 @@ test.each<[string, Item]>([
     },
   ],
   [
+    'several days',
+    { ...EVENT, starts_at: '2026-11-24T17:00:00.000Z', ends_at: '2026-11-26T11:00:00.000Z' },
+  ],
+  [
+    'several days, until midnight',
+    { ...EVENT, starts_at: '2026-11-24T17:00:00.000Z', ends_at: '2026-11-26T23:00:00.000Z' },
+  ],
+  [
+    'several whole days, over the clock change',
+    {
+      ...EVENT,
+      starts_at: '2026-10-23T22:00:00.000Z',
+      ends_at: '2026-10-26T23:00:00.000Z',
+      all_day: true,
+    },
+  ],
+  [
     'over the clock change',
     {
       ...EVENT,
@@ -260,4 +277,17 @@ test('a copy of a step stays under its goal', () => {
   const step: Item = { ...DAY, type: 'task', due_at: null, parent: { id: 7, title: 'Goal' } }
 
   expect(copyOf(step)).toMatchObject({ parent_id: 7 })
+})
+
+test('several days: whole ones end at the midnight after the last, with hours at the hour', () => {
+  const form = { ...EVENT_FORM, endDay: '2026-11-26', endTime: '09:00' }
+
+  expect(buildItem(form)).toMatchObject({ ends_at: '2026-11-26T08:00:00.000Z' })
+  expect(buildItem({ ...form, allDay: true })).toMatchObject({ ends_at: '2026-11-26T23:00:00.000Z' })
+})
+
+test('changing the first day moves the last one', () => {
+  const form = { ...EVENT_FORM, day: '2026-10-23', endDay: '2026-10-26' } // over the clock change
+
+  expect(withDay(form, '2026-10-30')).toMatchObject({ day: '2026-10-30', endDay: '2026-11-02' })
 })

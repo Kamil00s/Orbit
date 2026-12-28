@@ -32,6 +32,27 @@ def test_all_day_event_is_only_on_its_day(client: TestClient) -> None:
     assert titles_on(client, "2026-11-26") == []
 
 
+def test_several_whole_days_are_on_each_of_them(client: TestClient) -> None:
+    trip = {**BIRTHDAY, "title": "Trip", "ends_at": "2026-11-28T00:00:00+01:00"}  # 25th-27th
+    client.post("/api/items", json=trip)
+
+    days = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]
+    assert [titles_on(client, day) for day in days] == [[], ["Trip"], ["Trip"], ["Trip"], []]
+
+
+def test_several_days_with_hours_are_on_each_of_them(client: TestClient) -> None:
+    camp = {
+        "type": "event",
+        "title": "Camp",
+        "starts_at": "2026-11-25T18:00:00+01:00",
+        "ends_at": "2026-11-27T12:00:00+01:00",
+    }
+    client.post("/api/items", json=camp)
+
+    days = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]
+    assert [titles_on(client, day) for day in days] == [[], ["Camp"], ["Camp"], ["Camp"], []]
+
+
 def test_event_has_hours_unless_said_otherwise(client: TestClient) -> None:
     event = {"type": "event", "title": "Lecture", "starts_at": "2026-11-25T10:00:00+01:00"}
 
@@ -41,7 +62,7 @@ def test_event_has_hours_unless_said_otherwise(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "data",
     [
-        {**BIRTHDAY, "ends_at": "2026-11-25T10:00:00+01:00"},  # all day has no end hour
+        {**BIRTHDAY, "ends_at": "2026-11-24T00:00:00+01:00"},  # ends before it begins
         {"type": "task", "title": "x", "all_day": True},  # only events have it
     ],
 )
@@ -103,3 +124,18 @@ def test_calendar_apps_get_a_date_without_an_hour(client: TestClient) -> None:
     text = client.get(client.post("/api/calendar-feed").json()["path"]).text
 
     assert f"DTSTART;VALUE=DATE:{tomorrow:%Y%m%d}\r\nSUMMARY:Birthday" in text
+
+
+def test_calendar_apps_get_the_day_after_the_last_one(client: TestClient) -> None:
+    warsaw = ZoneInfo("Europe/Warsaw")
+    first_day = datetime.now(UTC).astimezone(warsaw).date() + timedelta(days=1)
+    end_day = first_day + timedelta(days=3)
+    times = {
+        "starts_at": datetime.combine(first_day, time.min, warsaw).isoformat(),
+        "ends_at": datetime.combine(end_day, time.min, warsaw).isoformat(),
+    }
+    client.post("/api/items", json={**BIRTHDAY, **times})
+
+    text = client.get(client.post("/api/calendar-feed").json()["path"]).text
+
+    assert f"DTEND;VALUE=DATE:{end_day:%Y%m%d}\r\n" in text

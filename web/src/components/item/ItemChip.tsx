@@ -9,15 +9,16 @@ import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
   item: Item
+  day: Date // where it is drawn: an event can take several days
   onSelect: (item: Item) => void
   onToggle?: (item: DayItem) => void // ticked as done, or back; missing where only events are
 }
 
 /** One item as a tile on the calendar. Color: its category, or the person whose it is. */
-export function ItemChip({ item, onSelect, onToggle }: Props) {
+export function ItemChip({ item, day, onSelect, onToggle }: Props) {
   const { label } = ITEM_TYPES[item.type]
   const owner = otherOwner(item)
-  const note = hoursNote(item)
+  const note = hoursNote(item, day)
   const color = owner ? personCssColor(owner) : categoryCssColor(item.category)
 
   let className = 'item-chip'

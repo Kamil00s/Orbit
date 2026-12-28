@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { addDays, toDayString } from '../../components/calendar/days'
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
@@ -9,10 +11,11 @@ type Props = {
   isRequired: boolean
   now: Date
   onChange: (day: string) => void
+  children?: ReactNode // more in the same line: the last day of an event
 }
 
 /** The day: any date from the browser's calendar, or one click for tomorrow. */
-export function DayField({ day, isRequired, now, onChange }: Props) {
+export function DayField({ day, isRequired, now, onChange, children }: Props) {
   const tomorrow = toDayString(addDays(now, 1))
   const isTomorrow = day === tomorrow
   const withoutTomorrow = isRequired ? toDayString(now) : '' // where the second click goes back
@@ -38,6 +41,7 @@ export function DayField({ day, isRequired, now, onChange }: Props) {
           {t('No date')}
         </button>
       )}
+      {children}
     </FormLine>
   )
 }

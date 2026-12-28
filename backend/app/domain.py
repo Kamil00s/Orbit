@@ -117,6 +117,26 @@ class Occurrence:
         )
 
 
+def moved_end(
+    starts_at: datetime,
+    ends_at: datetime | None,
+    new_start: datetime,
+    all_day: bool,
+    timezone: ZoneInfo,
+) -> datetime | None:
+    """When the event ends if it begins at new_start instead of starts_at."""
+    if ends_at is None:
+        return None
+    if not all_day:
+        # The same length every time. Not "the same end hour": at night of the clock change
+        # the end could land before the start.
+        return new_start + (ends_at - starts_at)
+    # Whole days are counted in days, not hours: a day with a clock change has 23 or 25 hours
+    days = ends_at.astimezone(timezone).date() - starts_at.astimezone(timezone).date()
+    end_day = new_start.astimezone(timezone).date() + days
+    return datetime.combine(end_day, time.min, timezone).astimezone(UTC)
+
+
 @dataclass(frozen=True)
 class Series:
     """A repeating event. Its occurrences are never saved: we work them out when asked."""
@@ -126,6 +146,7 @@ class Series:
     repeat: Repeat
     skipped_days: list[date]  # occurrences that were deleted or changed on their own
     timezone: ZoneInfo
+    all_day: bool = False
 
     def occurrences_in(self, slot: TimeSlot) -> list[Occurrence]:
         """Occurrences that overlap with the slot, also those that started before it."""
@@ -174,9 +195,7 @@ class Series:
 
     def _occurrence(self, local_start: datetime) -> Occurrence:
         starts_at = local_start.replace(tzinfo=self.timezone).astimezone(UTC)
-        # The same length every time. Not "the same end hour": at night of the clock change
-        # the end could land before the start.
-        ends_at = starts_at + (self.ends_at - self.starts_at) if self.ends_at is not None else None
+        ends_at = moved_end(self.starts_at, self.ends_at, starts_at, self.all_day, self.timezone)
         return Occurrence(day=local_start.date(), starts_at=starts_at, ends_at=ends_at)
 
 
@@ -725,7 +744,7 @@ class IcsEntry:
     uid: str  # the same in every download, so the calendar app updates it instead of adding a copy
     title: str
     start: datetime | date
-    end: datetime | None = None
+    end: datetime | date | None = None  # for all day: the day after the last one
     location: str | None = None
     notes: str | None = None
 
@@ -969,15 +988,10 @@ def split_series(
         if day in left_out:
             continue
         starts_at = moment.astimezone(UTC)
-        ends_at = None if first.ends_at is None else starts_at + (first.ends_at - first.starts_at)
-        repeat = first.repeat
-        if repeat is not None and repeat.until is not None:  # several days: they move together
-            repeat = replace(repeat, until=day + (repeat.until - first_day))
+        ends_at = moved_end(first.starts_at, first.ends_at, starts_at, first.all_day, timezone)
         uid = f"{first.uid}/{starts_at:%Y%m%dT%H%M%S}"
         events.append(
-            replace(
-                first, uid=uid, starts_at=starts_at, ends_at=ends_at, repeat=repeat, skipped_days=[]
-            )
+            replace(first, uid=uid, starts_at=starts_at, ends_at=ends_at, skipped_days=[])
         )
     return events
 
@@ -1032,8 +1046,6 @@ def convert_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent:
     repeat = read_repeat(entry, with_timezone(entry.start, timezone), timezone)
     if repeat is None:
         return event
-    if event.repeat is not None:  # already used for its several days
-        raise CannotRepeat()
     return replace(event, repeat=repeat)
 
 
@@ -1042,19 +1054,15 @@ def single_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent:
     # .end is worked out by the library, also when the file has a duration instead of an end
     start, end = with_timezone(entry.start, timezone), with_timezone(entry.end, timezone)
     all_day = not isinstance(entry.start, datetime)
-    repeat = None
-    if all_day:
-        last_day = end.date() - timedelta(days=1)  # the file gives the day after the last one
-        if last_day > start.date():
-            # an all-day event takes one day in Orbit, so a holiday is a day repeated daily
-            repeat = Repeat("daily", until=last_day)
+    # The file gives the day after the last one, like Orbit. One whole day needs no end.
+    is_one_day = all_day and end.date() <= start.date() + timedelta(days=1)
     return ImportedEvent(
         uid=ics_uid(entry),
         title=ics_title(entry),
         starts_at=start.astimezone(UTC),
-        ends_at=end.astimezone(UTC) if end > start and not all_day else None,
+        ends_at=end.astimezone(UTC) if end > start and not is_one_day else None,
         all_day=all_day,
-        repeat=repeat,
+        repeat=None,
         location=one_line(entry.get("LOCATION"), LONGEST_LOCATION),
         notes=ics_notes(entry),
         category=ics_category(entry),

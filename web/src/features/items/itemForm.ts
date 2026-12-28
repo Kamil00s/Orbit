@@ -1,6 +1,13 @@
-import type { Item, ItemCreate, ItemType, Repeat } from '../../api/client'
-import { addDays, fromDayString, toDayString, toTimeString, weekdayOf } from '../../components/calendar/days'
-import { isTimed } from '../../components/item/itemTime'
+import type { Item, ItemCreate, ItemType, Repeat, TimedItem } from '../../api/client'
+import {
+  addDays,
+  daysBetween,
+  fromDayString,
+  toDayString,
+  toTimeString,
+  weekdayOf,
+} from '../../components/calendar/days'
+import { isTimed, lastDayOf, takesSeveralDays } from '../../components/item/itemTime'
 import { moveWeekday, type Frequency } from '../../components/item/repeat'
 
 /** What the form holds. Everything is text, like in HTML inputs; empty text = not filled in. */
@@ -9,6 +16,7 @@ export type ItemForm = {
   title: string
   categoryId: string // id as text, because <select> holds text
   day: string // 2026-11-24
+  endDay: string // the last day, when there is more than one
   allDay: boolean // an event without hours
   startTime: string // 10:00
   endTime: string
@@ -26,6 +34,7 @@ export const EMPTY_FORM: ItemForm = {
   title: '',
   categoryId: '',
   day: '',
+  endDay: '',
   allDay: false,
   startTime: '',
   endTime: '',
@@ -79,11 +88,18 @@ export function formForItem(item: Item): ItemForm {
     until: repeat?.until ?? '',
     guestIds: item.guests.map((guest) => guest.user.id),
     day: toDayString(start),
+    endDay: takesSeveralDays(item) ? endDayOf(item) : '',
     allDay: item.all_day,
     location: item.location ?? '',
     startTime: item.all_day ? '' : toTimeString(start), // unticking "all day" asks for an hour
-    endTime: item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
+    endTime: item.all_day || item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
   }
+}
+
+function endDayOf(item: TimedItem): string {
+  // an event until 00:00 ends on the new day, so that the date and the hour say the same moment
+  if (item.all_day || item.ends_at === null) return toDayString(lastDayOf(item))
+  return toDayString(new Date(item.ends_at))
 }
 
 /** A task to be put in the calendar -> an event on its day; the hour is still to be chosen.
@@ -94,11 +110,14 @@ export function formForPlanning(item: Item, now: Date): ItemForm {
   return { ...form, type: 'event', day: form.day > today ? form.day : today }
 }
 
-/** The same form on another day. A weekly event moves its weekday too. */
+/** The same form on another day. The last day and the weekday of a weekly event move with it. */
 export function withDay(form: ItemForm, day: string): ItemForm {
   if (form.day === '' || day === '') return { ...form, day }
-  const weekdays = moveWeekday(form.weekdays, fromDayString(form.day), fromDayString(day))
-  return { ...form, day, weekdays }
+  const [from, to] = [fromDayString(form.day), fromDayString(day)]
+  const weekdays = moveWeekday(form.weekdays, from, to)
+  if (form.endDay === '') return { ...form, day, weekdays }
+  const endDay = toDayString(addDays(fromDayString(form.endDay), daysBetween(from, to)))
+  return { ...form, day, endDay, weekdays }
 }
 
 /** Chosen weekdays. The event's own day always counts, so it can't be left out. */
@@ -145,7 +164,7 @@ export function copyOf(item: Item): ItemCreate {
     return { ...data, parent_id: isTimed(item) ? null : (item.parent?.id ?? null) } // stays a step
   }
   if (!isTimed(item)) return data
-  // The form knows only hours and minutes, and an end at most a day later. Keep the exact times.
+  // The form knows only hours and minutes, without seconds. Keep the exact times.
   return { ...data, starts_at: item.starts_at, ends_at: item.ends_at }
 }
 
@@ -157,8 +176,14 @@ function textOrNull(text: string): string | null {
 /** Local hours become UTC here (toISOString). */
 function buildTimes(form: ItemForm) {
   if (form.allDay) {
-    // the midnight that begins this day; the hours typed before are not sent
-    return { starts_at: fromDayString(form.day).toISOString(), ends_at: null, all_day: true }
+    // From the midnight that begins the first day to the one that ends the last day.
+    // The hours typed before are not sent.
+    const end = form.endDay === '' ? null : addDays(fromDayString(form.endDay), 1)
+    return {
+      starts_at: fromDayString(form.day).toISOString(),
+      ends_at: end && end.toISOString(),
+      all_day: true,
+    }
   }
   const start = new Date(`${form.day}T${form.startTime}`) // no "Z" at the end = local time
   return {
@@ -168,8 +193,9 @@ function buildTimes(form: ItemForm) {
   }
 }
 
-/** 22:00–01:00 means the end is on the next day. */
+/** Without a last day, 22:00–01:00 means the end is on the next day. */
 function endAfter(start: Date, form: ItemForm): Date {
+  if (form.endDay !== '') return new Date(`${form.endDay}T${form.endTime}`)
   const end = new Date(`${form.day}T${form.endTime}`)
   return end > start ? end : addDays(end, 1)
 }

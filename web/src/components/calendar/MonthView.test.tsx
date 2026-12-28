@@ -47,7 +47,7 @@ function task(id: number, title: string, day: string | null): Item {
   }
 }
 
-function renderMonth(items: Item[]) {
+function renderMonth(items: Item[], now = NOVEMBER) {
   const callbacks = {
     onSelectItem: vi.fn(),
     onToggleItem: vi.fn(),
@@ -56,7 +56,7 @@ function renderMonth(items: Item[]) {
   }
   const days = monthDays(NOVEMBER)
   const { container } = render(
-    <MonthView month={NOVEMBER} days={days} items={items} now={NOVEMBER} {...callbacks} />,
+    <MonthView month={NOVEMBER} days={days} items={items} now={now} {...callbacks} />,
   )
   const squares = container.querySelectorAll('.month-day')
   const square = (day: string) => squares[days.findIndex((date) => toDayString(date) === day)]
@@ -69,6 +69,12 @@ test('empty month: six weeks, today marked, other months dimmed', () => {
   expect(squares.length).toBe(42)
   expect(square('2026-11-24').className).toBe('month-day month-day--today')
   expect(square('2026-12-01').className).toBe('month-day month-day--outside')
+})
+
+test('today is marked also when it belongs to another month', () => {
+  const { square } = renderMonth([], new Date('2026-12-01T12:00'))
+
+  expect(square('2026-12-01').className).toContain('month-day--today')
 })
 
 test('items sit on their days; without a day nowhere', () => {

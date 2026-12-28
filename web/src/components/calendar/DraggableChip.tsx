@@ -2,7 +2,8 @@ import { useDraggable } from '@dnd-kit/core'
 
 import type { DayItem, Item } from '../../api/client'
 import { ItemChip } from '../item/ItemChip'
-import { canBeMoved } from '../item/itemTime'
+import { canBeMoved, isTimed, lastDayOf, takesSeveralDays } from '../item/itemTime'
+import { startOfDay } from './days'
 import { dragId, type DragData } from './dragData'
 
 type Props = {
@@ -22,13 +23,21 @@ export function DraggableChip({ item, day, onSelect, onToggle }: Props) {
     disabled: !canBeMoved(item),
   })
 
+  let className = 'draggable'
+  if (isDragging) className += ' draggable--active'
+  if (isTimed(item) && takesSeveralDays(item)) {
+    // several days: tiles without rounded corners between them look like one long bar
+    if (startOfDay(new Date(item.starts_at)) < day) className += ' draggable--began-before'
+    if (lastDayOf(item) > day) className += ' draggable--goes-on'
+  }
+
   return (
     <div
       ref={setNodeRef}
-      className={isDragging ? 'draggable draggable--active' : 'draggable'}
+      className={className}
       {...listeners}
     >
-      <ItemChip item={item} onSelect={onSelect} onToggle={onToggle} />
+      <ItemChip item={item} day={day} onSelect={onSelect} onToggle={onToggle} />
     </div>
   )
 }

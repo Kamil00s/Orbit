@@ -60,7 +60,8 @@ class Item(Base):
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # An event without hours, like a birthday. starts_at is then the midnight that begins the
-    # day, so everything that works with starts_at works here too; ends_at stays empty.
+    # day, so everything that works with starts_at works here too. ends_at is the midnight that
+    # ends the last day, or empty when there is only one day.
     all_day: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Where it happens, in the user's own words ("Gym", "room 204"). Only events have it.
     location: Mapped[str | None] = mapped_column(String(200))

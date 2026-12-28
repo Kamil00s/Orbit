@@ -6,8 +6,10 @@ import type { ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
 
-/** From – to, or the whole day. Of the hours only the start is required. */
+/** From – to, or the whole day. The end is required only when it is on another day. */
 export function HoursFields({ form, onChange }: Props) {
+  const isEndRequired = form.endDay !== ''
+
   return (
     <FormLine sign={<Icon name="clock" />}>
       {!form.allDay && (
@@ -26,7 +28,8 @@ export function HoursFields({ form, onChange }: Props) {
             type="time"
             value={form.endTime}
             onChange={(event) => onChange({ endTime: event.target.value })}
-            aria-label={t('To (optional)')}
+            aria-label={isEndRequired ? t('To') : t('To (optional)')}
+            required={isEndRequired}
           />
         </>
       )}
