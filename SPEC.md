@@ -215,7 +215,7 @@ zadzwonić do dziekanatu
 
 ## 7. Interfejs
 
-- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu.
+- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu. Na laptopie dzień, tydzień lub miesiąc zmienia się też przesunięciem dwóch palców w bok na touchpadzie.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski albo polski, przełącznik w pasku po lewej. Za pierwszym razem taki, jak w przeglądarce; wybór pamięta przeglądarka. Szybkie dodawanie rozumie na razie tylko polskie zdania.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie.

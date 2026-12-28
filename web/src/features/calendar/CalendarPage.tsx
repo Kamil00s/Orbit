@@ -15,6 +15,7 @@ import { useMe } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useSharedEvents } from '../../hooks/useSharing'
 import { useSwipe } from '../../hooks/useSwipe'
+import { useTouchpadSwipe } from '../../hooks/useTouchpadSwipe'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { formForDay, formForEvent, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
@@ -65,6 +66,7 @@ export function CalendarPage({ people, visible, onDeleted }: Props) {
   const goToToday = () => changeDay(startOfDay(now))
   const goForward = () => changeDay(move(day, 1))
   const swipe = useSwipe(goForward, goBack) // to the left = forward, like turning a page
+  const touchpadSwipe = useTouchpadSwipe(goForward, goBack)
   useShortcuts({
     arrowleft: goBack,
     arrowright: goForward,
@@ -75,7 +77,8 @@ export function CalendarPage({ people, visible, onDeleted }: Props) {
   })
 
   return (
-    <main className="calendar-page">
+    // on <main>, not on the view: the view disappears for a moment while new days are loading
+    <main className="calendar-page" {...touchpadSwipe}>
       <div className="calendar-top">
         <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
         <QuickAdd shownDays={days} onShowDay={changeDay} />

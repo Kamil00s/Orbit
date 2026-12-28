@@ -26,7 +26,9 @@ export const ENGLISH_STEPS: TourStep[] = [
   {
     target: 'navigation',
     title: 'Moving around',
-    text: 'Go back, forward or to today, and choose a day, a week or a month.',
+    text:
+      'Go back, forward or to today, and choose a day, a week or a month. You can also swipe ' +
+      'sideways: with a finger on a phone, with two fingers on a touchpad.',
   },
   {
     target: 'calendar',
@@ -109,7 +111,9 @@ export const POLISH_STEPS: TourStep[] = [
   {
     target: 'navigation',
     title: 'Poruszanie się',
-    text: 'Przejdź wstecz, dalej albo do dziś i wybierz dzień, tydzień lub miesiąc.',
+    text:
+      'Przejdź wstecz, dalej albo do dziś i wybierz dzień, tydzień lub miesiąc. Możesz też ' +
+      'przesunąć w bok: palcem na telefonie, dwoma palcami na touchpadzie.',
   },
   {
     target: 'calendar',
