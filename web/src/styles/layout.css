@@ -15,11 +15,12 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 20px;
   min-height: 0;
   padding: var(--space-3);
   background: var(--color-sidebar);
   overflow-y: auto;
+  scrollbar-width: thin; /* seen only when there are many categories */
 }
 
 .sidebar .sidebar__more {
@@ -30,7 +31,7 @@
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 20px;
 }
 
 .sidebar__waiting:empty {
@@ -112,6 +113,10 @@
 .sidebar__empty {
   margin: var(--space-1) var(--space-2);
   font-size: 0.85rem;
+}
+
+.sidebar__pair {
+  display: flex; /* two short buttons in one line */
 }
 
 .sidebar__bottom {
@@ -408,4 +413,58 @@
   gap: var(--space-3);
   color: var(--color-text-muted);
   font-size: 0.8rem;
+}
+
+/* one of the nearest events: the title, and under it when */
+.next-event {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block: 3px;
+}
+
+.next-event .sidebar__name {
+  flex: 1; /* takes the rest of the first line, so "when" goes to the second */
+}
+
+.next-event__when {
+  width: 100%;
+  padding-left: 18px; /* under the title, not under the dot */
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.search__field {
+  width: 100%;
+}
+
+.search__results {
+  max-height: 50vh;
+  margin-top: var(--space-2);
+  overflow-y: auto;
+}
+
+.search__result {
+  display: grid;
+  width: 100%;
+  padding: var(--space-2);
+  background: none;
+  color: var(--color-text);
+  border: none;
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.search__result:hover,
+.search__result:focus-visible {
+  background: var(--color-bg);
+  outline: none;
+}
+
+.search__when {
+  padding-left: 14px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
 }

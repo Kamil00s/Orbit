@@ -89,6 +89,22 @@ export function shortDay(day: Date): string {
   return day.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
+/** Fri 27 Nov 2026 */
+export function shortDayWithYear(day: Date): string {
+  return day.toLocaleDateString(LOCALE, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+/** How many midnights are between them. Rounded, because a day can have 23 or 25 hours. */
+export function daysBetween(first: Date, last: Date): number {
+  const milliseconds = startOfDay(last).getTime() - startOfDay(first).getTime()
+  return Math.round(milliseconds / (24 * 60 * 60 * 1000))
+}
+
 /** 23–29 Nov, or 30 Nov – 6 Dec */
 export function shortWeek(monday: Date): string {
   const sunday = addDays(monday, 6)

@@ -25,7 +25,7 @@ export function StatsPage() {
         {activities.isError && <ErrorMessage error={activities.error} />}
         {activities.isSuccess && shown === undefined && (
           <p className="status">
-            {t('Nothing to count yet. An event that happened at least twice, like “siłownia”, shows up here by itself.')}
+            {t('Nothing to count yet. An event that happened at least twice, like “gym”, shows up here by itself.')}
           </p>
         )}
         {shown !== undefined && (

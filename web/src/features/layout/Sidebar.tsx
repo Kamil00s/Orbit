@@ -12,6 +12,7 @@ export type View = 'calendar' | 'tasks' | 'stats'
 type Props = {
   view: View
   onChangeView: (view: View) => void
+  onOpenSearch: () => void
   onOpenFeed: () => void
   onStartTour: () => void
   onLogout: () => void
@@ -26,7 +27,15 @@ const VIEWS: { name: View; label: string; icon: IconName }[] = [
 
 /** On a computer: a column on the left. On a phone (phone.css): tabs at the bottom, and the rest
  * of the column becomes a screen opened with the "More" button. */
-export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout, children }: Props) {
+export function Sidebar({
+  view,
+  onChangeView,
+  onOpenSearch,
+  onOpenFeed,
+  onStartTour,
+  onLogout,
+  children,
+}: Props) {
   const { theme, toggleTheme } = useTheme()
   const [isMenuOpen, setIsMenuOpen] = useState(false) // matters only on a phone
   const invitations = useInvitations()
@@ -61,6 +70,10 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
             {label}
           </button>
         ))}
+        <button className="sidebar__item" type="button" onClick={onOpenSearch}>
+          <Icon name="search" />
+          {t('Search')}
+        </button>
         <button
           className="sidebar__item sidebar__more"
           type="button"
@@ -79,15 +92,22 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
         </div>
         {children}
         <div className="sidebar__bottom">
-          <button className="sidebar__item" type="button" onClick={toggleTheme}>
-            <Icon name="theme" />
-            {theme === 'dark' ? t('Light theme') : t('Dark theme')}
-          </button>
-          <button className="sidebar__item" type="button" onClick={switchLanguage}>
-            <Icon name="language" />
-            {/* the name of the other language, in that language, so everyone can find it */}
-            {LANGUAGE === 'pl' ? 'English' : 'Polski'}
-          </button>
+          <div className="sidebar__pair">
+            <button
+              className="sidebar__item"
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? t('Light theme') : t('Dark theme')}
+            >
+              <Icon name="theme" />
+              {theme === 'dark' ? t('Light') : t('Dark')}
+            </button>
+            <button className="sidebar__item" type="button" onClick={switchLanguage}>
+              <Icon name="language" />
+              {/* the name of the other language, in that language, so everyone can find it */}
+              {LANGUAGE === 'pl' ? 'English' : 'Polski'}
+            </button>
+          </div>
           <button
             className="sidebar__item"
             type="button"

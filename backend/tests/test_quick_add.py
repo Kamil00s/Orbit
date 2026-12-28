@@ -219,3 +219,73 @@ def test_wrong_text_is_rejected(client: TestClient, text: str) -> None:
 
 def test_quick_add_needs_login(anon_client: TestClient) -> None:
     assert anon_client.post("/api/items/quick-add", json={"text": "x"}).status_code == 401
+
+
+# --- English: the same sentences ---
+
+
+@pytest.mark.parametrize(
+    ("text", "day"),
+    [
+        ("x today", date(2026, 11, 24)),
+        ("x for tomorrow", date(2026, 11, 25)),
+        ("x the day after tomorrow", date(2026, 11, 26)),
+        ("x by Friday", date(2026, 11, 27)),
+        ("x on mon", date(2026, 11, 30)),
+        ("x in 3 days", date(2026, 11, 27)),
+        ("x in a week", date(2026, 12, 1)),
+        ("x 12 February", date(2027, 2, 12)),
+        ("x on the 3rd of May", None),  # "the" is not understood, but nothing gets lost
+        ("x 3rd of May", date(2027, 5, 3)),
+        ("x Feb 12th, 2028", date(2028, 2, 12)),
+        ("February 12 x", date(2027, 2, 12)),
+    ],
+)
+def test_days_in_english(text: str, day: date | None) -> None:
+    parsed = parse(text)
+
+    if day is not None:
+        assert (parsed.type, parsed.title, parsed.due_at) == ("task", "x", day)
+    else:
+        assert parsed.title == "x on the"
+
+
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        ("x tomorrow 9:00", local(11, 25, 9), None),
+        ("x tomorrow at 17", local(11, 25, 17), None),
+        ("x tomorrow from 10 to 12", local(11, 25, 10), local(11, 25, 12)),
+        ("x tomorrow 9am", local(11, 25, 9), None),
+        ("x tomorrow at 9:30 PM", local(11, 25, 21, 30), None),
+        ("x tomorrow 5-6:30pm", local(11, 25, 17), local(11, 25, 18, 30)),
+        ("x tomorrow 11-1pm", local(11, 25, 11), local(11, 25, 13)),
+        ("x tomorrow 10am to 12pm", local(11, 25, 10), local(11, 25, 12)),
+        ("x tomorrow 12am", local(11, 25, 0), None),
+        ("x February 12 10-12", local(2, 12, 10, year=2027), local(2, 12, 12, year=2027)),
+    ],
+)
+def test_hours_in_english(text: str, start: datetime, end: datetime | None) -> None:
+    assert parse(text) == QuickAdd("event", "x", starts_at=start, ends_at=end)
+
+
+@pytest.mark.parametrize(
+    ("text", "repeat", "start"),
+    [
+        ("Mon Wed Fri 7:00 x", Repeat("weekly", weekdays=(0, 2, 4)), local(11, 25, 7)),
+        ("x every Wednesday 10:00", Repeat("weekly", weekdays=(2,)), local(11, 25, 10)),
+        ("x Tuesdays and Thursdays 6pm", Repeat("weekly", weekdays=(1, 3)), local(11, 24, 18)),
+        ("daily 8:00 x", Repeat("daily"), local(11, 25, 8)),
+    ],
+)
+def test_repeating_in_english(text: str, repeat: Repeat, start: datetime) -> None:
+    assert parse(text) == QuickAdd("event", "x", starts_at=start, repeat=repeat)
+
+
+@pytest.mark.parametrize("text", ["buy 10 to 12 eggs", "monitor", "x 13pm", "I am here", "x may"])
+def test_english_words_that_are_not_a_time(text: str) -> None:
+    assert parse(text) == QuickAdd("task", text)
+
+
+def test_only_an_hour_is_a_title_as_it_was_typed() -> None:
+    assert parse("5pm").title == "5pm"

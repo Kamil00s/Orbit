@@ -34,7 +34,7 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
       <div className="tasks-page__content">
         <h1 className="page__title">{t('Tasks')}</h1>
         <div className="add-bar">
-          <QuickAdd placeholder={t('Add a task: zakupy jutro')} />
+          <QuickAdd placeholder={t('Add a task: shopping tomorrow')} />
           <AddButton label={t('New task')} onClick={() => setIsAdding(true)} />
         </div>
         {(setCompleted.isError || deleteItem.isError) && (

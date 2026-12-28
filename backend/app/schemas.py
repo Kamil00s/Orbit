@@ -227,6 +227,10 @@ class CompletedWrite(BaseModel):
     completed: bool
 
 
+class SearchText(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class QuickAddText(BaseModel):
     """One sentence, like "lekarz jutro 9:00"."""
 

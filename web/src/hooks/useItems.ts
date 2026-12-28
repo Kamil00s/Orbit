@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   createItem,
@@ -6,6 +6,7 @@ import {
   deleteOccurrence,
   fetchDayItems,
   fetchItemsBetween,
+  searchItems,
   setCompleted,
   updateItem,
   updateOccurrence,
@@ -37,6 +38,16 @@ export function useItemsBetween(first: Date, last: Date) {
 /** Everything without an hour (the Tasks tab). */
 export function useDayItems() {
   return useQuery({ queryKey: DAY_ITEMS_KEY, queryFn: fetchDayItems })
+}
+
+/** Finds items by a text. The key starts with 'items', so an edited result refreshes itself. */
+export function useSearchItems(text: string) {
+  return useQuery({
+    queryKey: [...ITEMS_KEY, 'search', text],
+    queryFn: () => searchItems(text),
+    enabled: text !== '', // nothing typed -> don't ask
+    placeholderData: keepPreviousData, // the old results stay until the new ones come: no flicker
+  })
 }
 
 /** Adding an item. After success the lists are marked stale, so they refetch themselves. */

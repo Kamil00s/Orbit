@@ -2,7 +2,7 @@ import hashlib
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any, get_args
 from zoneinfo import ZoneInfo
 
@@ -141,6 +141,8 @@ class InvalidDayRange(AppError):
 
 # --- items ---
 
+MOST_FOUND = 50  # search results; whoever gets more will type another letter
+
 
 def series_of(item: Item, timezone: ZoneInfo) -> Series | None:
     """The repeating event as a domain object, or None when it doesn't repeat."""
@@ -253,6 +255,27 @@ class ItemService:
     def list_day_items(self) -> list[Item]:
         """Things without an hour, done or not (the Tasks tab)."""
         return repository.list_day_items(self.session, self.user.id)
+
+    def search(self, text: str) -> list[Item | EventRead]:
+        """Items with this text, the closest to now first. A series is found once."""
+        items = repository.search_items(self.session, self.user.id, text)
+        now = self.now()
+
+        def distance(item: Item | EventRead) -> timedelta:
+            if item.starts_at is not None:
+                return abs(item.starts_at - now)
+            if isinstance(item, EventRead) or item.due_at is None:
+                return timedelta()  # a task without a day is always current
+            return abs(datetime.combine(item.due_at, time.min, self.timezone) - now)
+
+        return sorted(map(self._as_found, items), key=distance)[:MOST_FOUND]
+
+    def _as_found(self, item: Item) -> Item | EventRead:
+        """The same as in the calendar: a day of the series, and someone else's event as a guest."""
+        series = series_of(item, self.timezone)
+        nearest = None if series is None else series.nearest_to(self.now())
+        shown = item if nearest is None else occurrence_read(item, nearest)
+        return shown if item.owner_id == self.user.id else as_guest(shown, item.owner)
 
     def list_common_locations(self) -> list[str]:
         """Suggestions for the form. A repeating event is one row, so it counts once."""

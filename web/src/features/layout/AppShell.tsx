@@ -9,16 +9,19 @@ import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
 import { Feed } from '../feed/Feed'
 import { UndoDelete } from '../items/UndoDelete'
+import { Search } from '../search/Search'
 import { CalendarsSection } from '../sharing/CalendarsSection'
 import { StatsPage } from '../stats/StatsPage'
 import { TasksPage } from '../tasks/TasksPage'
 import { Tour } from '../tour/Tour'
+import { NextEvents } from '../upcoming/NextEvents'
 import { Sidebar, type View } from './Sidebar'
 
 /** Everything after login: the sidebar and the chosen tab. The calendar is home. */
 export function AppShell() {
   const [view, setView] = useState<View>('calendar')
   const [isFeedOpen, setIsFeedOpen] = useState(false)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isTourOpen, setIsTourOpen] = useState(false)
   const [deletedItem, setDeletedItem] = useState<Item | null>(null) // can still be undone
   const logout = useLogout()
@@ -30,17 +33,19 @@ export function AppShell() {
     setView('calendar') // most bubbles point at the calendar
     setIsTourOpen(true)
   }
-  useShortcuts({ '?': startTour })
+  useShortcuts({ '?': startTour, '/': () => setIsSearchOpen(true) })
 
   return (
     <div className="app-shell">
       <Sidebar
         view={view}
         onChangeView={setView}
+        onOpenSearch={() => setIsSearchOpen(true)}
         onOpenFeed={() => setIsFeedOpen(true)}
         onStartTour={startTour}
         onLogout={() => logout.mutate()}
       >
+        <NextEvents onDeleted={setDeletedItem} />
         <CalendarsSection
           people={people}
           visible={visible}
@@ -58,6 +63,9 @@ export function AppShell() {
       {deletedItem !== null && (
         // key: another deleted thing gets a fresh message
         <UndoDelete key={deletedItem.id} item={deletedItem} onClose={() => setDeletedItem(null)} />
+      )}
+      {isSearchOpen && (
+        <Search onDeleted={setDeletedItem} onClose={() => setIsSearchOpen(false)} />
       )}
       {isFeedOpen && <Feed onClose={() => setIsFeedOpen(false)} />}
       {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}

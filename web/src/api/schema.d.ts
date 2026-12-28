@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Items
+         * @description Items with this text in the title, location or notes, the closest to now first.
+         */
+        post: operations["search_items_api_items_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/import": {
         parameters: {
             query?: never;
@@ -762,6 +782,11 @@ export interface components {
             /** Until */
             until?: string | null;
         };
+        /** SearchText */
+        SearchText: {
+            /** Text */
+            text: string;
+        };
         /** ShareCreate */
         ShareCreate: {
             /** Username */
@@ -1145,6 +1170,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventCreate-Output"] | components["schemas"]["TaskCreate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_items_api_items_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["EventRead"] | components["schemas"]["TaskRead"])[];
                 };
             };
             /** @description Validation Error */

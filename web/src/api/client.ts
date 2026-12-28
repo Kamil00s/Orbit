@@ -88,6 +88,11 @@ export function fetchDayItems(): Promise<DayItem[]> {
   return request('/api/items/without-hours')
 }
 
+/** Items with this text in the title, location or notes, the closest to now first. */
+export function searchItems(text: string): Promise<Item[]> {
+  return sendJson('POST', '/api/items/search', { text })
+}
+
 /** Where my events usually are, the most frequent first. */
 export function fetchLocations(): Promise<string[]> {
   return request('/api/items/locations')

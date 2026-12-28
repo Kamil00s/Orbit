@@ -17,7 +17,7 @@ type Props = {
 
 /** Connects the quick add field with the server, which reads the sentence. */
 export function QuickAdd({
-  placeholder = t('Quick add: lekarz jutro 9:00'),
+  placeholder = t('Quick add: dentist tomorrow 9:00'),
   shownDays = [],
   onShowDay,
 }: Props) {

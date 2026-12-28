@@ -36,6 +36,8 @@ export const PL = {
   Tasks: 'Zadania',
   Stats: 'Statystyki',
   More: 'Więcej',
+  Light: 'Jasny',
+  Dark: 'Ciemny',
   'Light theme': 'Jasny motyw',
   'Dark theme': 'Ciemny motyw',
   'Calendar apps': 'Inne kalendarze',
@@ -87,7 +89,7 @@ export const PL = {
   'Could not undo: {error}': 'Nie udało się cofnąć: {error}',
   'Deleted “{title}”': 'Usunięto „{title}”',
   'Quick add': 'Szybkie dodawanie',
-  'Quick add: lekarz jutro 9:00': 'Szybkie dodawanie: lekarz jutro 9:00',
+  'Quick add: dentist tomorrow 9:00': 'Szybkie dodawanie: lekarz jutro 9:00',
   'Added: {what}': 'Dodano: {what}',
   'no date': 'bez daty',
 
@@ -125,8 +127,16 @@ export const PL = {
   '“Only this event” keeps the way it repeats unchanged.':
     '„Tylko to wydarzenie” nie zmienia sposobu powtarzania.',
 
+  // next events and search
+  'Next events': 'Następne wydarzenia',
+  'Nothing planned.': 'Nic nie zaplanowano.',
+  'in {count} days': 'za {count} dni',
+  Search: 'Szukaj',
+  'Title, location or notes': 'Tytuł, miejsce albo notatka',
+  'Nothing found.': 'Nic nie znaleziono.',
+
   // tasks
-  'Add a task: zakupy jutro': 'Dodaj zadanie: zakupy jutro',
+  'Add a task: shopping tomorrow': 'Dodaj zadanie: zakupy jutro',
   'No tasks yet. Add the first one above.': 'Nie ma jeszcze zadań. Dodaj pierwsze powyżej.',
   'All done.': 'Wszystko zrobione.',
   Upcoming: 'Nadchodzące',
@@ -198,7 +208,7 @@ export const PL = {
   'Not imported:': 'Nie zaimportowano:',
 
   // stats
-  'Nothing to count yet. An event that happened at least twice, like “siłownia”, shows up here by itself.':
+  'Nothing to count yet. An event that happened at least twice, like “gym”, shows up here by itself.':
     'Nie ma jeszcze czego liczyć. Wydarzenie, które odbyło się co najmniej dwa razy, np. „siłownia”, pojawi się tu samo.',
   'This week': 'W tym tygodniu',
   'This month': 'W tym miesiącu',

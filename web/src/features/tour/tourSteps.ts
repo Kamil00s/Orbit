@@ -19,7 +19,8 @@ export const ENGLISH_STEPS: TourStep[] = [
     target: 'quick-add',
     title: 'Quick add',
     text:
-      'Write a sentence in Polish, like “lekarz jutro 9:00” or “pn śr pt 7:00 siłownia”. ' +
+      'Write a sentence, like “dentist tomorrow 9:00” or “Mon Wed Fri 7:00 gym”; Polish works ' +
+      'too. ' +
       'Below the field you see what Orbit understood; “Add” saves it. The + opens a window ' +
       'with all the fields.',
   },
@@ -60,6 +61,16 @@ export const ENGLISH_STEPS: TourStep[] = [
       'didn’t go, delete that one event and it won’t count.',
   },
   {
+    target: 'tabs',
+    title: 'Search',
+    text: 'Finds anything by its title, location or notes, also things from long ago.',
+  },
+  {
+    target: 'next-events',
+    title: 'Next events',
+    text: 'What is coming and in how many days. Something that repeats is here only once.',
+  },
+  {
     target: 'calendars',
     title: 'Shared calendars',
     text:
@@ -91,7 +102,7 @@ export const ENGLISH_STEPS: TourStep[] = [
     needsKeyboard: true,
     text:
       'N: quick add · T: today · ← →: back and forward · D, W, M: day, week, month · ' +
-      '?: this guide.',
+      '/: search · ?: this guide.',
   },
 ]
 
@@ -105,7 +116,8 @@ export const POLISH_STEPS: TourStep[] = [
     target: 'quick-add',
     title: 'Szybkie dodawanie',
     text:
-      'Napisz zwykłe zdanie, np. „lekarz jutro 9:00” albo „pn śr pt 7:00 siłownia”. Pod polem ' +
+      'Napisz zwykłe zdanie, np. „lekarz jutro 9:00” albo „pn śr pt 7:00 siłownia”; angielski też ' +
+      'działa. Pod polem ' +
       'widzisz, co Orbit zrozumiał; „Dodaj” to zapisuje. Plus otwiera okno ze wszystkimi polami.',
   },
   {
@@ -145,6 +157,16 @@ export const POLISH_STEPS: TourStep[] = [
       'któreś się nie odbyło, usuń je, a nie będzie liczone.',
   },
   {
+    target: 'tabs',
+    title: 'Szukaj',
+    text: 'Znajduje wszystko po tytule, miejscu albo notatce, także rzeczy sprzed dawna.',
+  },
+  {
+    target: 'next-events',
+    title: 'Następne wydarzenia',
+    text: 'Co się zbliża i za ile dni. To, co się powtarza, jest tu tylko raz.',
+  },
+  {
     target: 'calendars',
     title: 'Wspólne kalendarze',
     text:
@@ -176,7 +198,7 @@ export const POLISH_STEPS: TourStep[] = [
     needsKeyboard: true,
     text:
       'N: szybkie dodawanie · T: dziś · ← →: wstecz i dalej · D, W, M: dzień, tydzień, miesiąc · ' +
-      '?: ten przewodnik.',
+      '/: szukaj · ?: ten przewodnik.',
   },
 ]
 

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, delete, select
+from sqlalchemy import ColumnElement, delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot
@@ -53,6 +53,17 @@ def list_day_items(session: Session, owner_id: int) -> list[Item]:
     """Everything without an hour: the earliest day first, no day at the end."""
     query = select(Item).where(is_own(owner_id), Item.starts_at.is_(None))
     return list(session.scalars(query.order_by(Item.due_at.nulls_last(), Item.id)))
+
+
+def search_items(session: Session, user_id: int, text: str) -> list[Item]:
+    """My items, and events I said yes to, with this text in the title, location or notes."""
+    # autoescape: % and _ have a special meaning in LIKE; here they are ordinary characters
+    has_text = [
+        column.icontains(text, autoescape=True)
+        for column in (Item.title, Item.location, Item.notes)
+    ]
+    query = select(Item).where(is_own(user_id) | is_accepted_by(user_id), or_(*has_text))
+    return list(session.scalars(query.order_by(Item.id)))
 
 
 def list_locations(session: Session, owner_id: int) -> list[str]:

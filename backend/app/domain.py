@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
@@ -138,16 +139,28 @@ class Series:
         found = self._between(day, day)
         return found[0] if found else None
 
+    def nearest_to(self, now: datetime) -> Occurrence | None:
+        """The next occurrence, or the last one when the series is over."""
+        local_now = now.astimezone(self.timezone).replace(tzinfo=None)
+        for moment in self._rule().xafter(local_now, inc=True):
+            if moment.date() not in self.skipped_days:
+                return self._occurrence(moment)
+        first_day = self.starts_at.astimezone(self.timezone).date()
+        past = self._between(first_day, local_now.date())
+        return past[-1] if past else None
+
     def has_occurrence_before(self, day: date) -> bool:
         first_day = self.starts_at.astimezone(self.timezone).date()
         return len(self._between(first_day, day - timedelta(days=1))) > 0
 
-    def _between(self, first_day: date, last_day: date) -> list[Occurrence]:
+    def _rule(self) -> rrule | rruleset:
         # The rule is worked out on the clock on the wall (no timezone), and only then we ask
         # what moment that is. That's why 10:00 stays 10:00 after the clock change.
         local_start = self.starts_at.astimezone(self.timezone).replace(tzinfo=None)
-        rule = rrulestr(str(self.repeat), dtstart=local_start)
-        moments = rule.between(
+        return rrulestr(str(self.repeat), dtstart=local_start)
+
+    def _between(self, first_day: date, last_day: date) -> list[Occurrence]:
+        moments = self._rule().between(
             datetime.combine(first_day, time.min),
             datetime.combine(last_day, time.max),
             inc=True,  # include the edges
@@ -166,46 +179,89 @@ class Series:
 
 # --- quick add: "egzamin z analizy 12 lutego" -> an event or a task, and when ---
 
-MONTHS = (
+# Polish and English words together: a sentence can be in either, whatever language the page has.
+ENGLISH_MONTHS = (  # from January
+    "january|jan",
+    "february|feb",
+    "march|mar",
+    "april|apr",
+    "may",
+    "june|jun",
+    "july|jul",
+    "august|aug",
+    "september|sept|sep",
+    "october|oct",
+    "november|nov",
+    "december|dec",
+)
+POLISH_MONTHS = (
     "stycznia lutego marca kwietnia maja czerwca "
     "lipca sierpnia września października listopada grudnia"
 ).split()
+MONTHS = [f"{pl}|{en}" for pl, en in zip(POLISH_MONTHS, ENGLISH_MONTHS, strict=True)]
 WEEKDAYS = (  # from Monday; every form that people write
-    "pn|pon|poniedziałek|poniedziałku|poniedziałki",
-    "wt|wtorek|wtorku|wtorki",
-    "śr|środa|środę|środy",
-    "czw|czwartek|czwartku|czwartki",
-    "pt|piątek|piątku|piątki",
-    "sob|sobota|sobotę|soboty",
-    "nd|ndz|niedziela|niedzielę|niedzieli|niedziele",
+    "pn|pon|poniedziałek|poniedziałku|poniedziałki|monday|mondays|mon",
+    "wt|wtorek|wtorku|wtorki|tuesday|tuesdays|tues|tue",
+    "śr|środa|środę|środy|wednesday|wednesdays|wed",
+    "czw|czwartek|czwartku|czwartki|thursday|thursdays|thurs|thu",
+    "pt|piątek|piątku|piątki|friday|fridays|fri",
+    "sob|sobota|sobotę|soboty|saturday|saturdays|sat",
+    "nd|ndz|niedziela|niedzielę|niedzieli|niedziele|sunday|sundays|sun",
 )
 RELATIVE_DAYS = {"dziś": 0, "dzisiaj": 0, "jutro": 1, "jutra": 1, "pojutrze": 2}
+RELATIVE_DAYS |= {"today": 0, "tomorrow": 1, "the day after tomorrow": 2, "day after tomorrow": 2}
 QuickAddType = Literal["event", "task"]
 
 # Regular expressions: patterns of text. (?:...) groups without remembering, (...) remembers,
 # \b and (?!\w) = the word starts/ends here, so "pt" is not found inside "optyk".
 CLOCK = r"([01]?\d|2[0-3]):([0-5]\d)"
 HOUR = r"([01]?\d|2[0-3])(?::([0-5]\d))?"  # like CLOCK, but ":30" may be missing
+MONTH = f"(?:{'|'.join(MONTHS)})"
 # after an end hour: not a longer number, and not a date ("9:00 do 12 lutego", "10-12.02")
-NOT_A_DATE = rf"(?![\w:]|[.-]\d| (?:{'|'.join(MONTHS)})(?!\w))"
+NOT_A_DATE = rf"(?![\w:]|[.-]\d| {MONTH}(?!\w))"
 WEEKDAY = f"(?:{'|'.join(WEEKDAYS)})"
-PREFIX = r"\b(?:(?:do|na|w|we) )?"  # "do piątku": the small word goes away with the day
-HOUR_RANGE = re.compile(  # "9:00-10:30", "10-12", "od 10 do 12"
-    rf"(?<![\w:.-])(?:(?:o|od) )?{HOUR} ?(?:-|–|do) ?{HOUR}{NOT_A_DATE}", re.I
+# "do piątku", "on Friday": the small word goes away with the day
+PREFIX = r"\b(?:(?:do|na|w|we|on|by|for|until|till|this) )?"
+AT = "(?:o|od|at|from)"
+HOUR_RANGE = re.compile(  # "9:00-10:30", "10-12", "od 10 do 12", "from 10 to 12"
+    rf"(?<![\w:.-])(?:{AT} )?{HOUR} ?(?:-|–|do|to) ?{HOUR}{NOT_A_DATE}", re.I
 )
-ONE_HOUR = re.compile(rf"(?<![\d:])(?:\b(?:o|od) )?{CLOCK}(?![\d:])", re.I)  # "9:00", "o 9:00"
-FULL_HOUR = re.compile(r"\bo ([01]?\d|2[0-3])(?![\w:.])", re.I)  # "o 17"
-DATE_IN_WORDS = re.compile(rf"{PREFIX}(\d{{1,2}}) ({'|'.join(MONTHS)})(?: (\d{{4}}))?(?!\w)", re.I)
+ONE_HOUR = re.compile(rf"(?<![\d:])(?:\b{AT} )?{CLOCK}(?![\d:])", re.I)  # "9:00", "o 9:00"
+FULL_HOUR = re.compile(r"\b(?:o|at) ([01]?\d|2[0-3])(?![\w:.])", re.I)  # "o 17", "at 17"
+HOUR_12 = r"(1[0-2]|0?[1-9])((?::[0-5]\d)?)"  # an hour on a clock with only 12 of them
+AM_PM = re.compile(rf"(?<![\w:.]){HOUR_12} ?(am|pm)(?!\w)", re.I)  # "9am", "9:30 pm"
+AM_PM_RANGE = re.compile(  # the start of "5-6pm": its am/pm is written only at the end
+    rf"(?<![\w:.-]){HOUR_12} ?(?:-|–|to) ?(?={HOUR_12} ?(am|pm)(?!\w))", re.I
+)
+DATE_IN_WORDS = re.compile(  # "12 lutego 2027", "12th of February"
+    rf"{PREFIX}(\d{{1,2}})(?:st|nd|rd|th)? (?:of )?({MONTH})(?: (\d{{4}}))?(?!\w)", re.I
+)
+MONTH_FIRST = re.compile(  # "February 12", "Feb 12th, 2027"
+    rf"{PREFIX}({'|'.join(ENGLISH_MONTHS)}) (\d{{1,2}})(?:st|nd|rd|th)?(?:,? (\d{{4}}))?(?![\w:])",
+    re.I,
+)
 DATE_IN_NUMBERS = re.compile(rf"{PREFIX}(\d{{1,2}})\.(\d{{2}})(?:\.(\d{{4}}))?(?![\w.])", re.I)
 RELATIVE_DAY = re.compile(rf"{PREFIX}({'|'.join(RELATIVE_DAYS)})(?!\w)", re.I)
-IN_SOME_TIME = re.compile(r"\bza (?:(\d{1,3}) )?(dzień|dni|tydzień|tygodnie|tygodni)(?!\w)", re.I)
-ONE_WEEKDAY = re.compile(rf"{PREFIX}({WEEKDAY})(?!\w)", re.I)
-EVERY_DAY = re.compile(r"\bcodziennie(?!\w)", re.I)
-NEXT_WEEKDAY = rf"(?:,? (?:i )?{WEEKDAY})"  # " śr", ", śr", " i środy"
-EVERY_WEEKDAY = re.compile(  # "co środę" or at least two days: "pn śr pt", "wtorki i czwartki"
-    rf"\b(?:co {WEEKDAY}{NEXT_WEEKDAY}*|{WEEKDAY}{NEXT_WEEKDAY}+)(?!\w)", re.I
+ONE_DAY = ("dzień", "dni", "day", "days")
+IN_SOME_TIME = re.compile(  # "za 3 dni", "in a week"
+    rf"\b(?:za|in) (?:(\d{{1,3}}|a) )?({'|'.join(ONE_DAY)}|tydzień|tygodnie|tygodni|weeks?)(?!\w)",
+    re.I,
 )
-ANY_DAY = (DATE_IN_WORDS, DATE_IN_NUMBERS, RELATIVE_DAY, IN_SOME_TIME, ONE_WEEKDAY, EVERY_DAY)
+ONE_WEEKDAY = re.compile(rf"{PREFIX}({WEEKDAY})(?!\w)", re.I)
+EVERY_DAY = re.compile(r"\b(?:codziennie|every day|daily)(?!\w)", re.I)
+NEXT_WEEKDAY = rf"(?:,? (?:(?:i|and) )?{WEEKDAY})"  # " śr", ", śr", " i środy"
+EVERY_WEEKDAY = re.compile(  # "co środę" or at least two days: "pn śr pt", "wtorki i czwartki"
+    rf"\b(?:(?:co|every) {WEEKDAY}{NEXT_WEEKDAY}*|{WEEKDAY}{NEXT_WEEKDAY}+)(?!\w)", re.I
+)
+ANY_DAY = (
+    DATE_IN_WORDS,
+    MONTH_FIRST,
+    DATE_IN_NUMBERS,
+    RELATIVE_DAY,
+    IN_SOME_TIME,
+    ONE_WEEKDAY,
+    EVERY_DAY,
+)
 
 
 @dataclass(frozen=True)
@@ -228,7 +284,7 @@ def parse_quick_add(text: str, now: datetime, timezone: ZoneInfo) -> QuickAdd:
     text = " ".join(text.split())  # single spaces, so the patterns stay simple
     today = now.astimezone(timezone).date()
 
-    hours, rest = find_hours(text)
+    hours, rest = find_hours(without_am_pm(text))
     if hours is None:
         day, rest = find_day(text, today, earliest=today)
         return QuickAdd(type="task", title=clean_title(rest, text), due_at=day)
@@ -260,6 +316,24 @@ def cut(pattern: re.Pattern[str], text: str) -> tuple[re.Match[str] | None, str]
     return match, " ".join((text[: match.start()] + " " + text[match.end() :]).split())
 
 
+def without_am_pm(text: str) -> str:
+    """Rewrites the 12-hour clock, so the rest of the code sees only one: "5-6:30pm" ->
+    "17:00-18:30"."""
+
+    def add_half(match: re.Match[str]) -> str:
+        hour, minutes, end_hour, _, half = match.groups()
+        # 11-1pm: the start can't be later than the end, so it's in the other half of the day
+        if int(hour) % 12 > int(end_hour) % 12:
+            half = "am" if half.lower() == "pm" else "pm"
+        return f"{hour}{minutes}{half}-"
+
+    def to_24_hours(match: re.Match[str]) -> str:
+        hour = int(match[1]) % 12 + (12 if match[3].lower() == "pm" else 0)  # 12am is midnight
+        return f"{hour}{match[2] or ':00'}"
+
+    return AM_PM.sub(to_24_hours, AM_PM_RANGE.sub(add_half, text))
+
+
 def clean_title(rest: str, text: str) -> str:
     return rest.strip(" ,.-–") or text  # only "jutro" was typed -> better than no title
 
@@ -282,9 +356,9 @@ def find_hours(text: str) -> tuple[tuple[time, time | None] | None, str]:
 def is_surely_hours(hours: str, rest: str) -> bool:
     """Just "10-12" can also be a number of things: "kupić 10-12 jajek".
 
-    It means hours when written with minutes or after "o"/"od", or when there's also a day.
+    It means hours when written with minutes or after a word like "od", or when there's also a day.
     """
-    if ":" in hours or hours.lower().startswith("o"):
+    if ":" in hours or not hours[0].isdigit():
         return True
     return any(pattern.search(rest) for pattern in ANY_DAY)
 
@@ -295,8 +369,8 @@ def find_repeat(text: str) -> tuple[Repeat | None, str]:
         return Repeat("daily"), rest
     match, rest = cut(EVERY_WEEKDAY, text)
     if match is not None:
-        words = re.findall(WEEKDAY + r"(?!\w)", match[0], re.I)
-        weekdays = sorted({weekday_number(word) for word in words})  # a set: no duplicates
+        words = re.findall(rf"\b{WEEKDAY}(?!\w)", match[0], re.I)
+        weekdays = sorted({position(word, WEEKDAYS) for word in words})  # a set: no duplicates
         return Repeat("weekly", weekdays=tuple(weekdays)), rest
     return None, text
 
@@ -305,8 +379,12 @@ def find_day(text: str, today: date, earliest: date) -> tuple[date | None, str]:
     """`earliest` matters for weekdays: at 10:00 on Tuesday "wt 9:00" is the next Tuesday."""
     match, rest = cut(DATE_IN_WORDS, text)
     if match is not None:
-        day = make_date(match[3], MONTHS.index(match[2].lower()) + 1, int(match[1]), today)
+        day = make_date(match[3], position(match[2], MONTHS) + 1, int(match[1]), today)
         return day, (text if day is None else rest)  # "31 lutego" stays in the title
+    match, rest = cut(MONTH_FIRST, text)
+    if match is not None:
+        day = make_date(match[3], position(match[1], ENGLISH_MONTHS) + 1, int(match[2]), today)
+        return day, (text if day is None else rest)
     match, rest = cut(DATE_IN_NUMBERS, text)
     if match is not None:
         day = make_date(match[3], int(match[2]), int(match[1]), today)
@@ -316,11 +394,12 @@ def find_day(text: str, today: date, earliest: date) -> tuple[date | None, str]:
         return today + timedelta(days=RELATIVE_DAYS[match[1].lower()]), rest
     match, rest = cut(IN_SOME_TIME, text)
     if match is not None:
-        days_in_unit = 1 if match[2].lower() in ("dzień", "dni") else 7
-        return today + timedelta(days=int(match[1] or 1) * days_in_unit), rest
+        days_in_unit = 1 if match[2].lower() in ONE_DAY else 7
+        count = int(match[1]) if match[1] and match[1].isdigit() else 1  # "in a week", "za tydzień"
+        return today + timedelta(days=count * days_in_unit), rest
     match, rest = cut(ONE_WEEKDAY, text)
     if match is not None:
-        return next_weekday(earliest, (weekday_number(match[1]),)), rest
+        return next_weekday(earliest, (position(match[1], WEEKDAYS),)), rest
     return None, text
 
 
@@ -335,8 +414,9 @@ def make_date(year: str | None, month: int, day: int, today: date) -> date | Non
         return None
 
 
-def weekday_number(word: str) -> int:
-    [number] = [index for index, forms in enumerate(WEEKDAYS) if word.lower() in forms.split("|")]
+def position(word: str, names: Sequence[str]) -> int:
+    """Which month or weekday this word means, counted from 0."""
+    [number] = [index for index, forms in enumerate(names) if word.lower() in forms.split("|")]
     return number
 
 

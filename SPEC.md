@@ -171,6 +171,7 @@ egzamin z analizy 12 lutego 9:00
 odnowić legitymację do piątku
 pn śr pt 7:00 siłownia
 zadzwonić do dziekanatu
+dentist tomorrow 5pm
 ```
 
 **Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów. Nową mogę dodać prosto z okna elementu. Okno podpowiada najwyżej trzy: najpierw tę, której nazwa jest w tytule, potem używaną przy takim samym tytule, na końcu najczęstsze. Szybkie dodawanie ustawia kategorię samo, ale tylko gdy jej nazwa jest w zdaniu („egzamin z analizy” → „Egzamin”).
@@ -191,6 +192,10 @@ zadzwonić do dziekanatu
 | Ktoś ogląda kalendarz gościa | nie widzi tam cudzego wydarzenia, na które gość się zgodził |
 
 **Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
+
+**Następne wydarzenia.** W pasku po lewej trzy najbliższe wydarzenia (do 90 dni naprzód) i odliczanie („jutro, 18:00", „za 5 dni"). Wydarzenie cykliczne jest tam raz, a całodniowe zostaje do końca swojego dnia.
+
+**Szukanie.** Okno z jednym polem („Search" w pasku albo klawisz `/`). Szuka w tytule, miejscu i notatkach moich rzeczy oraz wydarzeń, na które się zgodziłem; najbliższe dzisiaj są pierwsze, najwyżej 50. Wydarzenie cykliczne pojawia się raz, jako najbliższe wystąpienie.
 
 **Rzeczy „kiedyś" i cele.** Lista rzeczy, za które chcę się zabrać, i celów z krokami. Aplikacja raz dziennie sama podsuwa jedną taką rzecz, żeby lista nie stała się cmentarzem — na start prymitywnie (losowo), mądrzej dopiero wtedy, gdy okaże się, że to w ogóle pomaga. Trzy reakcje: „dziś", „nie teraz", „już nie chcę".
 
@@ -217,7 +222,7 @@ zadzwonić do dziekanatu
 
 - **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu. Na laptopie dzień, tydzień lub miesiąc zmienia się też przesunięciem dwóch palców w bok na touchpadzie.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
-- **Język aplikacji:** angielski albo polski, przełącznik w pasku po lewej. Za pierwszym razem taki, jak w przeglądarce; wybór pamięta przeglądarka. Szybkie dodawanie rozumie na razie tylko polskie zdania.
+- **Język aplikacji:** angielski albo polski, przełącznik w pasku po lewej. Za pierwszym razem taki, jak w przeglądarce; wybór pamięta przeglądarka. Szybkie dodawanie rozumie oba języki naraz, niezależnie od przełącznika.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie.
 - **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.

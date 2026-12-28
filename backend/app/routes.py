@@ -24,6 +24,7 @@ from app.schemas import (
     PlaceSearch,
     QuickAddText,
     Scope,
+    SearchText,
     ShareCreate,
     SharedEventRead,
     ShareRead,
@@ -176,6 +177,13 @@ def create_item(data: ItemCreate, service: ItemServiceDep) -> Item:
 def parse_quick_add(data: QuickAddText, service: ItemServiceDep) -> ItemCreate:
     """What we understood from a sentence, ready to be sent to POST /api/items."""
     return service.parse_quick_add(data.text)
+
+
+# POST for the same reason
+@items_router.post("/search", response_model=list[ItemRead])
+def search_items(data: SearchText, service: ItemServiceDep) -> list[Item | EventRead]:
+    """Items with this text in the title, location or notes, the closest to now first."""
+    return service.search(data.text)
 
 
 # PUT = "replace the whole thing", so it takes the same data as creating
