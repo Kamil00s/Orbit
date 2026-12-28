@@ -30,6 +30,8 @@ services:
     depends_on:
       db:
         condition: service_healthy           # wait until Postgres is ready, not just started
+    volumes:
+      - ./backups:/backups:ro                # ro = read only; /api/health checks how old they are
     healthcheck:                             # "ready" = migrations are done and it answers
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
       interval: 5s
@@ -48,6 +50,6 @@ services:
     build: ./web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:80"                  # this computer only, until login exists
+      - "127.0.0.1:8080:80"                  # this computer only; other devices through HTTPS, see README
     depends_on:
       - api

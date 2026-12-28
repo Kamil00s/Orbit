@@ -1,11 +1,26 @@
 # Orbit
 
 Self-hosted kalendarz z todosami dla Ciebie i kilku bliskich osób. Dane leżą na Twoim komputerze,
-aplikacja nie wysyła niczego na zewnątrz.
+bez telemetrii. Na zewnątrz wychodzą tylko dwie rzeczy: tekst wpisywany w polu miejsca (podpowiedzi
+adresów, `GEOCODER_URL=` w `.env` je wyłącza) i zaszyfrowane powiadomienia, jeśli je włączysz.
 
-**Stan:** wczesna wersja. Działa logowanie, widok dnia, tygodnia i miesiąca,
-wydarzenia cykliczne, przeciąganie, szybkie dodawanie zdaniem po polsku, zakładka z zadaniami, własne
-kategorie z kolorami, udostępnianie kalendarza i zapraszanie na wydarzenia innych osób z tego samego serwera. Plan: [SPEC.md](SPEC.md), sekcja 9.
+![Tydzień](docs/week.png)
+
+| Zadania | Telefon |
+|---|---|
+| ![Zadania](docs/tasks.png) | ![Telefon](docs/phone.png) |
+
+**Co działa:**
+
+- widok dnia, tygodnia i miesiąca, wydarzenia cykliczne, przeciąganie, wyszukiwarka
+- szybkie dodawanie jednym zdaniem, po polsku i angielsku („lekarz jutro 9:00”)
+- zadania, cele z krokami, proponowane kroki przed egzaminem, jedno przypomniane zadanie dziennie
+- powiadomienia na telefonie i komputerze
+- kilka kont na jednym serwerze: udostępnianie kalendarza i zaproszenia na wydarzenia
+- import plików `.ics`, podgląd w innych kalendarzach, pobranie wszystkich swoich danych
+- interfejs po polsku i angielsku, motyw ciemny i jasny, osobny układ na telefon
+
+Dalszy plan: [SPEC.md](SPEC.md), sekcja 9.
 
 ## Uruchomienie
 
@@ -15,9 +30,15 @@ Potrzebny jest Docker z Docker Compose.
 cp .env.example .env && ./scripts/bootstrap.sh      # losowe hasło do bazy
 docker compose up -d --build                        # baza, API, worker i strona
 docker compose exec api python -m app.set_user      # konto (powtórz dla każdej osoby)
+docker compose exec api python -m app.sample_data   # opcjonalnie: przykładowe dane na pustym koncie
 ```
 
-Aplikacja: <http://localhost:8080> (na razie tylko z tego samego komputera).
+Aplikacja: <http://localhost:8080>, na tym samym komputerze.
+
+**Telefon i inne urządzenia** potrzebują HTTPS (bez niego nie ma powiadomień). Najprościej przez
+[Tailscale](https://tailscale.com), prywatną sieć Twoich urządzeń: `tailscale serve --bg 8080`.
+Potem ustaw w `.env` `SESSION_COOKIE_SECURE=true` i uruchom `docker compose up -d`. Na iPhonie
+dodaj stronę do ekranu głównego, dopiero wtedy da się włączyć powiadomienia.
 
 Jak z niej korzystać: „How it works” na dole paska po lewej (albo klawisz `?`).
 
@@ -40,6 +61,9 @@ Codziennie o 3:00 na serwerze: uruchom raz `./scripts/backup.sh` (tworzy folder 
 ```
 0 3 * * * $HOME/orbit/scripts/backup.sh >> $HOME/orbit/backups/backup.log 2>&1
 ```
+
+Czy kopie się robią, mówi `curl http://localhost:8080/api/health`: `"backup":"ok"` to kopia z ostatnich
+dwóch dni, `"old"` to starsza, `"none"` to żadna.
 
 Pliki starsze niż 30 dni usuwają się same. Leżą na tym samym dysku co baza, więc co jakiś czas
 skopiuj folder `backups/` na inny komputer.

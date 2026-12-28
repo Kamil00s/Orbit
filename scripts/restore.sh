@@ -24,7 +24,7 @@ fi
 
 ./scripts/backup.sh
 
-docker compose stop api     # nobody should write to the database while we replace it
+docker compose stop api worker     # nobody should use the database while we replace it
 
 # dropdb --force also closes connections that are still open, e.g. from a local backend
 docker compose exec -T db sh -c \
@@ -32,6 +32,6 @@ docker compose exec -T db sh -c \
 docker compose exec -T db sh -c \
   'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$file"
 
-docker compose up -d api    # on start it also runs migrations newer than the backup
+docker compose up -d api worker    # on start api also runs migrations newer than the backup
 
 echo "Restored from $file"

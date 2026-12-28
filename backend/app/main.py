@@ -1,6 +1,10 @@
+from datetime import UTC, datetime
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.config import settings
+from app.domain import backup_state
 from app.routes import (
     auth_router,
     categories_router,
@@ -38,4 +42,7 @@ def handle_app_error(request: Request, error: AppError) -> JSONResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    """An old backup doesn't stop the app, so the answer is still 200 (Docker looks only at it)."""
+    files = settings.backups_folder.glob("orbit-*.dump")  # no such folder = no files
+    saved_at = [datetime.fromtimestamp(file.stat().st_mtime, UTC) for file in files]
+    return {"status": "ok", "backup": backup_state(saved_at, datetime.now(UTC))}

@@ -10,7 +10,7 @@ def test_health(client: TestClient) -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
 
 
 def test_list_is_empty_on_empty_calendar(client: TestClient) -> None:

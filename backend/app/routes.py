@@ -273,6 +273,12 @@ def delete_occurrence(item_id: int, day: date, scope: Scope, service: ItemServic
     service.delete_occurrence(item_id, day, scope)
 
 
+@items_router.post("/{item_id}/occurrences/{day}/restore", status_code=204)
+def restore_occurrence(item_id: int, day: date, service: ItemServiceDep) -> None:
+    """Undo after deleting only this one occurrence."""
+    service.restore_occurrence(item_id, day)
+
+
 # --- /api/categories: every endpoint here requires login ---
 
 categories_router = APIRouter(

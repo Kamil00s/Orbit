@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { DayItem } from '../../api/client'
+import type { DayItem, Item } from '../../api/client'
 import { UndoDelete } from './UndoDelete'
 
 afterEach(() => {
@@ -24,7 +24,7 @@ const TASK: DayItem = {
   created_at: '2026-11-17T10:00:00Z',
 }
 
-function renderUndo(item: DayItem) {
+function renderUndo(item: Item) {
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -93,4 +93,26 @@ test('steps go back under the restored goal', async () => {
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(sent).toEqual(['POST /api/items', 'PUT /api/items/6/parent', 'PUT /api/items/7/parent'])
+})
+
+test('one occurrence of a repeating event comes back to its series', async () => {
+  const sent = fakeServer()
+  const { due_at: _day, completed_at: _done, parent: _parent, ...common } = TASK
+  const onClose = renderUndo({
+    ...common,
+    type: 'event',
+    starts_at: '2026-11-24T10:00:00Z',
+    ends_at: null,
+    all_day: false,
+    location: null,
+    repeat: { frequency: 'daily' },
+    occurrence_day: '2026-11-24',
+    guests: [],
+    invited_by: null,
+  })
+
+  fireEvent.click(screen.getByText('Undo'))
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(sent).toEqual(['POST /api/items/5/occurrences/2026-11-24/restore'])
 })

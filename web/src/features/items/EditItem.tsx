@@ -15,7 +15,7 @@ import { Steps } from './Steps'
 type Props = {
   item: Item
   initialForm?: ItemForm // missing = the item as it is now
-  onDeleted: (item: Item) => void // not called for repeating events: they can't be undone yet
+  onDeleted: (item: Item) => void // not called for "this and all future": it can't be undone
   onClose: () => void
 }
 
@@ -45,7 +45,7 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
       {
         onSuccess: () => {
           onClose()
-          if (!isOccurrence) onDeleted(item)
+          if (scope === 'this') onDeleted(item)
         },
       },
     )

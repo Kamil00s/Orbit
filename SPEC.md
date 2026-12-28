@@ -49,12 +49,12 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 | Zadania w tle | **zwykła pętla** (`worker.py`) | przypomnienia, bez dodatkowych usług i bibliotek |
 | Daty | **python-dateutil** | wydarzenia cykliczne; polskie daty („do piątku") rozpoznają własne wzorce w `domain.py` |
 | Frontend | **React 19 + Vite + TypeScript** | |
-| Dane we froncie | **TanStack Query** (+ TanStack Router) | pobieranie i odświeżanie danych z serwera |
-| Wygląd | **zwykły CSS** (kolory w `tokens.css`), **Motion** | spójny, w pełni kontrolowany wygląd; animacje |
+| Dane we froncie | **TanStack Query** | pobieranie i odświeżanie danych z serwera |
+| Wygląd | **zwykły CSS** (kolory w `tokens.css`) | spójny, w pełni kontrolowany wygląd; animacje |
 | Przeciąganie | **dnd-kit** | drag & drop w kalendarzu |
-| Telefon | **PWA** (vite-plugin-pwa) | instalacja na iPhonie jak aplikacji, powiadomienia |
+| Telefon | **PWA** (własny `sw.js`) | instalacja na iPhonie jak aplikacji, powiadomienia |
 | Hosting | **Docker Compose**, **Caddy** | jedno `docker compose up` |
-| Jakość | **ruff, mypy, pytest**, **oxlint, Vitest, Playwright**, GitHub Actions | |
+| Jakość | **ruff, mypy, pytest**, **oxlint, Vitest**, GitHub Actions | |
 
 **Czego świadomie nie ma:** samodzielnej rejestracji, ról i uprawnień, synchronizacji z Google Calendar (tylko eksport), AI w aplikacji, aplikacji natywnej, Redisa i Celery, osobnej biblioteki do stanu w React.
 
@@ -163,7 +163,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 | Zmiana czasu letni/zimowy | zajęcia o 10:00 zostają o 10:00 |
 | Seria bez końca | wyliczana tylko dla oglądanego zakresu dat |
 
-**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin, a na godzinę zamienia zadanie w wydarzenie o tej godzinie. To samo robi ikona kalendarza przy zadaniu w zakładce Tasks: otwiera okno, w którym wystarczy wpisać godzinę. Kosz przy zadaniu usuwa je od razu, a przez kilka sekund można to cofnąć („Undo”). Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
+**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin, a na godzinę zamienia zadanie w wydarzenie o tej godzinie. To samo robi ikona kalendarza przy zadaniu w zakładce Tasks: otwiera okno, w którym wystarczy wpisać godzinę. Kosz przy zadaniu usuwa je od razu, a przez kilka sekund można to cofnąć („Undo”). Tak samo cofa się usunięcie wydarzenia albo jednego wystąpienia cyklicznego; „to i wszystkie przyszłe” nie ma cofania. Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
 
 **Szybkie dodawanie.** Jedno pole tekstowe, do którego piszę normalnym zdaniem; aplikacja sama rozpoznaje datę i rodzaj rzeczy i pokazuje pod polem, co zrozumiała, zanim nacisnę Enter:
 
@@ -248,7 +248,7 @@ dentist tomorrow 5pm
 
 **Dostęp spoza domu — później.** Najpierw sieć domowa. Docelowo **Tailscale**: prywatna sieć łącząca moje urządzenia, bez wystawiania czegokolwiek na publiczny internet. Uwaga na przyszłość: powiadomienia na iPhonie działają tylko po HTTPS i tylko po dodaniu aplikacji do ekranu głównego — Tailscale daje HTTPS bez konfiguracji.
 
-**Backup:** codzienny zrzut bazy z rotacją 30 dni: `scripts/backup.sh` uruchamiany przez cron, odtwarzanie przez `scripts/restore.sh`. Do zrobienia: adres `/health` sprawdza też, czy ostatni backup się udał. Odtwarzanie z backupu musi być choć raz przetestowane.
+**Backup:** codzienny zrzut bazy z rotacją 30 dni: `scripts/backup.sh` uruchamiany przez cron, odtwarzanie przez `scripts/restore.sh`. Adres `/api/health` mówi też, czy ostatnia kopia jest świeża (`ok`, `old`, `none`). Odtwarzanie przetestowane na osobnej kopii aplikacji.
 
 **Bezpieczeństwo:** kilka kont zakładanych z terminala, hasło przechowywane jako hash (argon2), sesja w ciasteczku, limit prób logowania, sekrety w `.env` poza repozytorium.
 
@@ -260,7 +260,7 @@ cp .env.example .env && ./scripts/bootstrap.sh    # generuje hasła i klucze
 docker compose up -d                               # → http://localhost:8080
 ```
 
-README: czym to jest, zrzuty ekranu, powyższe komendy, opis konfiguracji. Skrypt z przykładowymi danymi, żeby po pierwszym uruchomieniu było co oglądać.
+README: czym to jest, zrzuty ekranu, powyższe komendy, opis konfiguracji. Przykładowe dane dodaje `python -m app.sample_data`, żeby po pierwszym uruchomieniu było co oglądać.
 
 ---
 

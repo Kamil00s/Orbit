@@ -114,6 +114,26 @@ def test_not_under_someone_elses_item(client: TestClient, friend_client: TestCli
     assert moved.status_code == 404
 
 
+# --- undo after deleting one occurrence ---
+
+
+def test_a_deleted_occurrence_comes_back(client: TestClient, friend_client: TestClient) -> None:
+    event = {"type": "event", "title": "Gym", "starts_at": "2026-11-23T10:00:00Z"}
+    gym = add(client, **event, repeat={"frequency": "daily"})
+    week = {"first_day": "2026-11-23", "last_day": "2026-11-29"}
+    day = f"/api/items/{gym}/occurrences/2026-11-25"
+
+    client.delete(f"{day}?scope=this")
+    client.delete(f"/api/items/{gym}/occurrences/2026-11-26?scope=this")
+    assert len(client.get("/api/items", params=week).json()) == 5
+
+    assert friend_client.post(f"{day}/restore").status_code == 404
+    assert client.post(f"{day}/restore").status_code == 204
+    days = [one["occurrence_day"] for one in client.get("/api/items", params=week).json()]
+    assert "2026-11-25" in days
+    assert "2026-11-26" not in days  # deleted separately, so it stays deleted
+
+
 # --- steps before an exam ---
 
 

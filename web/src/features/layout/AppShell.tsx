@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Item } from '../../api/client'
+import { itemKey } from '../../components/item/itemTime'
 import { useNotificationSettings, usePushDevice } from '../../hooks/useNotifications'
 import { useLogout } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
@@ -68,7 +69,11 @@ export function AppShell() {
       {view === 'stats' && <StatsPage />}
       {deletedItem !== null && (
         // key: another deleted thing gets a fresh message
-        <UndoDelete key={deletedItem.id} item={deletedItem} onClose={() => setDeletedItem(null)} />
+        <UndoDelete
+          key={itemKey(deletedItem)}
+          item={deletedItem}
+          onClose={() => setDeletedItem(null)}
+        />
       )}
       {isSearchOpen && (
         <Search onDeleted={setDeletedItem} onClose={() => setIsSearchOpen(false)} />

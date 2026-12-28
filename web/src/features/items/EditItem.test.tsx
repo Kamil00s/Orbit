@@ -62,9 +62,9 @@ function open(item: TimedItem) {
 }
 
 test.each([
-  ['Only this event', 'this'],
-  ['This and all future events', 'following'],
-])('deleting a repeating event: %s', async (button, scope) => {
+  ['Only this event', 'this', 1],
+  ['This and all future events', 'following', 0], // too much to bring back
+])('deleting a repeating event: %s', async (button, scope, undoCount) => {
   const { onClose, onDeleted } = open(OCCURRENCE)
 
   fireEvent.click(screen.getByText('Delete'))
@@ -73,7 +73,7 @@ test.each([
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(sent).toEqual([`DELETE /api/items/5/occurrences/2026-12-02?scope=${scope}`])
-  expect(onDeleted).not.toHaveBeenCalled() // no Undo for these
+  expect(onDeleted).toHaveBeenCalledTimes(undoCount)
 })
 
 test('cancelling the question deletes nothing and keeps the edit window', () => {

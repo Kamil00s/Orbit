@@ -314,6 +314,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{item_id}/occurrences/{day}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Occurrence
+         * @description Undo after deleting only this one occurrence.
+         */
+        post: operations["restore_occurrence_api_items__item_id__occurrences__day__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -668,7 +688,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description An old backup doesn't stop the app, so the answer is still 200 (Docker looks only at it).
+         */
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
@@ -1874,6 +1897,38 @@ export interface operations {
             query: {
                 scope: "this" | "following";
             };
+            header?: never;
+            path: {
+                item_id: number;
+                day: string;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_occurrence_api_items__item_id__occurrences__day__restore_post: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 item_id: number;

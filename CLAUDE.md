@@ -27,6 +27,7 @@ alembic revision --autogenerate -m "opis" && alembic upgrade head
 ruff check . && mypy app && pytest -q
 python -m app.worker                          # przypomnienia (osobny terminal, obok uvicorn)
 python -m app.set_user                        # utwórz użytkownika / zmień hasło
+python -m app.sample_data                     # przykładowe dane na pustym koncie
 
 cd web && pnpm dev                            # frontend
 pnpm lint && pnpm typecheck && pnpm test

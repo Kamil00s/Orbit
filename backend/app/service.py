@@ -453,6 +453,12 @@ class ItemService:
                 repository.delete_item(self.session, item)
         self.session.commit()
 
+    def restore_occurrence(self, item_id: int, day: date) -> None:
+        """Undo after deleting "only this event"."""
+        item = self._get_item(item_id)
+        item.skipped_days = [skipped for skipped in item.skipped_days if skipped != day]
+        self.session.commit()
+
     def _add(self, data: ItemCreate, series: Item | None = None) -> Item:
         """`series`: the new item is cut out of it, so its guests don't have to answer again."""
         answers = {} if series is None else {one.user_id: one.status for one in series.guests}

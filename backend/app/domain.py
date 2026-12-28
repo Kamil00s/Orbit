@@ -514,6 +514,18 @@ def reminder_text(
     return text if location is None else f"{text} · {location}"
 
 
+# --- backup ---
+
+BackupState = Literal["ok", "old", "none"]
+
+
+def backup_state(saved_at: list[datetime], now: datetime) -> BackupState:
+    """Backups are made every night, so none in the last two days means that something broke."""
+    if not saved_at:
+        return "none"
+    return "ok" if now - max(saved_at) <= timedelta(days=2) else "old"
+
+
 # --- search ---
 
 WITHOUT_ACCENTS = str.maketrans("ąćęłńóśźż", "acelnoszz")

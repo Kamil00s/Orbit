@@ -6,6 +6,7 @@ import {
   deleteOccurrence,
   fetchDayItems,
   fetchItemsBetween,
+  restoreOccurrence,
   searchItems,
   setCompleted,
   setParent,
@@ -133,6 +134,15 @@ export function useDeleteItem() {
       const day = occurrenceDay(item)
       return day === null ? deleteItem(item.id) : deleteOccurrence(item.id, day, scope)
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+  })
+}
+
+/** Undo after deleting one occurrence: its day simply stops being skipped. */
+export function useRestoreOccurrence() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, day }: { id: number; day: string }) => restoreOccurrence(id, day),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
   })
 }

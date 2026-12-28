@@ -1,7 +1,9 @@
 # secrets and local data — never in the repo
 .env
 data/
-backups/
+backups/*
+# the empty folder is in the repo, otherwise Docker would create it as root
+!backups/.gitkeep
 
 .md
 # Python

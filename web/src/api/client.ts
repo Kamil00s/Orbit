@@ -162,6 +162,11 @@ export function deleteOccurrence(id: number, day: string, scope: Scope): Promise
   return request(`/api/items/${id}/occurrences/${day}?scope=${scope}`, { method: 'DELETE' })
 }
 
+/** Undo after deleting only this one occurrence. */
+export function restoreOccurrence(id: number, day: string): Promise<void> {
+  return request(`/api/items/${id}/occurrences/${day}/restore`, { method: 'POST' })
+}
+
 /** What the server understood from a sentence. Saves nothing. */
 export function parseQuickAdd(text: string): Promise<ItemCreate> {
   return sendJson('POST', '/api/items/quick-add', { text })
