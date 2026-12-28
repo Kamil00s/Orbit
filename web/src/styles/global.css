@@ -483,3 +483,79 @@ body {
     transition: none !important;
   }
 }
+
+/* On a computer the windows are rounder, and a field looks like plain text until the mouse
+   or the keyboard gets to it. A phone keeps the boxes: there is no mouse to reveal them. */
+@media (min-width: 701px) {
+  .dialog {
+    width: min(500px, calc(100vw - 2 * var(--space-3)));
+    border-radius: 24px;
+  }
+
+  .dialog__body {
+    padding: 24px;
+  }
+
+  .dialog .button,
+  .toggle-button {
+    border-radius: 999px;
+  }
+
+  .item-form {
+    gap: var(--space-2);
+  }
+
+  .item-form > .input.item-form__title {
+    padding-top: 0;
+    border-width: 0;
+    font-size: 1.5rem;
+  }
+
+  /* only as wide as its two words */
+  .type-picker {
+    align-self: flex-start;
+    margin-bottom: var(--space-2);
+    border-radius: 999px;
+  }
+
+  .type-picker__item {
+    flex: none; /* each as wide as its word */
+    min-height: 30px;
+    padding: 0 var(--space-3);
+    border-radius: 999px;
+  }
+
+  .form-line {
+    gap: var(--space-1); /* the field has its own space inside */
+  }
+
+  .form-line .input {
+    background: none;
+    transition: background var(--duration);
+  }
+
+  .form-line .input:hover,
+  .form-line .input:focus {
+    background: var(--color-bg);
+  }
+
+  .form-suggestions {
+    width: auto; /* next to the chosen category, when there is room */
+  }
+
+  /* what has no space of its own starts where the text in the fields does */
+  .form-line__sentence,
+  .form-line .form-suggestions,
+  .weekday-picker {
+    padding-left: 12px;
+  }
+
+  .form-line__fields > span:first-child,
+  .form-line__fields > .toggle-button:first-child {
+    margin-left: 12px;
+  }
+
+  .item-form .dialog__actions {
+    margin-top: var(--space-3);
+  }
+}
