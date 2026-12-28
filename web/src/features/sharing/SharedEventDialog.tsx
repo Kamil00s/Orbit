@@ -3,6 +3,7 @@ import { shortDay } from '../../components/calendar/days'
 import { hoursText } from '../../components/item/itemTime'
 import { repeatText } from '../../components/item/repeat'
 import { Dialog } from '../../components/ui/Dialog'
+import { MapLink } from '../../components/ui/MapLink'
 
 type Props = {
   event: TimedItem
@@ -26,6 +27,12 @@ export function SharedEventDialog({
     <Dialog title={event.title} onClose={onClose}>
       <p className="status">
         {shortDay(new Date(event.starts_at))}, {hoursText(event)}
+        {event.location !== null && (
+          <>
+            {' · '}
+            <MapLink location={event.location}>{event.location}</MapLink>
+          </>
+        )}
         {event.repeat !== null && ` · ${repeatText(event.repeat)}`}
       </p>
       <p className="status">{note}</p>

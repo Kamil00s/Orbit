@@ -17,6 +17,7 @@ const EVENT: TimedItem = {
   repeat: null,
   occurrence_day: null,
   all_day: false,
+  location: null,
 }
 
 test('only items due on this day land in its strip', () => {

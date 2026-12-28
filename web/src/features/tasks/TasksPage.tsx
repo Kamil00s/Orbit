@@ -2,10 +2,13 @@ import { useState } from 'react'
 
 import type { DayItem, Item } from '../../api/client'
 import { isDone } from '../../components/item/itemTime'
+import { AddButton } from '../../components/ui/AddButton'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useDayItems, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { EditItem } from '../items/EditItem'
+import { EMPTY_FORM } from '../items/itemForm'
+import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
 import { TaskList } from './TaskList'
 
@@ -13,6 +16,7 @@ import { TaskList } from './TaskList'
 export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
   const now = useNow()
   const [selectedItem, setSelectedItem] = useState<DayItem | null>(null)
+  const [isAdding, setIsAdding] = useState(false)
   const items = useDayItems()
   const setCompleted = useSetCompleted()
 
@@ -20,7 +24,10 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
     <main className="tasks-page">
       <div className="tasks-page__content">
         <h1 className="page__title">Tasks</h1>
-        <QuickAdd placeholder="Add a task: zakupy jutro" />
+        <div className="add-bar">
+          <QuickAdd placeholder="Add a task: zakupy jutro" />
+          <AddButton label="New task" onClick={() => setIsAdding(true)} />
+        </div>
         {setCompleted.isError && (
           <p className="status status--error">Could not save the change. Try again.</p>
         )}
@@ -36,6 +43,7 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
         )}
       </div>
 
+      {isAdding && <NewItem form={EMPTY_FORM} onClose={() => setIsAdding(false)} />}
       {selectedItem !== null && (
         <EditItem
           item={selectedItem}

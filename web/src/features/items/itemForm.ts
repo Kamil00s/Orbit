@@ -13,6 +13,7 @@ export type ItemForm = {
   allDay: boolean // an event without hours
   startTime: string // 10:00
   endTime: string
+  location: string
   frequency: Frequency | '' // how it repeats; empty = it doesn't
   interval: string // 2 = every second week
   weekdays: number[] // 0 = Monday
@@ -29,6 +30,7 @@ export const EMPTY_FORM: ItemForm = {
   allDay: false,
   startTime: '',
   endTime: '',
+  location: '',
   frequency: '',
   interval: '1',
   weekdays: [],
@@ -46,7 +48,7 @@ export function formForTime(moment: Date): ItemForm {
   }
 }
 
-/** The + button on a phone -> an event on that day; the hour is still to be chosen. */
+/** The + button -> an event on that day; the hour is still to be chosen. */
 export function formForEvent(day: Date): ItemForm {
   return { ...EMPTY_FORM, type: 'event', day: toDayString(day) }
 }
@@ -77,6 +79,7 @@ export function formForItem(item: Item): ItemForm {
     guestIds: item.guests.map((guest) => guest.user.id),
     day: toDayString(start),
     allDay: item.all_day,
+    location: item.location ?? '',
     startTime: item.all_day ? '' : toTimeString(start), // unticking "all day" asks for an hour
     endTime: item.ends_at === null ? '' : toTimeString(new Date(item.ends_at)),
   }
@@ -119,6 +122,7 @@ export function buildItem(form: ItemForm): ItemCreate {
     ...common,
     type: form.type,
     ...buildTimes(form),
+    location: buildLocation(form),
     repeat: buildRepeat(form),
     guest_ids: form.guestIds,
   }
@@ -134,7 +138,12 @@ export function copyOf(item: Item): ItemCreate {
 
 /** Form -> a suggestion for someone else's calendar. */
 export function buildSuggestion(form: ItemForm): SuggestionCreate {
-  return { title: form.title.trim(), ...buildTimes(form) }
+  return { title: form.title.trim(), ...buildTimes(form), location: buildLocation(form) }
+}
+
+function buildLocation(form: ItemForm): string | null {
+  const location = form.location.trim()
+  return location === '' ? null : location
 }
 
 /** Local hours become UTC here (toISOString). */

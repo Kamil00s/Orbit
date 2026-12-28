@@ -2,6 +2,7 @@ export type TourStep = {
   target: string | null // which element it points at: its data-tour attribute; null = none
   title: string
   text: string
+  needsKeyboard?: boolean // left out on a phone
 }
 
 /** What the bubbles say, in order. A new bubble = a new entry here. */
@@ -9,14 +10,15 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: null,
     title: 'Welcome to Orbit',
-    text: 'A short look around. Press Enter for the next bubble or Escape to leave.',
+    text: 'A short look around. “Next” leads through the bubbles, “Skip” ends at any moment.',
   },
   {
     target: 'quick-add',
     title: 'Quick add',
     text:
       'Write a sentence in Polish, like “lekarz jutro 9:00” or “pn śr pt 7:00 siłownia”. ' +
-      'Below the field you see what Orbit understood; Enter saves it.',
+      'Below the field you see what Orbit understood; “Add” saves it. The + opens a window ' +
+      'with all the fields.',
   },
   {
     target: 'navigation',
@@ -80,8 +82,9 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: null,
     title: 'Keyboard',
+    needsKeyboard: true,
     text:
       'N: quick add · T: today · ← →: back and forward · D, W, M: day, week, month · ' +
-      '?: this guide. That’s all!',
+      '?: this guide.',
   },
 ]

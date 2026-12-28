@@ -109,6 +109,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 |---|---|---|
 | podstawa | `id`, `type`, `status`, `title`, `body` | **wymagane tylko `title` i `type`** |
 | czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ, `ends_at` jest puste |
+| miejsce | `location` | zwykły tekst, tylko w wydarzeniach |
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
 | struktura | `parent_id`, `position` | |
 | właściciel | `owner_id`, `proposed_by_id` | `proposed_by_id` wypełnione = propozycja czeka na akceptację |
@@ -144,6 +145,10 @@ Cztery rzeczy, na które trzeba uważać:
 Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w trakcie".
 
 **Kalendarz.** Widoki dzień, tydzień, miesiąc. Klik w puste miejsce tworzy wydarzenie, przeciąganie przesuwa i zmienia długość. Na górze każdego dnia pasek na rzeczy bez godziny (todosy, terminy) — widać je obok wydarzeń, ale nie udają, że zajmują konkretne godziny.
+
+**Okno dodawania.** Otwiera je przycisk + obok szybkiego dodawania (w kalendarzu i w zadaniach) albo klik w kalendarz. Najpierw tytuł i rodzaj (Event, Task, reszta na liście), potem data z podpowiedziami (dziś, jutro, weekend, przyszły tydzień). Godzin aplikacja nie podpowiada.
+
+**Miejsce.** Wydarzenie może mieć miejsce, wpisane dowolnym tekstem. Pod polem jest do pięciu miejsc, które ta osoba wpisywała najczęściej; seria liczy się raz, a „Gym” i „gym” to to samo. Widzą je też goście i osoby oglądające kalendarz, trafia również do linku ICS. W trakcie pisania (od 3 liter) podpowiadają się też prawdziwe adresy i miasta z OpenStreetMap; pyta o nie backend, a gdy wyszukiwarka nie działa albo jest wyłączona, pole przyjmuje dowolny tekst jak zwykle. Otwarcie wydarzenia niczego nie wysyła, mapa otwiera się dopiero po kliknięciu.
 
 **Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Zajmuje jeden dzień, może się powtarzać i mieć gości.
 
@@ -197,7 +202,7 @@ zadzwonić do dziekanatu
 
 ## 7. Interfejs
 
-- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, przycisk + dodaje wydarzenie, a okna wysuwają się od dołu.
+- **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
 - **Język aplikacji:** angielski.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, ikona, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie. Nowy typ = nowy wpis w tej tabeli.
@@ -299,6 +304,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `@property` | metoda, którą czyta się jak pole: `item.repeat` bez nawiasów |
 | `replace` (dataclasses) | kopia niezmiennej dataclassy ze zmienionymi wybranymi polami |
 | wyrażenie regularne (`re`) | wzorzec tekstu, np. „cyfry, dwukropek, cyfry"; szybkie dodawanie szuka nimi godzin i dat |
+| `Counter` | słownik z Pythona, który liczy powtórzenia; `most_common(5)` daje pięć najczęstszych |
 | `TypeAdapter` (Pydantic) | sprawdzanie danych Pydantikiem dla typu, który nie jest klasą, np. „jeden z tych schematów" |
 | `relationship` (SQLAlchemy) | pole, pod którym są powiązane wiersze z innej tabeli: `item.guests` to lista zaproszeń |
 | `selectin` / `joined` (SQLAlchemy) | jak dociągnąć powiązane wiersze: jednym dodatkowym zapytaniem / w tym samym zapytaniu |
@@ -322,6 +328,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | ICS | standardowy format kalendarza, który rozumie iPhone i Google |
 | UID (w ICS) | stały identyfikator wpisu; po nim aplikacja kalendarza wie, że to ten sam wpis, tylko zmieniony |
 | `webcal:` | początek adresu, który znaczy „zasubskrybuj ten kalendarz"; na iPhonie i Macu otwiera Kalendarz |
+| geokoder | wyszukiwarka, która z kawałka tekstu znajduje adres albo miasto (u nas Photon) |
 | token w linku | długi losowy klucz w adresie zamiast logowania; kto zna link, ten ma dostęp |
 | SVG | obrazek zapisany jako tekst (linie i kształty), ostry w każdym rozmiarze; tak zrobione są logo i ikony |
 | mapa aktywności (heatmap) | kwadracik na każdy dzień, tym mocniejszy kolor, im więcej razy coś się odbyło |

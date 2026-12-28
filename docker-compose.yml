@@ -24,6 +24,8 @@ services:
       # ":-" = the value to use when .env doesn't have this setting
       TIMEZONE: ${TIMEZONE:-Europe/Warsaw}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # "-" without ":" = an empty value in .env stays empty, and that turns the search off
+      GEOCODER_URL: ${GEOCODER_URL-https://photon.komoot.io/api/}
     depends_on:
       db:
         condition: service_healthy           # wait until Postgres is ready, not just started

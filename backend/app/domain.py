@@ -1,6 +1,7 @@
 """Pure logic: no database, no network, current time comes in as an argument."""
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal, get_args
@@ -448,6 +449,44 @@ def count_by_week(days: list[date], first_day: date) -> list[Week]:
     ]
 
 
+# --- suggested locations ---
+
+
+def most_common_locations(locations: list[str], limit: int = 5) -> list[str]:
+    """The most frequent ones first. "Gym" and "gym" are the same place.
+
+    `locations`: the newest first. The newest spelling is shown, and wins when there is a tie.
+    """
+    counts = Counter(location.lower() for location in locations)
+    spelling: dict[str, str] = {}
+    for location in locations:
+        spelling.setdefault(location.lower(), location)  # keeps the first one, so the newest
+    return [spelling[key] for key, _count in counts.most_common(limit)]
+
+
+# --- addresses found while typing ---
+
+
+@dataclass(frozen=True)
+class Place:
+    """An address, a street or a city. The search gives only the parts that it knows."""
+
+    name: str = ""  # of a city, a street, a restaurant...
+    street: str = ""
+    housenumber: str = ""
+    city: str = ""
+    country: str = ""
+
+    def __str__(self) -> str:
+        # small villages have no street names, only numbers: "Wola 12"
+        address = self.street
+        if self.housenumber != "":
+            address = f"{self.street or self.city} {self.housenumber}"
+        parts = [self.name, address, self.city, self.country]
+        # dict.fromkeys = without repetitions, in the same order
+        return ", ".join(dict.fromkeys(part for part in parts if part != ""))
+
+
 # --- ICS: the calendar as a text file that Apple Calendar and others can read ---
 
 
@@ -459,6 +498,7 @@ class IcsEntry:
     title: str
     start: datetime | date
     end: datetime | None = None
+    location: str | None = None
 
 
 def to_ics(entries: list[IcsEntry], now: datetime) -> str:
@@ -478,6 +518,8 @@ def to_ics(entries: list[IcsEntry], now: datetime) -> str:
         ]
         if entry.end is not None:
             lines.append(f"DTEND{ics_time(entry.end)}")
+        if entry.location is not None:
+            lines.append(f"LOCATION:{ics_text(entry.location)}")
         lines += [f"SUMMARY:{ics_text(entry.title)}", "END:VEVENT"]
     lines.append("END:VCALENDAR")
     # The standard wants Windows line endings, also after the last line

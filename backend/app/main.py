@@ -7,6 +7,7 @@ from app.routes import (
     feed_router,
     invitations_router,
     items_router,
+    places_router,
     shared_calendars_router,
     shares_router,
     stats_router,
@@ -24,6 +25,7 @@ app.include_router(suggestions_router)
 app.include_router(invitations_router)
 app.include_router(feed_router)
 app.include_router(stats_router)
+app.include_router(places_router)
 
 
 @app.exception_handler(AppError)

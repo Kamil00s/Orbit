@@ -5,6 +5,7 @@ import { CALENDAR_MODES } from '../../components/calendar/calendarModes'
 import { CalendarView } from '../../components/calendar/CalendarView'
 import { startOfDay } from '../../components/calendar/days'
 import { isDone } from '../../components/item/itemTime'
+import { AddButton } from '../../components/ui/AddButton'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useCalendarView } from '../../hooks/useCalendarView'
 import { useIsPhone } from '../../hooks/useIsPhone'
@@ -78,16 +79,7 @@ export function CalendarPage({ people, visible, onShowPerson, onDeleted }: Props
       <div className="calendar-top">
         <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
         <QuickAdd shownDays={days} onShowDay={changeDay} />
-        {isPhone && (
-          <button
-            className="button calendar-top__add"
-            type="button"
-            aria-label="New event"
-            onClick={() => setNewItem(formForEvent(day))}
-          >
-            +
-          </button>
-        )}
+        <AddButton label="New event" onClick={() => setNewItem(formForEvent(day))} />
       </div>
       <CalendarHeader
         mode={mode}

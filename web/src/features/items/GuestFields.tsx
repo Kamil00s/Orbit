@@ -20,19 +20,21 @@ export function GuestFields({ people, guests, value, onChange }: Props) {
   }
 
   return (
-    <fieldset className="guest-fields">
+    <fieldset className="guest-fields form-card">
       <legend>Invite</legend>
       {everyone.map((person) => (
-        <label key={person.id}>
-          <input
-            type="checkbox"
-            checked={value.includes(person.id)}
-            onChange={() => toggle(person.id)}
-          />
-          {person.username}
+        <label key={person.id} className="form-row">
+          <span className="form-row__label">{person.username}</span>
           <span className="guest-fields__status">
             {guests.find((guest) => guest.user.id === person.id)?.status}
           </span>
+          <input
+            className="switch"
+            type="checkbox"
+            checked={value.includes(person.id)}
+            onChange={() => toggle(person.id)}
+            aria-label={person.username}
+          />
         </label>
       ))}
     </fieldset>

@@ -3,6 +3,7 @@ import { shortDay } from '../../components/calendar/days'
 import { hoursText } from '../../components/item/itemTime'
 import { repeatText } from '../../components/item/repeat'
 import { Dialog } from '../../components/ui/Dialog'
+import { MapLink } from '../../components/ui/MapLink'
 
 type Props = {
   title: string
@@ -34,6 +35,12 @@ export function WaitingDialog({
             <strong className="suggestion__title">{event.title}</strong>
             <span className="status">
               {shortDay(new Date(event.starts_at))}, {hoursText(event)}
+              {event.location !== null && (
+                <>
+                  {' · '}
+                  <MapLink location={event.location}>{event.location}</MapLink>
+                </>
+              )}
               {event.repeat !== null && ` · ${repeatText(event.repeat)}`} · from{' '}
               {(event.proposed_by ?? event.invited_by)?.username}
             </span>

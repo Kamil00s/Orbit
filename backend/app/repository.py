@@ -55,6 +55,13 @@ def list_day_items(session: Session, owner_id: int) -> list[Item]:
     return list(session.scalars(query.order_by(Item.due_at.nulls_last(), Item.id)))
 
 
+def list_locations(session: Session, owner_id: int) -> list[str]:
+    """The location of every event that has one, the newest event first. With repetitions."""
+    query = select(Item.location).where(is_own(owner_id), Item.location.is_not(None))
+    # the condition above already skips empty ones; `if` only tells mypy about it
+    return [place for place in session.scalars(query.order_by(Item.id.desc())) if place]
+
+
 def get_item(session: Session, owner_id: int, item_id: int) -> Item | None:
     """The item, but only if it belongs to this person. Otherwise as if it didn't exist."""
     return session.scalar(select(Item).where(Item.id == item_id, is_own(owner_id)))

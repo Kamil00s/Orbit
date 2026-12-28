@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 
 import type { User } from '../../api/client'
+import { toDayString } from '../../components/calendar/days'
 import { ItemDialog } from './ItemDialog'
 import { EMPTY_FORM, formForTime, type ItemForm } from './itemForm'
 
@@ -18,22 +20,25 @@ type Extra = {
   errorMessage?: string
   onDelete?: () => void
   people?: User[]
+  locations?: string[]
   onSuggest?: () => void
 }
 
 function renderDialog(form: ItemForm, { errorMessage, ...props }: Extra = {}) {
   const onSave = vi.fn()
   render(
-    <ItemDialog
-      title="Test"
-      initialForm={form}
-      categories={[{ id: 7, name: 'University', color: 'blue' }]}
-      onSave={onSave}
-      {...props}
-      onClose={vi.fn()}
-      isSaving={false}
-      errorMessage={errorMessage ?? null}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <ItemDialog
+        title="Test"
+        initialForm={form}
+        categories={[{ id: 7, name: 'University', color: 'blue' }]}
+        onSave={onSave}
+        {...props}
+        onClose={vi.fn()}
+        isSaving={false}
+        errorMessage={errorMessage ?? null}
+      />
+    </QueryClientProvider>,
   )
   return onSave
 }
@@ -69,7 +74,7 @@ test('hours are visible only for types that have them', () => {
   renderDialog(formForTime(new Date('2026-11-24T10:00')))
   expect(screen.getByLabelText('From')).toBeDefined()
 
-  type('Type', 'exam')
+  type('Other type', 'exam')
 
   expect(screen.queryByLabelText('From')).toBeNull()
 })
@@ -121,7 +126,7 @@ test('a task is always mine, even if a person was chosen before', () => {
   const onSave = renderDialog(EVENT_FORM, { people: PEOPLE, onSuggest })
 
   type('Calendar', '2')
-  type('Type', 'task')
+  fireEvent.click(screen.getByText('Task'))
   expect(screen.queryByLabelText('Calendar')).toBeNull()
   fireEvent.click(screen.getByText('Save'))
 
@@ -145,4 +150,43 @@ test('all day hides the hours, and unticking brings them back', () => {
 
   fireEvent.click(screen.getByLabelText('All day'))
   expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('10:00')
+})
+
+test('a suggested day is chosen with one click; only an event must have a day', () => {
+  const onSave = renderDialog({ ...EMPTY_FORM, title: 'x' })
+
+  fireEvent.click(screen.getByText('Today'))
+  const day = screen.getByLabelText<HTMLInputElement>('Day').value
+  expect(day).toBe(toDayString(new Date()))
+  expect(screen.getByText('Today').getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.click(screen.getByText('No date'))
+  fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }))
+
+  fireEvent.click(screen.getByText('Event'))
+  expect(screen.queryByText('No date')).toBeNull()
+})
+
+test('location: typed or chosen with one click, only for events', () => {
+  const onSave = renderDialog(EVENT_FORM, { locations: ['Gym', 'Office'] })
+
+  fireEvent.click(screen.getByText('Gym'))
+  expect(screen.getByText('Gym').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ location: 'Gym' }))
+
+  type('Location', ' Cafe ')
+  fireEvent.click(screen.getByText('Save'))
+  expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ location: 'Cafe' }))
+
+  fireEvent.click(screen.getByText('Task'))
+  expect(screen.queryByLabelText('Location')).toBeNull()
+})
+
+test('no locations used before: only the field', () => {
+  renderDialog(EVENT_FORM)
+
+  expect(screen.getByLabelText('Location')).toBeDefined()
+  expect(screen.queryByLabelText('Suggested locations')).toBeNull()
 })

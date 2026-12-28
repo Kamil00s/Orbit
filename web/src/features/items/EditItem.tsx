@@ -4,6 +4,7 @@ import type { Item, ItemCreate, Scope } from '../../api/client'
 import { isTimed, occurrenceDay } from '../../components/item/itemTime'
 import { useCategories } from '../../hooks/useCategories'
 import { useDeleteItem, useUpdateItem } from '../../hooks/useItems'
+import { useLocations } from '../../hooks/useLocations'
 import { useConnectedPeople } from '../../hooks/useSharing'
 import { ItemDialog } from './ItemDialog'
 import { formForItem } from './itemForm'
@@ -19,6 +20,7 @@ type Props = {
 export function EditItem({ item, onDeleted, onClose }: Props) {
   const categories = useCategories()
   const connected = useConnectedPeople()
+  const locations = useLocations()
   const updateItem = useUpdateItem()
   const deleteItem = useDeleteItem()
   // Repeating event: what the user wants to do, while we ask "only this or all future?"
@@ -51,6 +53,7 @@ export function EditItem({ item, onDeleted, onClose }: Props) {
         initialForm={formForItem(item)}
         categories={categories.data ?? []}
         connected={connected}
+        locations={locations.data} // not loaded yet -> no suggestions, the field still works
         guests={isTimed(item) ? item.guests : []}
         onSave={(data) => (isOccurrence ? setWaitingSave(data) : save(data, 'this'))}
         onDelete={() => (isOccurrence ? setIsDeleteWaiting(true) : remove('this'))}

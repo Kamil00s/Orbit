@@ -50,5 +50,6 @@ skopiuj folder `backups/` na inny komputer.
 | `DATABASE_URL` | adres bazy, gdy backend działa poza Dockerem |
 | `TIMEZONE` | strefa, w której liczone są dni (domyślnie `Europe/Warsaw`) |
 | `SESSION_COOKIE_SECURE` | `true`, gdy aplikacja działa po HTTPS |
+| `GEOCODER_URL` | wyszukiwarka podpowiadająca adresy (domyślnie Photon na danych OpenStreetMap); trafia do niej tekst wpisywany w „Location”. Puste = wyłączona |
 
 Praca nad kodem: komendy są w [CLAUDE.md](CLAUDE.md).

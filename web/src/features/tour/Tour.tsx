@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { BUBBLE_WIDTH, bubblePlace } from './bubblePlace'
 import { TOUR_STEPS } from './tourSteps'
 import { useTargetBox } from './useTargetBox'
 
 /** The guide: bubbles that point at parts of the page, one after another. */
 export function Tour({ onClose }: { onClose: () => void }) {
+  const isPhone = useIsPhone()
+  const steps = TOUR_STEPS.filter((one) => !isPhone || !one.needsKeyboard)
   const [index, setIndex] = useState(0)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
-  const step = TOUR_STEPS[index]
+  const step = steps[index]
   const box = useTargetBox(step.target)
-  const isLast = index === TOUR_STEPS.length - 1
+  const isLast = index === steps.length - 1
 
   // <dialog> like in Dialog.tsx: it covers the page and handles Escape
   useEffect(() => {
@@ -47,7 +50,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         <p className="tour__text">{step.text}</p>
         <div className="tour__actions">
           <span className="status">
-            {index + 1} / {TOUR_STEPS.length}
+            {index + 1} / {steps.length}
           </span>
           {!isLast && (
             <button className="button button--quiet" type="button" onClick={onClose}>

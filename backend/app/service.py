@@ -22,6 +22,7 @@ from app.domain import (
     TimeSlot,
     Visit,
     count_activities,
+    most_common_locations,
     parse_quick_add,
     slot_for_days,
     stats_first_day,
@@ -239,6 +240,10 @@ class ItemService:
         """Things without an hour, done or not (the Tasks tab)."""
         return repository.list_day_items(self.session, self.user.id)
 
+    def list_common_locations(self) -> list[str]:
+        """Suggestions for the form. A repeating event is one row, so it counts once."""
+        return most_common_locations(repository.list_locations(self.session, self.user.id))
+
     def create_item(self, data: ItemCreate) -> Item:
         item = self._add(data)
         self.session.commit()
@@ -322,6 +327,7 @@ class ItemService:
         item.starts_at = fields.get("starts_at")
         item.ends_at = fields.get("ends_at")
         item.all_day = fields.get("all_day", False)
+        item.location = fields.get("location")
         item.due_at = fields.get("due_at")
         item.rrule = fields["rrule"]
         if item.rrule is None:
@@ -557,8 +563,9 @@ def ics_entry(item: Item | EventRead, timezone: ZoneInfo) -> IcsEntry | None:
         day = "" if item.occurrence_day is None else f"-{item.occurrence_day}"
         uid = f"{item.id}{day}@orbit"
         if item.all_day:  # a plain date in the file means "all day"
-            return IcsEntry(uid, item.title, item.starts_at.astimezone(timezone).date())
-        return IcsEntry(uid, item.title, item.starts_at, item.ends_at)
+            day_only = item.starts_at.astimezone(timezone).date()
+            return IcsEntry(uid, item.title, day_only, location=item.location)
+        return IcsEntry(uid, item.title, item.starts_at, item.ends_at, item.location)
     if isinstance(item, EventRead) or item.due_at is None or item.completed_at is not None:
         return None
     return IcsEntry(f"{item.id}@orbit", item.title, item.due_at)

@@ -20,6 +20,7 @@ const EVENT: TimedItem = {
   repeat: null,
   occurrence_day: null,
   all_day: false,
+  location: null,
 }
 
 function move(item: DragData['item'], day = WEDNESDAY): DragData {

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     timezone: ZoneInfo = ZoneInfo("Europe/Warsaw")
     # Login cookie only over HTTPS. Off for now (plain http); turn on once Tailscale gives HTTPS.
     session_cookie_secure: bool = False
+    # Suggests addresses while typing a location. What is typed goes there; empty = turned off.
+    geocoder_url: str = "https://photon.komoot.io/api/"
 
 
 settings = Settings()  # type: ignore[call-arg]  # values are filled from .env, not arguments

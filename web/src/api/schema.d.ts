@@ -90,6 +90,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Common Locations
+         * @description Where my events usually are, the most frequent first.
+         */
+        get: operations["list_common_locations_api_items_locations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/quick-add": {
         parameters: {
             query?: never;
@@ -468,6 +488,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Places
+         * @description Addresses and cities matching the text. Empty when the search doesn't work.
+         */
+        post: operations["find_places_api_places_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -592,6 +632,8 @@ export interface components {
              * @constant
              */
             type: "event";
+            /** Location */
+            location?: string | null;
             repeat?: components["schemas"]["Repeat-Input"] | null;
             /**
              * Guest Ids
@@ -622,6 +664,8 @@ export interface components {
              * @constant
              */
             type: "event";
+            /** Location */
+            location?: string | null;
             repeat?: components["schemas"]["Repeat-Output"] | null;
             /**
              * Guest Ids
@@ -655,6 +699,8 @@ export interface components {
             ends_at: string | null;
             /** All Day */
             all_day: boolean;
+            /** Location */
+            location: string | null;
             proposed_by: components["schemas"]["UserRead"] | null;
             repeat: components["schemas"]["Repeat-Output"] | null;
             /** Occurrence Day */
@@ -837,6 +883,14 @@ export interface components {
             type: "note";
         };
         /**
+         * PlaceSearch
+         * @description The beginning of an address or a city.
+         */
+        PlaceSearch: {
+            /** Text */
+            text: string;
+        };
+        /**
          * QuickAddText
          * @description One sentence, like "lekarz jutro 9:00".
          */
@@ -927,6 +981,8 @@ export interface components {
             ends_at: string | null;
             /** All Day */
             all_day: boolean;
+            /** Location */
+            location: string | null;
             proposed_by: components["schemas"]["UserRead"] | null;
             /** Occurrence Day */
             occurrence_day: string | null;
@@ -991,6 +1047,8 @@ export interface components {
             all_day?: boolean;
             /** Title */
             title: string;
+            /** Location */
+            location?: string | null;
         };
         /** TaskCreate */
         TaskCreate: {
@@ -1246,6 +1304,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": (components["schemas"]["TaskRead"] | components["schemas"]["DeadlineRead"] | components["schemas"]["ExamRead"] | components["schemas"]["GoalRead"] | components["schemas"]["SparkRead"] | components["schemas"]["HabitRead"] | components["schemas"]["NoteRead"])[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_common_locations_api_items_locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */
@@ -2136,6 +2225,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_places_api_places_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */

@@ -4,6 +4,7 @@ import {
   WEEKDAY_NAMES,
   type Frequency,
 } from '../../components/item/repeat'
+import { FormRow } from '../../components/ui/FormRow'
 import { formWeekdays, type ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
@@ -21,25 +22,26 @@ export function RepeatFields({ form, onChange }: Props) {
 
   return (
     <>
-      <select
-        className="input"
-        value={form.frequency}
-        onChange={(event) => onChange({ frequency: event.target.value as Frequency | '' })}
-        aria-label="Repeat"
-      >
-        <option value="">Does not repeat</option>
-        {FREQUENCY_NAMES.map((frequency) => (
-          <option key={frequency} value={frequency}>
-            {FREQUENCIES[frequency].label}
-          </option>
-        ))}
-      </select>
+      <FormRow label="Repeat">
+        <select
+          className="input"
+          value={form.frequency}
+          onChange={(event) => onChange({ frequency: event.target.value as Frequency | '' })}
+        >
+          <option value="">Never</option>
+          {FREQUENCY_NAMES.map((frequency) => (
+            <option key={frequency} value={frequency}>
+              {FREQUENCIES[frequency].label}
+            </option>
+          ))}
+        </select>
+      </FormRow>
       {form.frequency === 'weekly' && (
         <div className="weekday-picker">
           {WEEKDAY_NAMES.map((name, weekday) => (
             <button
               key={name}
-              className="button button--outline weekday-picker__day"
+              className="pill weekday-picker__day"
               type="button"
               aria-pressed={weekdays.includes(weekday)}
               onClick={() => toggleWeekday(weekday)}
@@ -50,12 +52,12 @@ export function RepeatFields({ form, onChange }: Props) {
         </div>
       )}
       {form.frequency !== '' && (
-        <div className="item-form__repeat">
-          <label>
-            Every
+        <>
+          <FormRow label={`Every how many ${FREQUENCIES[form.frequency].unit}s`}>
             <input
               className="input"
               type="number"
+              inputMode="numeric" // a phone shows only digits
               min={1}
               max={99}
               value={form.interval}
@@ -63,20 +65,17 @@ export function RepeatFields({ form, onChange }: Props) {
               aria-label="Interval"
               required
             />
-            {FREQUENCIES[form.frequency].unit}(s)
-          </label>
-          <label>
-            until
+          </FormRow>
+          <FormRow label="Until (optional)">
             <input
               className="input"
               type="date"
               min={form.day}
               value={form.until}
               onChange={(event) => onChange({ until: event.target.value })}
-              aria-label="Until (optional)"
             />
-          </label>
-        </div>
+          </FormRow>
+        </>
       )}
     </>
   )

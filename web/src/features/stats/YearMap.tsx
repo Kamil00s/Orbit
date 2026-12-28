@@ -31,7 +31,7 @@ export function YearMap({ weeks, now }: Props) {
         ))}
       </div>
       <p className="year-map__caption">
-        {pointed === null ? 'Point at a square to see the day.' : describeDay(pointed)}
+        {pointed === null ? 'Point at a square or tap it to see the day.' : describeDay(pointed)}
       </p>
     </section>
   )

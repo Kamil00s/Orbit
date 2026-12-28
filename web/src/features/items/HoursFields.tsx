@@ -1,3 +1,4 @@
+import { FormRow } from '../../components/ui/FormRow'
 import type { ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
@@ -6,18 +7,17 @@ type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
 export function HoursFields({ form, onChange }: Props) {
   return (
     <>
-      <label className="item-form__switch">
-        All day
+      <FormRow label="All day">
         <input
+          className="switch"
           type="checkbox"
           checked={form.allDay}
           onChange={(event) => onChange({ allDay: event.target.checked })}
         />
-      </label>
+      </FormRow>
       {!form.allDay && (
-        <div className="item-form__hours">
-          <label className="item-form__field">
-            From
+        <>
+          <FormRow label="From">
             <input
               className="input"
               type="time"
@@ -25,18 +25,16 @@ export function HoursFields({ form, onChange }: Props) {
               onChange={(event) => onChange({ startTime: event.target.value })}
               required
             />
-          </label>
-          <label className="item-form__field">
-            To
+          </FormRow>
+          <FormRow label="To (optional)">
             <input
               className="input"
               type="time"
               value={form.endTime}
               onChange={(event) => onChange({ endTime: event.target.value })}
-              aria-label="To (optional)"
             />
-          </label>
-        </div>
+          </FormRow>
+        </>
       )}
     </>
   )

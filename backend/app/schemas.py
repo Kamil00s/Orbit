@@ -123,8 +123,13 @@ class NewTimes(BaseModel):
         return self
 
 
+# Empty text is an error, so "no location" is saved in only one way: as null
+Location = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
 class EventCreate(NewItem, NewTimes):
     type: Literal["event"]
+    location: Location | None = None
     repeat: Repeat | None = None  # Pydantic understands our dataclass and checks it too
     guest_ids: list[int] = []  # everyone invited; a person missing here is no longer invited
 
@@ -204,6 +209,7 @@ class EventRead(SavedItem):
     starts_at: datetime
     ends_at: datetime | None
     all_day: bool
+    location: str | None
     proposed_by: UserRead | None  # filled = waits for the owner's approval
     repeat: Repeat | None
     # Filled = one occurrence of a repeating event. All of them share the id of the series,
@@ -261,6 +267,13 @@ class QuickAddText(BaseModel):
 # "this" = only this one occurrence, "following" = this and all future ones
 Scope = Literal["this", "following"]
 
+
+class PlaceSearch(BaseModel):
+    """The beginning of an address or a city."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
 # --- sharing ---
 
 
@@ -281,6 +294,7 @@ class SuggestionCreate(NewTimes):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(min_length=1, max_length=500)
+    location: Location | None = None
 
 
 class SharedEventRead(BaseModel):
@@ -294,6 +308,7 @@ class SharedEventRead(BaseModel):
     starts_at: datetime
     ends_at: datetime | None
     all_day: bool
+    location: str | None
     proposed_by: UserRead | None
     occurrence_day: date | None
     created_at: datetime

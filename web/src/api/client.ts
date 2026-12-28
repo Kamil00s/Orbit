@@ -89,6 +89,16 @@ export function fetchDayItems(): Promise<DayItem[]> {
   return request('/api/items/without-hours')
 }
 
+/** Where my events usually are, the most frequent first. */
+export function fetchLocations(): Promise<string[]> {
+  return request('/api/items/locations')
+}
+
+/** Addresses and cities matching the typed text. */
+export function searchPlaces(text: string): Promise<string[]> {
+  return sendJson('POST', '/api/places/search', { text })
+}
+
 export function setCompleted(id: number, completed: boolean): Promise<DayItem> {
   return sendJson('PUT', `/api/items/${id}/completed`, { completed })
 }

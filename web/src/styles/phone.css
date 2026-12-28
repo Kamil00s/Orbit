@@ -89,6 +89,16 @@
     animation: fade-in var(--duration);
   }
 
+  .sidebar__menu .sidebar__add {
+    width: 44px;
+    height: 44px;
+    font-size: 1.5rem;
+  }
+
+  .page {
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top)); /* login, below the clock */
+  }
+
   .sidebar__menu .sidebar__item {
     padding-block: 10px; /* easier to hit with a finger */
   }
@@ -138,7 +148,7 @@
 
   /* the iPhone zooms the page when a field has letters smaller than 16px */
   .input,
-  .item-form__field .input {
+  .type-picker__item {
     min-height: 44px;
     font-size: 16px;
   }
@@ -149,25 +159,36 @@
     appearance: none;
   }
 
-  .input::-webkit-date-and-time-value {
-    text-align: left;
+  .form-row .input {
+    min-height: 36px;
   }
 
-  .item-form__switch,
-  .guest-fields label,
-  .item-form__repeat label {
-    min-height: 40px;
+  /* an empty hour is a blank box on the iPhone, so it needs some width to be noticed */
+  .form-row .input[type='time'] {
+    min-width: 92px;
   }
 
-  .item-form input[type='checkbox'] {
-    width: 22px;
-    height: 22px;
+  .form-row .input[type='date'] {
+    min-width: 130px;
   }
 
-  .weekday-picker__day {
-    min-height: 40px;
-    padding-inline: 0;
+  .item-form > .input.item-form__title {
+    font-size: 1.4rem;
   }
+
+  .pill {
+    min-height: 36px;
+  }
+
+  .item-form .dialog__actions [type='submit'] {
+    flex: 1; /* the main button is the widest */
+  }
+
+  .add-button {
+    width: 44px;
+    height: 44px;
+  }
+
 
   /* --- calendar --- */
 
@@ -182,14 +203,6 @@
 
   .calendar-top__name {
     display: none; /* the calendars are listed under "More" */
-  }
-
-  .calendar-top__add {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    font-size: 1.6rem;
-    line-height: 1;
   }
 
   .quick-add {

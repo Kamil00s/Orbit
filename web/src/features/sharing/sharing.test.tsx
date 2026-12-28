@@ -30,6 +30,7 @@ const SUGGESTION: Suggestion = {
   repeat: null,
   occurrence_day: null,
   all_day: false,
+  location: null,
   created_at: '2026-11-24T10:00:00Z',
 }
 const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }
@@ -120,4 +121,14 @@ test('checkboxes show and hide calendars', () => {
   expect(callbacks.onToggleMine).toHaveBeenCalledOnce()
   expect(callbacks.onShowPerson).toHaveBeenCalledWith(2)
   expect(callbacks.onHidePerson).toHaveBeenCalledWith(3)
+})
+
+test('location of an event is shown to other people', () => {
+  const event = { ...SUGGESTION, location: 'Cafe & Bar' }
+  render(<SharedEventDialog event={event} note="" action={null} {...WINDOW} />)
+  expect(screen.getByText('Cafe & Bar').getAttribute('href')).toContain('query=Cafe%20%26%20Bar')
+  cleanup()
+
+  render(<WaitingDialog title="Suggestions" events={[event]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
+  expect(screen.getByText('Cafe & Bar')).toBeDefined()
 })

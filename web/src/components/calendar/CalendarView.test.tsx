@@ -27,6 +27,7 @@ const LECTURE: TimedItem = {
   repeat: null,
   occurrence_day: null,
   all_day: false,
+  location: null,
 }
 const TASK: Item = {
   ...BASE,

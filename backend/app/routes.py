@@ -8,6 +8,7 @@ from app.config import settings
 from app.db import get_session
 from app.domain import Activity, LoginLimiter
 from app.models import CalendarShare, Category, Item, User
+from app.places import search_places
 from app.schemas import (
     ActivityRead,
     CategoryRead,
@@ -19,6 +20,7 @@ from app.schemas import (
     ItemCreate,
     ItemRead,
     LoginRequest,
+    PlaceSearch,
     QuickAddText,
     Scope,
     ShareCreate,
@@ -154,6 +156,12 @@ def list_items_between(
 @items_router.get("/without-hours", response_model=list[DayItemRead])
 def list_day_items(service: ItemServiceDep) -> list[Item]:
     return service.list_day_items()
+
+
+@items_router.get("/locations")
+def list_common_locations(service: ItemServiceDep) -> list[str]:
+    """Where my events usually are, the most frequent first."""
+    return service.list_common_locations()
 
 
 @items_router.post("", status_code=201, response_model=ItemRead)
@@ -367,3 +375,17 @@ stats_router = APIRouter(prefix="/api/stats", tags=["stats"])
 @stats_router.get("/activities", response_model=list[ActivityRead])
 def list_activities(service: ItemServiceDep) -> list[Activity]:
     return service.list_activities()
+
+
+# --- /api/places ---
+
+places_router = APIRouter(
+    prefix="/api/places", tags=["places"], dependencies=[Depends(get_current_user)]
+)
+
+
+# POST for the same reason as quick-add: the typed address doesn't land in server logs
+@places_router.post("/search")
+def find_places(data: PlaceSearch) -> list[str]:
+    """Addresses and cities matching the text. Empty when the search doesn't work."""
+    return search_places(data.text, settings.geocoder_url)

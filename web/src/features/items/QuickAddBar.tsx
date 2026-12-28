@@ -31,18 +31,25 @@ export function QuickAddBar({
 
   return (
     <form className="quick-add" data-tour="quick-add" onSubmit={handleSubmit}>
-      <input
-        ref={inputRef}
-        className="input quick-add__input"
-        value={text}
-        onChange={(event) => onChangeText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') event.currentTarget.blur() // back to the shortcuts
-        }}
-        placeholder={placeholder}
-        aria-label="Quick add"
-        maxLength={500}
-      />
+      <div className="quick-add__field">
+        <input
+          ref={inputRef}
+          className="input quick-add__input"
+          value={text}
+          onChange={(event) => onChangeText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') event.currentTarget.blur() // back to the shortcuts
+          }}
+          placeholder={placeholder}
+          aria-label="Quick add"
+          maxLength={500}
+        />
+        {text.trim() !== '' && (
+          <button className="button quick-add__send" type="submit" disabled={isSaving}>
+            Add
+          </button>
+        )}
+      </div>
       {/* role="status": a screen reader says the text when it changes */}
       <p className="status quick-add__hint" role="status">
         {errorMessage ?? hint}

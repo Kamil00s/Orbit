@@ -44,6 +44,7 @@ test('clicked hour becomes the start in UTC; the end stays empty', () => {
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
     all_day: false,
+    location: null,
     repeat: null,
     guest_ids: [],
   })
@@ -86,6 +87,7 @@ const EVENT = {
   repeat: null,
   occurrence_day: null,
   all_day: false,
+  location: null,
 }
 
 test.each<[string, Item]>([
@@ -122,6 +124,7 @@ test('suggestion has only a title and hours; my category is not sent', () => {
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
     all_day: false,
+    location: null,
   })
 })
 
@@ -227,4 +230,11 @@ test('editing an all-day event without changes keeps it; the hours are empty', (
 
   expect(form).toMatchObject({ day: '2026-11-24', allDay: true, startTime: '', endTime: '' })
   expect(buildItem(form)).toMatchObject({ starts_at: birthday.starts_at, all_day: true })
+})
+
+test('editing without changes keeps the location; cleared text means no location', () => {
+  const event: Item = { ...EVENT, starts_at: '2026-11-24T09:00:00.000Z', ends_at: null, location: 'Gym' }
+
+  expect(copyOf(event)).toMatchObject({ location: 'Gym' })
+  expect(buildItem({ ...formForItem(event), location: '  ' })).toMatchObject({ location: null })
 })

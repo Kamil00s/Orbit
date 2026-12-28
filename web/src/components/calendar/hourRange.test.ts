@@ -21,6 +21,7 @@ function event(start: string, end: string | null = null): TimedItem {
     repeat: null,
     occurrence_day: null,
     all_day: false,
+    location: null,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     created_at: '2026-11-17T10:00:00Z',
