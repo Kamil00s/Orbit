@@ -426,6 +426,47 @@ def next_weekday(earliest: date, weekdays: tuple[int, ...]) -> date:
     return next(day for day in next_week if day.weekday() in weekdays)
 
 
+# --- reminders: when a notification comes and what it says ---
+
+Language = Literal["en", "pl"]
+NIGHT_FROM = time(22)
+NIGHT_TO = time(7)
+MORNING = time(9)
+REMINDER_WORDS: dict[Language, dict[int, str]] = {  # how many days from today
+    "en": {0: "Today", 1: "Tomorrow"},
+    "pl": {0: "Dziś", 1: "Jutro"},
+}
+
+
+def event_reminder(starts_at: datetime, minutes_before: int, timezone: ZoneInfo) -> datetime:
+    """Some time before the event. At night it's quiet: what would come then, comes at 22:00."""
+    moment = starts_at - timedelta(minutes=minutes_before)
+    local = moment.astimezone(timezone)
+    if NIGHT_TO <= local.time() < NIGHT_FROM:
+        return moment
+    evening = local.date() if local.time() >= NIGHT_FROM else local.date() - timedelta(days=1)
+    return datetime.combine(evening, NIGHT_FROM, timezone).astimezone(UTC)
+
+
+def day_reminders(day: date, timezone: ZoneInfo) -> list[datetime]:
+    """For things without an hour: in the morning, the day before and on that day."""
+    return [
+        datetime.combine(one, MORNING, timezone).astimezone(UTC)
+        for one in (day - timedelta(days=1), day)
+    ]
+
+
+def reminder_text(
+    day: date, hour: time | None, location: str | None, today: date, language: Language
+) -> str:
+    """The second line of a notification, under the title: "Tomorrow, 18:00 · Gym"."""
+    words = REMINDER_WORDS[language]
+    text = words.get((day - today).days, f"{day:%d.%m}")
+    if hour is not None:
+        text += f", {hour:%H:%M}"
+    return text if location is None else f"{text} · {location}"
+
+
 # --- statistics: how many times something happened ---
 
 STATS_WEEKS = 52  # how far back we count, with the current week as the last one

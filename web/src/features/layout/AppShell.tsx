@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Item } from '../../api/client'
+import { useNotificationSettings, usePushDevice } from '../../hooks/useNotifications'
 import { useLogout } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useReceivedShares } from '../../hooks/useSharing'
@@ -9,6 +10,7 @@ import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
 import { Feed } from '../feed/Feed'
 import { UndoDelete } from '../items/UndoDelete'
+import { Notifications } from '../notifications/Notifications'
 import { Search } from '../search/Search'
 import { CalendarsSection } from '../sharing/CalendarsSection'
 import { StatsPage } from '../stats/StatsPage'
@@ -22,11 +24,14 @@ export function AppShell() {
   const [view, setView] = useState<View>('calendar')
   const [isFeedOpen, setIsFeedOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [isTourOpen, setIsTourOpen] = useState(false)
   const [deletedItem, setDeletedItem] = useState<Item | null>(null) // can still be undone
   const logout = useLogout()
   const received = useReceivedShares()
   const { visible, showPerson, hidePerson, toggleMine } = useVisibleCalendars()
+  // every start of the app: tells the server the current address and language of this browser
+  usePushDevice(useNotificationSettings().data?.public_key)
   const people = (received.data ?? []).map((share) => share.user)
 
   function startTour() {
@@ -41,6 +46,7 @@ export function AppShell() {
         view={view}
         onChangeView={setView}
         onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenFeed={() => setIsFeedOpen(true)}
         onStartTour={startTour}
         onLogout={() => logout.mutate()}
@@ -67,6 +73,7 @@ export function AppShell() {
       {isSearchOpen && (
         <Search onDeleted={setDeletedItem} onClose={() => setIsSearchOpen(false)} />
       )}
+      {isNotificationsOpen && <Notifications onClose={() => setIsNotificationsOpen(false)} />}
       {isFeedOpen && <Feed onClose={() => setIsFeedOpen(false)} />}
       {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}
     </div>

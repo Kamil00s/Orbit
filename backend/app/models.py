@@ -18,6 +18,10 @@ class User(Base):
     # The secret part of the link for calendar apps; empty = no link. Not hashed like login
     # tokens, so it can be shown again. It opens only what is in this database anyway.
     feed_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # How long before an event a notification comes; empty = never
+    reminder_minutes: Mapped[int | None] = mapped_column(default=30, server_default="30")
+    # Up to this moment all reminders are already sent, so none is sent twice
+    reminded_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -140,6 +144,35 @@ class CalendarShare(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class PushDevice(Base):
+    """A browser or a phone that gets notifications of one person."""
+
+    __tablename__ = "push_devices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # The address that the browser got from its maker (Apple, Google, Mozilla), only for us
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    # Two keys made by the browser. We encrypt with them, so its maker can't read the message.
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    language: Mapped[str] = mapped_column(String(2))  # en or pl
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PushKeys(Base):
+    """Our own pair of keys, one row for the whole server. We sign notifications with the private
+    one; browsers have the public one and accept only what was signed by us."""
+
+    __tablename__ = "push_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    private_key: Mapped[str] = mapped_column(Text)
+    public_key: Mapped[str] = mapped_column(String(200))
 
 
 class UserSession(Base):

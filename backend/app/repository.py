@@ -4,7 +4,16 @@ from sqlalchemy import ColumnElement, delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot
-from app.models import CalendarShare, Category, Invitation, Item, User, UserSession
+from app.models import (
+    CalendarShare,
+    Category,
+    Invitation,
+    Item,
+    PushDevice,
+    PushKeys,
+    User,
+    UserSession,
+)
 
 # --- items ---
 
@@ -231,6 +240,44 @@ def list_invitations(session: Session, user_id: int, item_id: int) -> list[Invit
         )
     )
     return list(session.scalars(query))
+
+
+# --- notifications ---
+
+
+def get_push_keys(session: Session) -> PushKeys | None:
+    return session.scalar(select(PushKeys))
+
+
+def add_push_keys(session: Session, keys: PushKeys) -> PushKeys:
+    session.add(keys)
+    session.flush()
+    return keys
+
+
+def list_push_devices(session: Session, user_id: int) -> list[PushDevice]:
+    query = select(PushDevice).where(PushDevice.user_id == user_id)
+    return list(session.scalars(query.order_by(PushDevice.id)))
+
+
+def get_push_device(session: Session, endpoint: str) -> PushDevice | None:
+    return session.scalar(select(PushDevice).where(PushDevice.endpoint == endpoint))
+
+
+def add_push_device(session: Session, device: PushDevice) -> None:
+    session.add(device)
+    session.flush()
+
+
+def delete_push_device(session: Session, device: PushDevice) -> None:
+    session.delete(device)
+    session.flush()
+
+
+def list_users_with_devices(session: Session) -> list[User]:
+    """Everyone who gets notifications somewhere."""
+    has_device = User.id.in_(select(PushDevice.user_id))
+    return list(session.scalars(select(User).where(has_device).order_by(User.id)))
 
 
 # --- users and login sessions ---

@@ -21,5 +21,9 @@ class Settings(BaseSettings):
     # Suggests addresses while typing a location. What is typed goes there; empty = turned off.
     geocoder_url: str = "https://photon.komoot.io/api/"
 
+    # Push services (Apple, Google, Mozilla) want an address to write to when something is wrong
+    # with our notifications. "mailto:..." or a web page.
+    push_contact: str = "mailto:orbit@example.com"
+
 
 settings = Settings()  # type: ignore[call-arg]  # values are filled from .env, not arguments

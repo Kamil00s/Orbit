@@ -135,6 +135,26 @@ export const PL = {
   'Title, location or notes': 'Tytuł, miejsce albo notatka',
   'Nothing found.': 'Nic nie znaleziono.',
 
+  // notifications
+  Notifications: 'Powiadomienia',
+  'Notifications don’t work here. They need an address with https, and on an iPhone Orbit must be added to the home screen first (Share → Add to Home Screen).':
+    'Tutaj powiadomienia nie działają. Potrzebują adresu z https, a na iPhonie trzeba najpierw dodać Orbita do ekranu początkowego (Udostępnij → Do ekranu początkowego).',
+  'This device gets notifications.': 'To urządzenie dostaje powiadomienia.',
+  'Off on this device. Turn them on everywhere you want them.':
+    'Na tym urządzeniu wyłączone. Włącz je wszędzie tam, gdzie chcesz je dostawać.',
+  'Before events': 'Przed wydarzeniem',
+  '10 minutes before': '10 minut wcześniej',
+  '30 minutes before': '30 minut wcześniej',
+  'An hour before': 'Godzinę wcześniej',
+  'A day before': 'Dzień wcześniej',
+  "Don't remind": 'Nie przypominaj',
+  'Tasks with a date and all-day events: at 9:00 the day before and on that day. It’s quiet from 22:00 to 7:00: what would come at night, comes at 22:00.':
+    'Zadania z datą i wydarzenia całodniowe: o 9:00 dzień wcześniej i w dniu terminu. Od 22:00 do 7:00 jest cisza: to, co wypadłoby w nocy, przychodzi o 22:00.',
+  'Turn on': 'Włącz',
+  'Send a test': 'Wyślij próbne',
+  'The browser blocks notifications from Orbit. Allow them in its settings.':
+    'Przeglądarka blokuje powiadomienia z Orbita. Zezwól na nie w jej ustawieniach.',
+
   // tasks
   'Add a task: shopping tomorrow': 'Dodaj zadanie: zakupy jutro',
   'No tasks yet. Add the first one above.': 'Nie ma jeszcze zadań. Dodaj pierwsze powyżej.',

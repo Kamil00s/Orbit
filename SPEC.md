@@ -46,7 +46,7 @@ Szczegóły funkcji wyjdą w praniu. Ten dokument ustala kierunek i fundamenty, 
 | Baza | **PostgreSQL 17** | |
 | Dostęp do bazy | **SQLAlchemy 2.0** + **Alembic** | klasy Pythona zamiast ręcznego SQL; wersjonowane zmiany struktury bazy |
 | Kształt danych API | **Pydantic v2** | pilnuje, co wchodzi i wychodzi z API |
-| Zadania w tle | **APScheduler** | przypomnienia itp., bez dodatkowych usług |
+| Zadania w tle | **zwykła pętla** (`worker.py`) | przypomnienia, bez dodatkowych usług i bibliotek |
 | Daty | **python-dateutil** | wydarzenia cykliczne; polskie daty („do piątku") rozpoznają własne wzorce w `domain.py` |
 | Frontend | **React 19 + Vite + TypeScript** | |
 | Dane we froncie | **TanStack Query** (+ TanStack Router) | pobieranie i odświeżanie danych z serwera |
@@ -81,7 +81,9 @@ backend/
     service.py      # przypadki użycia: „ukończ zadanie", „dodaj wydarzenie"
     repository.py   # zapytania do bazy
     domain.py       # ★ czysta logika: daty, powtarzalność, quick add
-    worker.py
+    worker.py       # pętla w tle: wysyła przypomnienia
+    push.py         # wysyłanie powiadomień do przeglądarek
+    places.py       # podpowiadanie adresów
   alembic/  tests/  requirements.txt  requirements-dev.txt
 web/
   src/
@@ -199,7 +201,7 @@ dentist tomorrow 5pm
 
 **Rzeczy „kiedyś" i cele.** Lista rzeczy, za które chcę się zabrać, i celów z krokami. Aplikacja raz dziennie sama podsuwa jedną taką rzecz, żeby lista nie stała się cmentarzem — na start prymitywnie (losowo), mądrzej dopiero wtedy, gdy okaże się, że to w ogóle pomaga. Trzy reakcje: „dziś", „nie teraz", „już nie chcę".
 
-**Przypomnienia.** Powiadomienia push na telefon i komputer: przed wydarzeniem, kilka dni i dzień przed terminem. Cisza w nocy.
+**Przypomnienia.** Powiadomienia na telefon i komputer (Web Push), włączane osobno na każdym urządzeniu („Notifications" w pasku). Przed wydarzeniem: 10 minut, 30 minut (domyślnie), godzinę, dzień albo wcale. Zadania z datą i wydarzenia całodniowe: o 9:00 dzień wcześniej i w dniu terminu. Między 22:00 a 7:00 jest cisza; to, co wypadłoby w nocy, przychodzi o 22:00. Wysyła je `worker`: pętla, która co pół minuty sprawdza, co wypadło od ostatniego razu. Po dłuższej przerwie (wyłączony komputer) nadrabia najwyżej godzinę. Treść jest zaszyfrowana, ale przechodzi przez serwery producenta przeglądarki (Apple, Google, Mozilla) — inaczej powiadomień na telefon wysłać się nie da; bez nich reszta aplikacji działa normalnie.
 
 **Statystyki.** Zakładka „Stats” liczy, ile razy coś się odbyło (np. siłownia): w tym tygodniu, w miesiącu, przez ostatnie 52 tygodnie i ile tygodni z rzędu, do tego słupki z 12 tygodni i mapa dni. Liczą się wydarzenia o tym samym tytule, które już się zaczęły; od dwóch razy w górę. Nic nie jest zapisywane, wszystko wynika z kalendarza, więc wydarzenie, na którym się nie było, wystarczy usunąć (także pojedyncze wystąpienie serii).
 
@@ -425,3 +427,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | bootstrap | skrypt jednorazowej konfiguracji przy pierwszym uruchomieniu |
 | CI (GitHub Actions) | automat uruchamiający testy przy każdym wrzuceniu kodu |
 | słownik tłumaczeń (`pl.ts`) | zwykły obiekt: angielski tekst → polski; funkcja `t()` wybiera właściwy |
+| Web Push | powiadomienia ze strony: serwer wysyła wiadomość do producenta przeglądarki, a ten ją dostarcza |
+| service worker (`sw.js`) | mały program, który przeglądarka trzyma także po zamknięciu strony; pokazuje powiadomienia |
+| klucze VAPID | podpis serwera pod powiadomieniami, żeby nikt inny nie mógł ich wysyłać |
+| healthcheck | polecenie, którym Docker sprawdza, czy kontener już działa; na to czeka `worker` |

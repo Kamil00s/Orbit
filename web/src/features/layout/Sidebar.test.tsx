@@ -19,6 +19,7 @@ function renderSidebar() {
   const callbacks = {
     onChangeView: vi.fn(),
     onOpenSearch: vi.fn(),
+    onOpenNotifications: vi.fn(),
     onOpenFeed: vi.fn(),
     onStartTour: vi.fn(),
     onLogout: vi.fn(),

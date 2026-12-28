@@ -10,7 +10,11 @@ from pydantic import (
     model_validator,
 )
 
-from app.domain import Repeat, TimeSlot
+from app.domain import (
+    Language,
+    Repeat,
+    TimeSlot,
+)
 
 # --- login and users ---
 
@@ -61,6 +65,29 @@ class ImportRead(BaseModel):
     # titles of events that repeat in a way Orbit can't keep: each time is a separate event
     split: list[str]
     skipped: list[SkippedEventRead]
+
+
+# --- notifications ---
+
+ReminderMinutes = Literal[10, 30, 60, 1440]  # 1440 = a day
+
+
+class NotificationsRead(BaseModel):
+    public_key: str  # the browser needs it to accept notifications from this server
+    reminder_minutes: int | None
+
+
+class NotificationsWrite(BaseModel):
+    reminder_minutes: ReminderMinutes | None  # null = no reminders before events
+
+
+class PushDeviceWrite(BaseModel):
+    """What the browser gives us when someone allows notifications."""
+
+    endpoint: Annotated[str, StringConstraints(pattern=r"^https://", max_length=2000)]
+    p256dh: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    auth: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    language: Language
 
 
 # --- statistics ---

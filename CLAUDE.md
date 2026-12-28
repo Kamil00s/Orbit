@@ -25,6 +25,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 uvicorn app.main:app --reload
 alembic revision --autogenerate -m "opis" && alembic upgrade head
 ruff check . && mypy app && pytest -q
+python -m app.worker                          # przypomnienia (osobny terminal, obok uvicorn)
 python -m app.set_user                        # utwórz użytkownika / zmień hasło
 
 cd web && pnpm dev                            # frontend

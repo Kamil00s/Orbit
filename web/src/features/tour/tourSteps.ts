@@ -90,6 +90,11 @@ export const ENGLISH_STEPS: TourStep[] = [
     text: 'Exam, Home, Gym… Add your own with + and give it a color. Its events and tasks take that color.',
   },
   {
+    target: 'notifications',
+    title: 'Notifications',
+    text: 'Orbit can remind you before an event and before the day of a task. Turn it on separately on every device.',
+  },
+  {
     target: 'calendar-apps',
     title: 'Apple Calendar and others',
     text:
@@ -184,6 +189,11 @@ export const POLISH_STEPS: TourStep[] = [
     target: 'categories',
     title: 'Kategorie',
     text: 'Egzamin, Dom, Siłownia… Dodaj własne plusem i nadaj im kolor. Wydarzenia i zadania go przejmą.',
+  },
+  {
+    target: 'notifications',
+    title: 'Powiadomienia',
+    text: 'Orbit może przypomnieć o wydarzeniu i o terminie zadania. Włącz to osobno na każdym urządzeniu.',
   },
   {
     target: 'calendar-apps',

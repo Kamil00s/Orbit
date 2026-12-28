@@ -1,8 +1,10 @@
 import hashlib
+import json
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from functools import partial
 from typing import Any, get_args
 from zoneinfo import ZoneInfo
 
@@ -17,6 +19,7 @@ from app.domain import (
     IcsEntry,
     ImportedEvent,
     ImportedTask,
+    Language,
     LoginLimiter,
     Occurrence,
     Repeat,
@@ -25,16 +28,28 @@ from app.domain import (
     TimeSlot,
     Visit,
     count_activities,
+    day_reminders,
+    event_reminder,
     find_category,
     most_common_locations,
     parse_quick_add,
     read_ics,
+    reminder_text,
     slot_for_days,
     stats_first_day,
     suggest_categories,
     to_ics,
 )
-from app.models import CalendarShare, Category, Invitation, Item, User
+from app.models import (
+    CalendarShare,
+    Category,
+    Invitation,
+    Item,
+    PushDevice,
+    PushKeys,
+    User,
+)
+from app.push import new_keys
 from app.schemas import (
     CategoryWrite,
     EventCreate,
@@ -42,6 +57,7 @@ from app.schemas import (
     InvitationStatus,
     ItemCreate,
     PresetColor,
+    PushDeviceWrite,
     Scope,
     UserRead,
 )
@@ -713,6 +729,121 @@ class FeedService:
             entry for item in items if (entry := ics_entry(item, self.timezone)) is not None
         ]
         return to_ics(entries, self.now())
+
+
+# --- notifications ---
+
+LATEST = timedelta(hours=1)  # after a longer break (computer off) older reminders are dropped
+TEST_TEXT: dict[Language, str] = {"en": "Notifications work.", "pl": "Powiadomienia działają."}
+
+# How to send: a device, a message and our keys -> False when the device is gone (push.send_push)
+SendPush = Callable[[PushDevice, str, PushKeys], bool]
+
+
+class NotificationService:
+    """Settings of one person, and sending something to all their devices."""
+
+    def __init__(self, session: Session, user: User, send: SendPush) -> None:
+        self.session = session
+        self.user = user
+        self.send = send
+
+    def keys(self) -> PushKeys:
+        """Our keys. Made on first use, so there is nothing to set up on the server."""
+        keys = repository.get_push_keys(self.session)
+        if keys is None:
+            keys = repository.add_push_keys(self.session, new_keys())
+            self.session.commit()
+        return keys
+
+    def set_reminder_minutes(self, minutes: int | None) -> None:
+        self.user.reminder_minutes = minutes
+        self.session.commit()
+
+    def save_device(self, data: PushDeviceWrite) -> None:
+        """Adds this browser, or updates it: another person or another language."""
+        device = repository.get_push_device(self.session, data.endpoint)
+        if device is None:
+            device = PushDevice(user_id=self.user.id, **data.model_dump())
+            repository.add_push_device(self.session, device)
+        else:
+            device.user_id = self.user.id
+            device.p256dh, device.auth = data.p256dh, data.auth
+            device.language = data.language
+        self.session.commit()
+
+    def send_test(self) -> None:
+        self.notify("Orbit", lambda language: TEST_TEXT[language])
+
+    def notify(self, title: str, text_in: Callable[[Language], str]) -> None:
+        """Every device gets the text in its own language."""
+        for device in repository.list_push_devices(self.session, self.user.id):
+            language: Language = "pl" if device.language == "pl" else "en"
+            message = json.dumps({"title": title, "body": text_in(language)})
+            if not self.send(device, message, self.keys()):
+                repository.delete_push_device(self.session, device)
+                self.session.commit()
+
+
+class ReminderService:
+    """Finds what everyone should be reminded about now. The worker calls it all the time."""
+
+    def __init__(
+        self,
+        session: Session,
+        timezone: ZoneInfo,
+        now: Callable[[], datetime],
+        send: SendPush,
+    ) -> None:
+        self.session = session
+        self.timezone = timezone
+        self.now = now
+        self.send = send
+
+    def send_due(self) -> None:
+        now = self.now()
+        for user in repository.list_users_with_devices(self.session):
+            since = max(user.reminded_until or now, now - LATEST)
+            # Saved before sending: after a crash one reminder may be missing, which is better
+            # than the same one coming again and again
+            user.reminded_until = now
+            self.session.commit()
+            if since < now:
+                self._remind(user, TimeSlot(since, now))
+
+    def _remind(self, user: User, slot: TimeSlot) -> None:
+        """Sends the reminders whose moment is in the slot."""
+        today = slot.end.astimezone(self.timezone).date()
+        items = ItemService(self.session, user, self.timezone, self.now).list_items_between(
+            # the earliest reminder: a day before, moved back to 22:00 of the evening before that
+            today,
+            today + timedelta(days=2),
+        )
+        notifications = NotificationService(self.session, user, self.send)
+        for item in items:
+            if any(moment in slot for moment in self._moments(item, user.reminder_minutes)):
+                notifications.notify(item.title, partial(self._text, item, today))
+
+    def _moments(self, item: Item | EventRead, minutes: int | None) -> list[datetime]:
+        """When to remind about this item."""
+        if item.starts_at is None:
+            if isinstance(item, EventRead) or item.due_at is None or item.completed_at is not None:
+                return []
+            return day_reminders(item.due_at, self.timezone)
+        if item.all_day:
+            return day_reminders(item.starts_at.astimezone(self.timezone).date(), self.timezone)
+        if minutes is None or item.starts_at <= self.now():
+            return []
+        return [event_reminder(item.starts_at, minutes, self.timezone)]
+
+    def _text(self, item: Item | EventRead, today: date, language: Language) -> str:
+        if item.starts_at is None:
+            # only a task with a day gets here (see _moments)
+            due_at = None if isinstance(item, EventRead) else item.due_at
+            return reminder_text(due_at or today, None, None, today, language)
+        local = item.starts_at.astimezone(self.timezone)
+        hour = None if item.all_day else local.time()
+        return reminder_text(local.date(), hour, item.location, today, language)
 
 
 # --- login ---

@@ -9,6 +9,7 @@ from app.db import get_session
 from app.domain import Activity, LoginLimiter
 from app.models import CalendarShare, Category, Item, User
 from app.places import search_places
+from app.push import send_push
 from app.schemas import (
     ActivityRead,
     CategoryRead,
@@ -21,7 +22,10 @@ from app.schemas import (
     ItemCreate,
     ItemRead,
     LoginRequest,
+    NotificationsRead,
+    NotificationsWrite,
     PlaceSearch,
+    PushDeviceWrite,
     QuickAddText,
     Scope,
     SearchText,
@@ -39,6 +43,7 @@ from app.service import (
     ImportResult,
     InvitationService,
     ItemService,
+    NotificationService,
     ShareService,
 )
 
@@ -107,6 +112,13 @@ def get_feed_service(session: SessionDep) -> FeedService:
 
 
 FeedServiceDep = Annotated[FeedService, Depends(get_feed_service)]
+
+
+def get_notification_service(session: SessionDep, user: CurrentUser) -> NotificationService:
+    return NotificationService(session, user, send=send_push)
+
+
+NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
 
 # --- /api/auth ---
 
@@ -357,6 +369,36 @@ def turn_off_feed(user: CurrentUser, service: FeedServiceDep) -> None:
 @feed_router.get("/{token}.ics")
 def get_feed_file(token: str, service: FeedServiceDep) -> Response:
     return Response(service.file_for(token), media_type="text/calendar")
+
+
+# --- /api/notifications ---
+
+notifications_router = APIRouter(prefix="/api/notifications", tags=["notifications"])
+
+
+@notifications_router.get("")
+def get_notifications(user: CurrentUser, service: NotificationServiceDep) -> NotificationsRead:
+    return NotificationsRead(
+        public_key=service.keys().public_key, reminder_minutes=user.reminder_minutes
+    )
+
+
+@notifications_router.put("", status_code=204)
+def set_notifications(data: NotificationsWrite, service: NotificationServiceDep) -> None:
+    service.set_reminder_minutes(data.reminder_minutes)
+
+
+# PUT, not POST: sending the same browser again changes nothing
+@notifications_router.put("/device", status_code=204)
+def save_push_device(data: PushDeviceWrite, service: NotificationServiceDep) -> None:
+    """This browser wants notifications. There is no "delete": the browser cancels them on its
+    own side, and then the push service tells us that the device is gone."""
+    service.save_device(data)
+
+
+@notifications_router.post("/test", status_code=204)
+def send_test_notification(service: NotificationServiceDep) -> None:
+    service.send_test()
 
 
 # --- /api/stats ---

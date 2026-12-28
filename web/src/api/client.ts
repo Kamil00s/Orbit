@@ -224,6 +224,27 @@ export function importFile(content: string, categoryId: number | null): Promise<
   return sendJson('POST', '/api/items/import', { content, category_id: categoryId })
 }
 
+export type NotificationSettings = components['schemas']['NotificationsRead']
+/** Minutes before an event; null = no reminders before events. */
+export type ReminderMinutes = components['schemas']['NotificationsWrite']['reminder_minutes']
+
+export function fetchNotificationSettings(): Promise<NotificationSettings> {
+  return request('/api/notifications')
+}
+
+export function setReminderMinutes(minutes: ReminderMinutes): Promise<void> {
+  return sendJson('PUT', '/api/notifications', { reminder_minutes: minutes })
+}
+
+/** This browser wants notifications. */
+export function savePushDevice(data: components['schemas']['PushDeviceWrite']): Promise<void> {
+  return sendJson('PUT', '/api/notifications/device', data)
+}
+
+export function sendTestNotification(): Promise<void> {
+  return sendJson('POST', '/api/notifications/test')
+}
+
 export function fetchActivities(): Promise<Activity[]> {
   return request('/api/stats/activities')
 }

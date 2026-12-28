@@ -7,4 +7,5 @@ pydantic-settings==2.16.3
 argon2-cffi==25.1.0
 python-dateutil==4.0.0  # works out days of repeating events
 httpx2==2.16.2  # asks the address search; also used by FastAPI TestClient
+pywebpush==2.5.0  # encrypts notifications and hands them to the browser's push service
 icalendar==7.3.3  # reads calendar files (.ics) from Apple Calendar and others

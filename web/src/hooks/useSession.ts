@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { fetchMe, login, logout } from '../api/client'
+import { turnOffPush } from '../api/pushDevice'
 
 export const ME_KEY = ['me']
 
@@ -21,7 +22,11 @@ export function useLogin() {
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: logout,
+    mutationFn: async () => {
+      // otherwise reminders of this person would still come to this browser
+      await turnOffPush()
+      await logout()
+    },
     // forget all data from the server and fetch again -> /me gives 401 -> login screen
     onSuccess: () => queryClient.resetQueries(),
   })

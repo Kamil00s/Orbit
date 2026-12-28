@@ -13,6 +13,7 @@ type Props = {
   view: View
   onChangeView: (view: View) => void
   onOpenSearch: () => void
+  onOpenNotifications: () => void
   onOpenFeed: () => void
   onStartTour: () => void
   onLogout: () => void
@@ -31,6 +32,7 @@ export function Sidebar({
   view,
   onChangeView,
   onOpenSearch,
+  onOpenNotifications,
   onOpenFeed,
   onStartTour,
   onLogout,
@@ -108,6 +110,15 @@ export function Sidebar({
               {LANGUAGE === 'pl' ? 'English' : 'Polski'}
             </button>
           </div>
+          <button
+            className="sidebar__item"
+            type="button"
+            onClick={onOpenNotifications}
+            data-tour="notifications"
+          >
+            <Icon name="bell" />
+            {t('Notifications')}
+          </button>
           <button
             className="sidebar__item"
             type="button"
