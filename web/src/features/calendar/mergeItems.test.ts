@@ -18,6 +18,7 @@ const DINNER: TimedItem = {
   all_day: false,
   location: null,
   notes: null,
+  steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }
 

@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from app.routes import (
     auth_router,
     categories_router,
+    export_router,
     feed_router,
     invitations_router,
     items_router,
@@ -26,6 +27,7 @@ app.include_router(feed_router)
 app.include_router(stats_router)
 app.include_router(places_router)
 app.include_router(notifications_router)
+app.include_router(export_router)
 
 
 @app.exception_handler(AppError)

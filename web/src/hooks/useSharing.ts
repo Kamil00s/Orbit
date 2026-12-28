@@ -38,7 +38,7 @@ function toTimedItem(event: SharedEvent, owner: User): TimedItem {
   return {
     ...event,
     category: null,
-    notes: null, // private: only guests see them
+    notes: null, steps: [], // private: only guests see them
     repeat: null,
     guests: [],
     invited_by: null,

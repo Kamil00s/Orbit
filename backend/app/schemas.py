@@ -195,12 +195,31 @@ class TaskCreate(NewItem):
 
     type: Literal["task"] = "task"  # the default: {"title": "..."} alone makes a task
     due_at: date | None = None
+    # Makes it a step of that item. Matters only when creating: editing the task leaves it where
+    # it is, and PUT /api/items/{id}/parent moves it.
+    parent_id: int | None = None
 
 
 # "One of these". Pydantic tries them and takes the one that fits.
 ItemCreate = EventCreate | TaskCreate
 
 # --- reading: what the API sends back ---
+
+
+class StepRead(BaseModel):
+    """Enough to show progress: 2 of 5 done. Whole steps are under /api/items/{id}/steps."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    completed_at: datetime | None
+
+
+class ParentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
 
 
 class SavedItem(BaseModel):
@@ -213,6 +232,7 @@ class SavedItem(BaseModel):
     title: str
     category: CategoryRead | None
     notes: str | None
+    steps: list[StepRead]
     created_at: datetime
 
 
@@ -244,10 +264,63 @@ class TaskRead(SavedItem):
     type: Literal["task"]
     due_at: date | None
     completed_at: datetime | None
+    parent: ParentRead | None  # filled = it's a step of this item
 
 
 # discriminator="type": look at `type` first and use exactly that schema
 ItemRead = Annotated[EventRead | TaskRead, Field(discriminator="type")]
+
+
+class ParentWrite(BaseModel):
+    parent_id: int | None  # null = not a step anymore
+
+
+class SuggestedStepRead(BaseModel):
+    """A step that could be added. Only a day, never an hour."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str
+    due_at: date
+
+
+# today = its day becomes today, later = ask again in two weeks, never = delete it
+SuggestionAnswer = Literal["today", "later", "never"]
+
+
+class SuggestionWrite(BaseModel):
+    answer: SuggestionAnswer
+
+
+class ExportedItem(BaseModel):
+    """Everything that is known about an item, also what the page doesn't show."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: str
+    title: str
+    notes: str | None
+    starts_at: datetime | None
+    ends_at: datetime | None
+    all_day: bool
+    location: str | None
+    due_at: date | None
+    completed_at: datetime | None
+    rrule: str | None
+    skipped_days: list[date]
+    series_id: int | None
+    parent_id: int | None
+    category_id: int | None
+    guests: list[GuestRead]
+    created_at: datetime
+
+
+class ExportRead(BaseModel):
+    username: str
+    exported_at: datetime
+    categories: list[CategoryRead]
+    items: list[ExportedItem]
 
 
 class CompletedWrite(BaseModel):

@@ -10,6 +10,7 @@ import { t } from '../../language/language'
 import { ItemDialog } from './ItemDialog'
 import { formForItem, type ItemForm } from './itemForm'
 import { ScopeDialog } from './ScopeDialog'
+import { Steps } from './Steps'
 
 type Props = {
   item: Item
@@ -30,6 +31,8 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
   const [isDeleteWaiting, setIsDeleteWaiting] = useState(false)
   const isOccurrence = occurrenceDay(item) !== null
   const isSaving = updateItem.isPending || deleteItem.isPending
+  // A repeating event has no steps: it wouldn't be clear which day they belong to
+  const canHaveSteps = !isOccurrence && (isTimed(item) || item.parent === null)
   const errorMessage = (updateItem.error ?? deleteItem.error)?.message ?? null
 
   function save(data: ItemCreate, scope: Scope) {
@@ -56,6 +59,7 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
         categories={categories.data ?? []}
         connected={connected}
         locations={locations.data} // not loaded yet -> no suggestions, the field still works
+        steps={canHaveSteps && <Steps parent={item} />}
         guests={isTimed(item) ? item.guests : []}
         onSave={(data) => (isOccurrence ? setWaitingSave(data) : save(data, 'this'))}
         onDelete={() => (isOccurrence ? setIsDeleteWaiting(true) : remove('this'))}

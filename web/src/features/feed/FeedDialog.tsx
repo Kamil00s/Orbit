@@ -56,6 +56,12 @@ export function FeedDialog({
           {t('Import a file')}
         </button>
       </p>
+      <p className="status">
+        {t('Everything you have in Orbit, as one file:')}{' '}
+        <a className="button button--outline" href="/api/export" download>
+          {t('Download my data')}
+        </a>
+      </p>
       <div className="dialog__actions">
         {link === null ? (
           <button className="button" type="button" onClick={onRenew} disabled={isBusy}>

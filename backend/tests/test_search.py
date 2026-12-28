@@ -34,6 +34,14 @@ def test_finds_in_the_title_location_and_notes(client: TestClient) -> None:
     assert sorted(titles(client, " ŻÓŁTA ")) == ["Party", "Shopping", "Żółta farba"]
 
 
+def test_accents_dont_matter(client: TestClient) -> None:
+    add(client, title="Łódź, źródło")
+    add(client, title="lodz")
+
+    assert sorted(titles(client, "lodz")) == ["lodz", "Łódź, źródło"]
+    assert sorted(titles(client, "ŁÓDŹ")) == ["lodz", "Łódź, źródło"]
+
+
 def test_the_closest_to_now_first(client: TestClient) -> None:
     add(client, type="event", title="x far", starts_at=in_days(300))
     add(client, type="event", title="x yesterday", starts_at=in_days(-1))

@@ -6,11 +6,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
+from random import Random
 from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrule, rruleset, rrulestr
 from icalendar import Calendar, Event, Todo, vRecur
+
+Language = Literal["en", "pl"]  # of the page; texts made here are written in it
 
 
 @dataclass(frozen=True, order=True)
@@ -426,9 +429,53 @@ def next_weekday(earliest: date, weekdays: tuple[int, ...]) -> date:
     return next(day for day in next_week if day.weekday() in weekdays)
 
 
+# --- exams: steps of getting ready ---
+
+EXAM = re.compile(
+    r"\b(egzamin\w*|kolokwi\w*|sprawdzian\w*|zaliczeni\w*|matur\w*|exams?|midterms?|finals?)\b",
+    re.I,
+)
+# What to do, and after what part of the remaining time it should be done
+EXAM_STEPS: dict[Language, list[tuple[str, float]]] = {
+    "en": [("First read-through", 0.4), ("Practice problems", 0.75), ("Quick review", 1)],
+    "pl": [("Pierwsze przejście materiału", 0.4), ("Zadania", 0.75), ("Szybka powtórka", 1)],
+}
+
+
+@dataclass(frozen=True)
+class SuggestedStep:
+    title: str
+    due_at: date
+
+
+def suggest_steps(
+    title: str, category: str | None, day: date, today: date, language: Language
+) -> list[SuggestedStep]:
+    """Steps before an exam, each with a day. Empty when it's not an exam or it's too close."""
+    if EXAM.search(f"{title} {category or ''}") is None:
+        return []
+    days_to_use = (day - today).days - 1  # the last step is the day before the exam
+    if days_to_use < len(EXAM_STEPS[language]):
+        return []
+    return [
+        SuggestedStep(name, today + timedelta(days=round(days_to_use * part)))
+        for name, part in EXAM_STEPS[language]
+    ]
+
+
+# --- one task a day from those without a day ---
+
+ASK_AGAIN_AFTER = timedelta(days=14)
+
+
+def pick_for_today(item_ids: list[int], today: date) -> int | None:
+    """A random one, but the same all day long. Every item draws a number that depends on the day
+    and the lowest wins, so adding or deleting another item rarely changes the choice."""
+    return min(item_ids, key=lambda item_id: Random(f"{today} {item_id}").random(), default=None)
+
+
 # --- reminders: when a notification comes and what it says ---
 
-Language = Literal["en", "pl"]
 NIGHT_FROM = time(22)
 NIGHT_TO = time(7)
 MORNING = time(9)
@@ -465,6 +512,16 @@ def reminder_text(
     if hour is not None:
         text += f", {hour:%H:%M}"
     return text if location is None else f"{text} · {location}"
+
+
+# --- search ---
+
+WITHOUT_ACCENTS = str.maketrans("ąćęłńóśźż", "acelnoszz")
+
+
+def simplify(text: str) -> str:
+    """Small letters without Polish accents, so "lodz" finds "Łódź"."""
+    return text.lower().translate(WITHOUT_ACCENTS)
 
 
 # --- statistics: how many times something happened ---

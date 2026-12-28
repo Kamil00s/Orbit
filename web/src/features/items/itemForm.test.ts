@@ -79,9 +79,9 @@ test('hours typed before changing the type to a task are not sent', () => {
 })
 
 // Opening an item and saving it without changes must send back exactly what it had
-const BASE = { id: 1, title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const UNIVERSITY = { id: 7, name: 'University', color: 'blue' }
-const DAY = { ...BASE, completed_at: null }
+const DAY = { ...BASE, completed_at: null, parent: null }
 const EVENT = {
   ...BASE,
   type: 'event' as const,
@@ -192,6 +192,7 @@ test('a copy of a task without a day', () => {
     category_id: null,
     notes: null,
     due_at: null,
+    parent_id: null,
   })
 })
 
@@ -253,4 +254,10 @@ test.each([
   const form = formForPlanning(task, new Date('2026-11-24T23:30'))
 
   expect(form).toMatchObject({ type: 'event', title: task.title, day, startTime: '' })
+})
+
+test('a copy of a step stays under its goal', () => {
+  const step: Item = { ...DAY, type: 'task', due_at: null, parent: { id: 7, title: 'Goal' } }
+
+  expect(copyOf(step)).toMatchObject({ parent_id: 7 })
 })

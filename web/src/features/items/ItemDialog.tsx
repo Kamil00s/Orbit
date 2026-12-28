@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 
 import type { Category, Guest, ItemCreate, User } from '../../api/client'
 import { CategorySelect } from '../../components/category/CategorySelect'
@@ -25,6 +25,7 @@ type Props = {
   categories: Category[]
   connected?: User[] // whom I can invite
   locations?: string[] // suggested ones
+  steps?: ReactNode // missing for a new item: a step needs something to belong to
   guests?: Guest[] // already invited; missing for a new item
   onSave: (item: ItemCreate) => void
   onDelete?: () => void // missing for a new item: there is nothing to delete yet
@@ -40,6 +41,7 @@ export function ItemDialog({
   categories,
   connected = [],
   locations = [],
+  steps,
   guests = [],
   onSave,
   onDelete,
@@ -121,6 +123,7 @@ export function ItemDialog({
               maxLength={20000}
             />
           </FormLine>
+          {steps}
           {errorMessage && <p className="status status--error">{errorMessage}</p>}
           <div className="dialog__actions">
             <button className="button" type="submit" disabled={isSaving}>

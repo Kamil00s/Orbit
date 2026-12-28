@@ -141,7 +141,10 @@ export function buildItem(form: ItemForm): ItemCreate {
 /** The same thing as new data for the API (to add it again after deleting). */
 export function copyOf(item: Item): ItemCreate {
   const data = buildItem(formForItem(item))
-  if (!isTimed(item) || !('starts_at' in data)) return data
+  if (!('starts_at' in data)) {
+    return { ...data, parent_id: isTimed(item) ? null : (item.parent?.id ?? null) } // stays a step
+  }
+  if (!isTimed(item)) return data
   // The form knows only hours and minutes, and an end at most a day later. Keep the exact times.
   return { ...data, starts_at: item.starts_at, ends_at: item.ends_at }
 }

@@ -5,10 +5,15 @@ import { t } from '../../language/language'
 
 export type TaskGroup = { name: string; items: DayItem[] }
 
+/** A step without a day is seen only in its goal, so it doesn't fill the list. */
+function isOnlyInGoal(item: DayItem): boolean {
+  return item.parent !== null && item.due_at === null
+}
+
 /** Splits items into sections. A task not done in time simply moves to Today (SPEC.md, section 6). */
 export function groupTasks(items: DayItem[], now: Date): TaskGroup[] {
   const today = toDayString(now)
-  const open = items.filter((item) => !isDone(item))
+  const open = items.filter((item) => !isDone(item) && !isOnlyInGoal(item))
   // Days like '2026-11-24' can be compared as text: the year goes first, then month, then day
   return [
     { name: t('Today'), items: open.filter((item) => item.due_at !== null && item.due_at <= today) },
@@ -20,6 +25,6 @@ export function groupTasks(items: DayItem[], now: Date): TaskGroup[] {
 /** Finished items, the latest first. */
 export function doneTasks(items: DayItem[]): DayItem[] {
   return items
-    .filter(isDone)
+    .filter((item) => isDone(item) && !isOnlyInGoal(item))
     .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
 }

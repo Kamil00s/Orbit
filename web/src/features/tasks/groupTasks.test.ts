@@ -14,6 +14,8 @@ function task(id: number, dueAt: string | null, completedAt: string | null = nul
     due_at: dueAt,
     completed_at: completedAt,
     notes: null,
+    steps: [],
+    parent: null,
     created_at: '2026-11-17T10:00:00Z',
   }
 }
@@ -63,4 +65,14 @@ test('done tasks leave the sections; the latest is first', () => {
 
   expect(ids(items)).toEqual({ Today: [], Upcoming: [], 'No date': [3] })
   expect(doneTasks(items).map((item) => item.id)).toEqual([2, 1])
+})
+
+test('a step is on the list only when it has a day', () => {
+  const parent = { id: 9, title: 'Goal' }
+  const steps = [task(1, null), task(2, '2026-11-24'), task(3, null, '2026-11-23T10:00:00Z')].map(
+    (step) => ({ ...step, parent }),
+  )
+
+  expect(groupTasks(steps, NOW).flatMap((group) => group.items.map((item) => item.id))).toEqual([2])
+  expect(doneTasks(steps)).toEqual([])
 })

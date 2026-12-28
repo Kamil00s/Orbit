@@ -8,7 +8,7 @@ import { DaysView } from './DaysView'
 afterEach(cleanup)
 
 const MONDAY = new Date('2026-11-23T00:00')
-const BASE = { title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { title: 'x', category: null, notes: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const EVENT: TimedItem = {
   ...BASE,
   id: 1,
@@ -30,6 +30,7 @@ const TASK: Item = {
   title: 'Student card',
   due_at: '2026-11-27',
   completed_at: null,
+  parent: null,
 }
 
 function renderWeek(items: Item[], days = weekDays(MONDAY)) {

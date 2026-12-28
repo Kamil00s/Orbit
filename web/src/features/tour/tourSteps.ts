@@ -55,6 +55,14 @@ export const ENGLISH_STEPS: TourStep[] = [
   },
   {
     target: 'tabs',
+    title: 'Goals and exams',
+    text:
+      'Open a task or an event to add steps under it. Before an exam Orbit suggests a few, with ' +
+      'days. Once a day it also reminds you of one task without a date. On a phone swipe a task: ' +
+      'right = done, left = tomorrow.',
+  },
+  {
+    target: 'tabs',
     title: 'Stats',
     text:
       'How many times you were at the gym? Orbit counts past events with the same title. If you ' +
@@ -153,6 +161,14 @@ export const POLISH_STEPS: TourStep[] = [
       'W zakładce Zadania jest wszystko bez godziny, także rzeczy bez daty. Mały kalendarz przy ' +
       'zadaniu zamienia je w wydarzenie, a kosz je usuwa. Coś zniknęło przez pomyłkę? ' +
       'Przez kilka sekund możesz to cofnąć.',
+  },
+  {
+    target: 'tabs',
+    title: 'Cele i egzaminy',
+    text:
+      'Otwórz zadanie albo wydarzenie, żeby dodać pod nim kroki. Przed egzaminem Orbit sam ' +
+      'proponuje kilka, z datami. Raz dziennie przypomina też jedno zadanie bez daty. Na telefonie ' +
+      'przesuń zadanie: w prawo = zrobione, w lewo = jutro.',
   },
   {
     target: 'tabs',

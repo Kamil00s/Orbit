@@ -1,9 +1,9 @@
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, delete, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.domain import TimeSlot
+from app.domain import TimeSlot, simplify
 from app.models import (
     CalendarShare,
     Category,
@@ -64,11 +64,23 @@ def list_day_items(session: Session, owner_id: int) -> list[Item]:
     return list(session.scalars(query.order_by(Item.due_at.nulls_last(), Item.id)))
 
 
+def list_steps(session: Session, owner_id: int, parent_id: int) -> list[Item]:
+    query = select(Item).where(is_own(owner_id), Item.parent_id == parent_id)
+    return list(session.scalars(query.order_by(Item.due_at.nulls_last(), Item.id)))
+
+
+def list_all_items(session: Session, owner_id: int) -> list[Item]:
+    return list(session.scalars(select(Item).where(is_own(owner_id)).order_by(Item.id)))
+
+
 def search_items(session: Session, user_id: int, text: str) -> list[Item]:
     """My items, and events I said yes to, with this text in the title, location or notes."""
+    # The same as domain.simplify(), but done by the database on every row.
     # autoescape: % and _ have a special meaning in LIKE; here they are ordinary characters
     has_text = [
-        column.icontains(text, autoescape=True)
+        func.translate(func.lower(column), "ąćęłńóśźż", "acelnoszz").contains(
+            simplify(text), autoescape=True
+        )
         for column in (Item.title, Item.location, Item.notes)
     ]
     query = select(Item).where(is_own(user_id) | is_accepted_by(user_id), or_(*has_text))

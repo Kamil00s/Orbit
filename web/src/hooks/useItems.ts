@@ -8,6 +8,7 @@ import {
   fetchItemsBetween,
   searchItems,
   setCompleted,
+  setParent,
   updateItem,
   updateOccurrence,
   type DayItem,
@@ -69,12 +70,13 @@ function sendUpdate({ item, data, scope }: Update): Promise<Item> {
 
 /** A task that is becoming an event: what they have in common, and nothing more yet. */
 function newEvent(task: DayItem): Omit<TimedItem, 'starts_at'> {
-  const { id, title, category, notes, created_at } = task
+  const { id, title, category, notes, steps, created_at } = task
   return {
     id,
     title,
     category,
     notes,
+    steps,
     created_at,
     type: 'event',
     ends_at: null,
@@ -135,13 +137,17 @@ export function useDeleteItem() {
   })
 }
 
-/** Undo after deleting: the server adds the same thing again, so it gets a new id. */
+type Restore = { data: ItemCreate; wasDone: boolean; stepIds: number[] }
+
+/** Undo after deleting: the server adds the same thing again, so it gets a new id. Its steps
+ * were not deleted, only left alone, so they are put back under it. */
 export function useRestoreItem() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ data, wasDone }: { data: ItemCreate; wasDone: boolean }) => {
+    mutationFn: async ({ data, wasDone, stepIds }: Restore) => {
       const item = await createItem(data)
       if (wasDone) await setCompleted(item.id, true)
+      for (const stepId of stepIds) await setParent(stepId, item.id)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
   })

@@ -61,10 +61,16 @@ export function hoursText(item: TimedItem): string {
   return `${start}–${toTimeString(new Date(item.ends_at))}`
 }
 
-/** What a tile says next to the title: "10:00–11:30", with ⟳ when it repeats. An all-day event
+/** "1/3" = one of three steps is done; empty when there are no steps. */
+export function progressText({ steps }: Item): string {
+  if (steps.length === 0) return ''
+  return `${steps.filter((step) => step.completed_at !== null).length}/${steps.length}`
+}
+
+/** What a tile says next to the title: "10:00–11:30", with ⟳ when it repeats, and "1/3" steps. An all-day event
  * doesn't say "all day": the place where it is drawn already shows that. */
 export function hoursNote(item: Item): string {
   const hours = hasHour(item) ? hoursText(item) : ''
   const sign = occurrenceDay(item) === null ? '' : '⟳'
-  return `${hours} ${sign}`.trim()
+  return [hours, sign, progressText(item)].filter((part) => part !== '').join(' ')
 }

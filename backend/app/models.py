@@ -22,6 +22,8 @@ class User(Base):
     reminder_minutes: Mapped[int | None] = mapped_column(default=30, server_default="30")
     # Up to this moment all reminders are already sent, so none is sent twice
     reminded_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The last day when they answered a suggested task; the next one comes on another day
+    suggestion_answered_on: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -74,6 +76,17 @@ class Item(Base):
     )
     # Filled = it was one occurrence of that series and was changed on its own
     series_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"))
+    # Filled = a step of another item: a goal or an exam. Deleting that one keeps the steps.
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"))
+    # remote_side says which end of the link is "the other one", as both are in the same table
+    parent: Mapped["Item | None"] = relationship(
+        lazy="selectin", foreign_keys=[parent_id], remote_side=[id], back_populates="steps"
+    )
+    steps: Mapped[list["Item"]] = relationship(
+        lazy="selectin", foreign_keys=[parent_id], back_populates="parent", order_by="Item.id"
+    )
+    # "Not now" to a suggested task: until this day it isn't suggested again
+    hidden_until: Mapped[date | None]
     # Filled = imported from a file; its UID there. Thanks to it the next import skips this event.
     external_uid: Mapped[str | None] = mapped_column(Text)
     # A calendar day without an hour ("until Friday"). A plain date has no timezone,

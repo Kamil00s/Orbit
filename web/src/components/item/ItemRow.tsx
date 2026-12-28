@@ -3,7 +3,8 @@ import { fromDayString, shortDay } from '../calendar/days'
 import { CategoryDot } from '../category/CategoryDot'
 import { Icon } from '../ui/Icon'
 import { t } from '../../language/language'
-import { isDone } from './itemTime'
+import { useSwipe } from '../../hooks/useSwipe'
+import { isDone, progressText } from './itemTime'
 
 type Props = {
   item: DayItem
@@ -11,13 +12,19 @@ type Props = {
   onToggle: (item: DayItem) => void
   onPlan: (item: DayItem) => void // choose an hour, so that it becomes an event
   onDelete: (item: DayItem) => void
+  onPostpone: (item: DayItem) => void // to tomorrow
 }
 
 /** One item as a list row: a checkbox to tick it, buttons to put it in the calendar
- * and to delete it, and the rest of the row opens it. */
-export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
+ * and to delete it, and the rest of the row opens it. With a finger: a quick move to the right
+ * ticks it, to the left moves it to tomorrow. */
+export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete, onPostpone }: Props) {
+  const swipe = useSwipe(
+    () => !isDone(item) && onPostpone(item),
+    () => onToggle(item),
+  )
   return (
-    <li className={isDone(item) ? 'item-row item-row--done' : 'item-row'}>
+    <li className={isDone(item) ? 'item-row item-row--done' : 'item-row'} {...swipe}>
       <input
         className="item-row__check"
         type="checkbox"
@@ -28,6 +35,8 @@ export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
       <button className="item-row__open" type="button" onClick={() => onSelect(item)}>
         <span className="item-row__title">{item.title}</span>
         <span className="item-row__meta">
+          {item.parent !== null && <span>↳ {item.parent.title}</span>}
+          {item.steps.length > 0 && <span>{progressText(item)}</span>}
           {item.category !== null && (
             <span>
               <CategoryDot category={item.category} /> {item.category.name}

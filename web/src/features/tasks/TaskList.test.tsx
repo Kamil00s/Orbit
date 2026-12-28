@@ -14,12 +14,14 @@ const TASK: DayItem = {
   category: { id: 7, name: 'University', color: 'blue' },
   due_at: null,
   completed_at: null,
+  parent: null,
   notes: null,
+  steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }
 
 function renderList(items: DayItem[]) {
-  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn(), onPlan: vi.fn(), onDelete: vi.fn() }
+  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn(), onPlan: vi.fn(), onDelete: vi.fn(), onPostpone: vi.fn() }
   render(<TaskList items={items} now={NOW} {...callbacks} />)
   return callbacks
 }
@@ -84,4 +86,27 @@ test.each([
 
   expect(onDelete).toHaveBeenCalledWith(task)
   expect(onSelect).not.toHaveBeenCalled()
+})
+
+test('progress of steps, and the goal of a step', () => {
+  const step = { id: 5, completed_at: null }
+  const goal = { ...TASK, steps: [step, { id: 6, completed_at: '2026-11-23T10:00:00Z' }] }
+  renderList([goal, { ...TASK, id: 5, due_at: '2026-11-25', parent: { id: 1, title: 'Run again' } }])
+
+  expect(screen.getByText('1/2')).toBeDefined()
+  expect(screen.getByText('↳ Run again')).toBeDefined()
+})
+
+test('a finger to the right ticks, to the left moves to tomorrow', () => {
+  const { onToggle, onPostpone } = renderList([TASK])
+  const row = screen.getByText('Calculus')
+  function swipe(distance: number) {
+    fireEvent.touchStart(row, { touches: [{ clientX: 200, clientY: 20 }] })
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 200 + distance, clientY: 22 }] })
+  }
+
+  swipe(100)
+  expect([onToggle.mock.calls.length, onPostpone.mock.calls.length]).toEqual([1, 0])
+  swipe(-100)
+  expect([onToggle.mock.calls.length, onPostpone.mock.calls.length]).toEqual([1, 1])
 })

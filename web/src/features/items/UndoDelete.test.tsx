@@ -18,7 +18,9 @@ const TASK: DayItem = {
   category: null,
   due_at: null,
   completed_at: null,
+  parent: null,
   notes: null,
+  steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }
 
@@ -80,4 +82,15 @@ test('disappears by itself after a few seconds', () => {
   expect(onClose).not.toHaveBeenCalled()
   vi.advanceTimersByTime(1000)
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+test('steps go back under the restored goal', async () => {
+  const sent = fakeServer()
+  const step = { id: 6, completed_at: null }
+  const onClose = renderUndo({ ...TASK, steps: [step, { ...step, id: 7 }] })
+
+  fireEvent.click(screen.getByText('Undo'))
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(sent).toEqual(['POST /api/items', 'PUT /api/items/6/parent', 'PUT /api/items/7/parent'])
 })

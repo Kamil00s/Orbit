@@ -22,7 +22,8 @@ export function UndoDelete({ item, onClose }: Props) {
   })
 
   function undo() {
-    restore.mutate({ data: copyOf(item), wasDone: isDone(item) }, { onSuccess: onClose })
+    const stepIds = item.steps.map((step) => step.id)
+    restore.mutate({ data: copyOf(item), wasDone: isDone(item), stepIds }, { onSuccess: onClose })
   }
 
   return (

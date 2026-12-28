@@ -167,6 +167,14 @@ export const PL = {
   'Put in the calendar: {title}': 'Wstaw do kalendarza: {title}',
   'Could not save the change. Try again.': 'Nie udało się zapisać zmiany. Spróbuj ponownie.',
 
+  // steps and the task suggested once a day
+  'Add a step': 'Dodaj krok',
+  'Add a step: read chapter 1 by Friday': 'Dodaj krok: przeczytać rozdział 1 do piątku',
+  'Add these steps': 'Dodaj te kroki',
+  'Maybe today?': 'Może dziś?',
+  'Not now': 'Nie teraz',
+  "I don't want it anymore": 'Już nie chcę',
+
   // categories
   Category: 'Kategoria',
   Categories: 'Kategorie',
@@ -210,6 +218,8 @@ export const PL = {
     'Ten adres działa tylko na tym komputerze. Telefon go jeszcze nie otworzy.',
   'Moving to Orbit from another calendar?': 'Przenosisz się do Orbita z innego kalendarza?',
   'Import a file': 'Importuj plik',
+  'Everything you have in Orbit, as one file:': 'Wszystko, co masz w Orbicie, w jednym pliku:',
+  'Download my data': 'Pobierz moje dane',
   'Create link': 'Utwórz link',
   'New link': 'Nowy link',
   'The old link stops working': 'Stary link przestanie działać',
@@ -267,6 +277,7 @@ export const PL = {
   'This is not a calendar file. Choose a file ending with .ics':
     'To nie jest plik kalendarza. Wybierz plik z końcówką .ics',
   "An event can't be marked as done": 'Wydarzenia nie można oznaczyć jako zrobione',
+  "This can't be a step of that item": 'To nie może być krokiem tego elementu',
   'This event does not happen on this day anymore': 'To wydarzenie już nie odbywa się tego dnia',
   'The first day must fit the repeat: one of its weekdays, not after its end':
     'Pierwszy dzień musi pasować do powtarzania: jeden z jego dni tygodnia, nie po jego końcu',

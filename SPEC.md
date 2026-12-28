@@ -113,7 +113,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 | czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ, `ends_at` jest puste |
 | miejsce | `location` | zwykły tekst, tylko w wydarzeniach |
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
-| struktura | `parent_id`, `position` | |
+| struktura | `parent_id`, `hidden_until` | `hidden_until` = do kiedy nie podsuwać tego zadania |
 | import | `external_uid` | UID wydarzenia z pliku; dzięki niemu ponowny import nie robi duplikatów |
 | właściciel | `owner_id` | |
 | dodatki | `category_id`, `importance`, `props` | `props` = luźne pola rzadko używane |
@@ -134,11 +134,10 @@ Przykłady:
 
 Tabele poboczne: `users`, `sessions`, `categories`, `calendar_shares`, `invitations` (kto jest zaproszony na wydarzenie i co odpowiedział), `tags`, `reminders`, `push_subscriptions`.
 
-Cztery rzeczy, na które trzeba uważać:
+Trzy rzeczy, na które trzeba uważać:
 
 - **Czas w bazie zawsze w UTC**, ze strefą. Przeliczanie na czas lokalny dopiero przy wyświetlaniu. To najczęstsze źródło błędów w kalendarzach.
 - **Usunięcie rodzica nie usuwa dzieci** (`SET NULL`). Skasowanie celu nie może po cichu skasować wszystkiego pod nim.
-- **`position` to liczba ułamkowa** — element wstawiony między 1.0 a 2.0 dostaje 1.5, bez przepisywania całej listy.
 - **Luźno w bazie, ściśle w API.** Każdy typ ma własny schemat odpowiedzi (wydarzenie zawsze ma godzinę, zadanie nie), dzięki czemu frontend dostaje konkretne typy zamiast „wszystko może być puste".
 
 ---
@@ -193,19 +192,21 @@ dentist tomorrow 5pm
 | Notatki | widzi je właściciel i goście; osoba, która tylko ogląda kalendarz, nie |
 | Ktoś ogląda kalendarz gościa | nie widzi tam cudzego wydarzenia, na które gość się zgodził |
 
-**Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
+**Kroki.** Pod zadaniem albo niepowtarzającym się wydarzeniem można dodać kroki (egzamin → przygotowania, cel → kroki). Krok to zwykłe zadanie z polem `parent_id`, jeden poziom w głąb. Pole kroku rozumie datę („przeczytać rozdział 1 do piątku"), a kroki zapisują się od razu, bez „Save". Przy rodzicu widać postęp („1/3"). Krok z datą jest w kalendarzu i na liście zadań, bez daty tylko pod rodzicem. Goście nie widzą kroków. Usunięcie rodzica zostawia kroki, a cofnięcie przypina je z powrotem.
+
+**Terminy i egzaminy.** Odliczanie dni jest w „Następnych wydarzeniach". Gdy tytuł albo kategoria wygląda na egzamin („egzamin", „kolokwium", „exam"…), a do terminu są co najmniej 4 dni, okno proponuje trzy kroki przygotowań z samymi datami: pierwsze przejście materiału, zadania, powtórka dzień przed. Dodaje się je jednym kliknięciem.
 
 **Następne wydarzenia.** W pasku po lewej trzy najbliższe wydarzenia (do 90 dni naprzód) i odliczanie („jutro, 18:00", „za 5 dni"). Wydarzenie cykliczne jest tam raz, a całodniowe zostaje do końca swojego dnia.
 
-**Szukanie.** Okno z jednym polem („Search" w pasku albo klawisz `/`). Szuka w tytule, miejscu i notatkach moich rzeczy oraz wydarzeń, na które się zgodziłem; najbliższe dzisiaj są pierwsze, najwyżej 50. Wydarzenie cykliczne pojawia się raz, jako najbliższe wystąpienie.
+**Szukanie.** Okno z jednym polem („Search" w pasku albo klawisz `/`). Szuka w tytule, miejscu i notatkach moich rzeczy oraz wydarzeń, na które się zgodziłem; najbliższe dzisiaj są pierwsze, najwyżej 50. Polskie znaki nie mają znaczenia: „lodz" znajdzie „Łódź". Wydarzenie cykliczne pojawia się raz, jako najbliższe wystąpienie.
 
-**Rzeczy „kiedyś" i cele.** Lista rzeczy, za które chcę się zabrać, i celów z krokami. Aplikacja raz dziennie sama podsuwa jedną taką rzecz, żeby lista nie stała się cmentarzem — na start prymitywnie (losowo), mądrzej dopiero wtedy, gdy okaże się, że to w ogóle pomaga. Trzy reakcje: „dziś", „nie teraz", „już nie chcę".
+**Rzeczy „kiedyś" i cele.** To zadania bez daty. Raz dziennie zakładka Tasks podsuwa jedną z nich, dodaną najpóźniej wczoraj: losową, ale przez cały dzień tę samą. Trzy reakcje: „dziś" (dostaje dzisiejszą datę), „nie teraz" (wraca najwcześniej za dwa tygodnie), „już nie chcę" (usuwa, można cofnąć). Po odpowiedzi następna jest dopiero jutro. Mądrzejszy wybór dopiero wtedy, gdy okaże się, że to w ogóle pomaga.
 
 **Przypomnienia.** Powiadomienia na telefon i komputer (Web Push), włączane osobno na każdym urządzeniu („Notifications" w pasku). Przed wydarzeniem: 10 minut, 30 minut (domyślnie), godzinę, dzień albo wcale. Zadania z datą i wydarzenia całodniowe: o 9:00 dzień wcześniej i w dniu terminu. Między 22:00 a 7:00 jest cisza; to, co wypadłoby w nocy, przychodzi o 22:00. Wysyła je `worker`: pętla, która co pół minuty sprawdza, co wypadło od ostatniego razu. Po dłuższej przerwie (wyłączony komputer) nadrabia najwyżej godzinę. Treść jest zaszyfrowana, ale przechodzi przez serwery producenta przeglądarki (Apple, Google, Mozilla) — inaczej powiadomień na telefon wysłać się nie da; bez nich reszta aplikacji działa normalnie.
 
 **Statystyki.** Zakładka „Stats” liczy, ile razy coś się odbyło (np. siłownia): w tym tygodniu, w miesiącu, przez ostatnie 52 tygodnie i ile tygodni z rzędu, do tego słupki z 12 tygodni i mapa dni. Liczą się wydarzenia o tym samym tytule, które już się zaczęły; od dwóch razy w górę. Nic nie jest zapisywane, wszystko wynika z kalendarza, więc wydarzenie, na którym się nie było, wystarczy usunąć (także pojedyncze wystąpienie serii).
 
-**Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku. Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
+**Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku JSON („Download my data" w tym samym oknie). Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
 **Import.** Jednorazowe przeniesienie wydarzeń i zadań z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"), razem z miejscem, notatkami i kategorią (brakujące kategorie powstają same). Link i goście z pliku trafiają do notatek. Powtarzanie, którego Orbit nie zna (np. „pierwszy poniedziałek miesiąca”), staje się osobnymi wydarzeniami, najdalej na dwa lata naprzód; ponowny import po czasie dopisze kolejne. Przypomnień nie przenosimy, a to, czego nie da się zapisać, jest wypisane z powodem. To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
 
@@ -230,7 +231,7 @@ dentist tomorrow 5pm
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
 - **Klawiatura:** `N` szybkie dodawanie, `T` dziś, `←`/`→` wstecz/dalej, `D`/`W`/`M` widok, `?` przewodnik. Później: paleta poleceń pod `Ctrl+K`.
 - **Przewodnik w dymkach:** „How it works” na dole paska po lewej pokazuje po kolei, do czego służą części ekranu. Nowa funkcja = nowy wpis w `tourSteps.ts`.
-- **Telefon:** osobno zaprojektowany układ, nie pomniejszony desktop; gesty (przesunięcie = zrobione / przełóż).
+- **Telefon:** osobno zaprojektowany układ, nie pomniejszony desktop; gesty na liście zadań (palcem w prawo = zrobione, w lewo = jutro).
 - **Gdy serwer nie odpowiada** (PC wyłączony), aplikacja mówi to wprost, zamiast pokazywać pustą listę.
 
 ---
@@ -431,3 +432,4 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | service worker (`sw.js`) | mały program, który przeglądarka trzyma także po zamknięciu strony; pokazuje powiadomienia |
 | klucze VAPID | podpis serwera pod powiadomieniami, żeby nikt inny nie mógł ich wysyłać |
 | healthcheck | polecenie, którym Docker sprawdza, czy kontener już działa; na to czeka `worker` |
+| klucz obcy do tej samej tabeli (`parent_id`) | wiersz wskazuje inny wiersz tej samej tabeli; tak krok zna swój cel |

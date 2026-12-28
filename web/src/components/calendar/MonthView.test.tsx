@@ -40,7 +40,9 @@ function task(id: number, title: string, day: string | null): Item {
     category: null,
     due_at: day,
     completed_at: null,
+    parent: null,
     notes: null,
+    steps: [],
     created_at: '2026-11-17T10:00:00Z',
   }
 }

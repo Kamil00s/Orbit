@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import repository
 from app.domain import (
+    ASK_AGAIN_AFTER,
     Activity,
     IcsEntry,
     ImportedEvent,
@@ -25,6 +26,7 @@ from app.domain import (
     Repeat,
     Series,
     SkippedEvent,
+    SuggestedStep,
     TimeSlot,
     Visit,
     count_activities,
@@ -33,11 +35,13 @@ from app.domain import (
     find_category,
     most_common_locations,
     parse_quick_add,
+    pick_for_today,
     read_ics,
     reminder_text,
     slot_for_days,
     stats_first_day,
     suggest_categories,
+    suggest_steps,
     to_ics,
 )
 from app.models import (
@@ -51,14 +55,19 @@ from app.models import (
 )
 from app.push import new_keys
 from app.schemas import (
+    CategoryRead,
     CategoryWrite,
     EventCreate,
     EventRead,
+    ExportedItem,
+    ExportRead,
     InvitationStatus,
     ItemCreate,
     PresetColor,
     PushDeviceWrite,
     Scope,
+    SuggestionAnswer,
+    TaskCreate,
     UserRead,
 )
 
@@ -135,6 +144,11 @@ class NotACalendarFile(AppError):
     message = "This is not a calendar file. Choose a file ending with .ics"
 
 
+class CannotBeStep(AppError):
+    status_code = 422
+    message = "This can't be a step of that item"
+
+
 class EventCannotBeCompleted(AppError):
     status_code = 422
     message = "An event can't be marked as done"
@@ -189,9 +203,9 @@ def occurrences_of(items: list[Item], slot: TimeSlot, timezone: ZoneInfo) -> lis
 
 
 def as_guest(event: Item | EventRead, owner: User) -> EventRead:
-    """The event as its guest sees it: whose it is, and without the owner's private category."""
+    """The event as its guest sees it: whose it is, without the private category and steps."""
     return EventRead.model_validate(event).model_copy(
-        update={"category": None, "invited_by": UserRead.model_validate(owner)}
+        update={"category": None, "steps": [], "invited_by": UserRead.model_validate(owner)}
     )
 
 
@@ -443,6 +457,8 @@ class ItemService:
         """`series`: the new item is cut out of it, so its guests don't have to answer again."""
         answers = {} if series is None else {one.user_id: one.status for one in series.guests}
         self._check(data, already_invited=set(answers))
+        if isinstance(data, TaskCreate) and data.parent_id is not None:
+            self._check_parent(data.parent_id)
         # ** passes the dict as arguments: Item(type="task", title="...", due_at=...)
         item = Item(owner_id=self.user.id, **item_fields(data))
         self._set_guests(item, data, answers)
@@ -478,6 +494,9 @@ class ItemService:
             item.skipped_days = []  # nothing to skip anymore
         if item.starts_at is not None:
             item.completed_at = None  # became an event, and events are never "done"
+            item.parent_id = None  # nor steps
+        if item.rrule is not None:
+            item.steps = []  # which day would they belong to? They become ordinary tasks
 
     def _get_occurrence(self, item_id: int, day: date) -> tuple[Item, Series, Occurrence]:
         item = self._get_item(item_id)
@@ -503,6 +522,81 @@ class ItemService:
         item.completed_at = self.now() if completed else None
         self.session.commit()
         return item
+
+    def list_steps(self, item_id: int) -> list[Item]:
+        self._get_item(item_id)
+        return repository.list_steps(self.session, self.user.id, item_id)
+
+    def set_parent(self, item_id: int, parent_id: int | None) -> Item:
+        """Makes the task a step of another item, or an ordinary task again."""
+        item = self._get_item(item_id)
+        if parent_id is not None:
+            self._check_parent(parent_id)
+            if item.starts_at is not None or item.steps or parent_id == item_id:
+                raise CannotBeStep()
+        item.parent_id = parent_id
+        self.session.commit()
+        return item
+
+    def _check_parent(self, parent_id: int) -> None:
+        # One level is enough for a goal with steps, and it can never make a circle.
+        # A repeating event has no steps: it wouldn't be clear which day they belong to.
+        parent = self._get_item(parent_id)
+        if parent.parent_id is not None or parent.rrule is not None:
+            raise CannotBeStep()
+
+    def suggest_steps(self, item_id: int, language: Language) -> list[SuggestedStep]:
+        """How to get ready for an exam. Saves nothing."""
+        item = self._get_item(item_id)
+        starts_on = item.starts_at.astimezone(self.timezone).date() if item.starts_at else None
+        day = starts_on or item.due_at
+        if day is None or item.parent_id is not None or item.rrule is not None:
+            return []
+        category = None if item.category is None else item.category.name
+        return suggest_steps(item.title, category, day, self._today(), language)
+
+    def _today(self) -> date:
+        return self.now().astimezone(self.timezone).date()
+
+    def suggestion(self) -> Item | None:
+        """One task without a day, so it isn't forgotten. After an answer: none until tomorrow."""
+        today = self._today()
+        if self.user.suggestion_answered_on == today:
+            return None
+        waiting = {
+            item.id: item
+            for item in repository.list_day_items(self.session, self.user.id)
+            if item.due_at is None
+            and item.completed_at is None
+            and item.parent_id is None
+            and (item.hidden_until is None or item.hidden_until <= today)
+            and item.created_at.astimezone(self.timezone).date() < today  # not just added
+        }
+        chosen = pick_for_today(list(waiting), today)
+        return None if chosen is None else waiting[chosen]
+
+    def answer_suggestion(self, item_id: int, answer: SuggestionAnswer) -> None:
+        item = self._get_item(item_id)
+        today = self._today()
+        if answer == "today":
+            item.due_at = today
+        elif answer == "later":
+            item.hidden_until = today + ASK_AGAIN_AFTER
+        else:
+            repository.delete_item(self.session, item)
+        self.user.suggestion_answered_on = today
+        self.session.commit()
+
+    def export(self) -> ExportRead:
+        """Everything this person has in Orbit."""
+        items = repository.list_all_items(self.session, self.user.id)
+        categories = repository.list_categories(self.session, self.user.id)
+        return ExportRead(
+            username=self.user.username,
+            exported_at=self.now(),
+            categories=[CategoryRead.model_validate(category) for category in categories],
+            items=[ExportedItem.model_validate(item) for item in items],
+        )
 
     def delete_item(self, item_id: int) -> None:
         repository.delete_item(self.session, self._get_item(item_id))

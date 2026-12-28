@@ -110,6 +110,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Suggestion
+         * @description One task without a day, or null when there's nothing to suggest today.
+         */
+        get: operations["get_suggestion_api_items_suggestion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Suggestion */
+        post: operations["answer_suggestion_api_items__item_id__suggestion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Steps */
+        get: operations["list_steps_api_items__item_id__steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/suggested-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Suggested Steps
+         * @description Steps before an exam. Nothing is saved: whoever likes them, adds them.
+         */
+        get: operations["list_suggested_steps_api_items__item_id__suggested_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Parent */
+        put: operations["set_parent_api_items__item_id__parent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/quick-add": {
         parameters: {
             query?: never;
@@ -553,6 +644,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Everything */
+        get: operations["export_everything_api_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -695,6 +803,8 @@ export interface components {
             category: components["schemas"]["CategoryRead"] | null;
             /** Notes */
             notes: string | null;
+            /** Steps */
+            steps: components["schemas"]["StepRead"][];
             /**
              * Created At
              * Format: date-time
@@ -722,6 +832,63 @@ export interface components {
             /** Guests */
             guests: components["schemas"]["GuestRead"][];
             invited_by: components["schemas"]["UserRead"] | null;
+        };
+        /** ExportRead */
+        ExportRead: {
+            /** Username */
+            username: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRead"][];
+            /** Items */
+            items: components["schemas"]["ExportedItem"][];
+        };
+        /**
+         * ExportedItem
+         * @description Everything that is known about an item, also what the page doesn't show.
+         */
+        ExportedItem: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+            /** Title */
+            title: string;
+            /** Notes */
+            notes: string | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** All Day */
+            all_day: boolean;
+            /** Location */
+            location: string | null;
+            /** Due At */
+            due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Rrule */
+            rrule: string | null;
+            /** Skipped Days */
+            skipped_days: string[];
+            /** Series Id */
+            series_id: number | null;
+            /** Parent Id */
+            parent_id: number | null;
+            /** Category Id */
+            category_id: number | null;
+            /** Guests */
+            guests: components["schemas"]["GuestRead"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * FeedRead
@@ -787,6 +954,18 @@ export interface components {
         NotificationsWrite: {
             /** Reminder Minutes */
             reminder_minutes: (10 | 30 | 60 | 1440) | null;
+        };
+        /** ParentRead */
+        ParentRead: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /** ParentWrite */
+        ParentWrite: {
+            /** Parent Id */
+            parent_id: number | null;
         };
         /**
          * PlaceSearch
@@ -929,6 +1108,37 @@ export interface components {
             reason: string;
         };
         /**
+         * StepRead
+         * @description Enough to show progress: 2 of 5 done. Whole steps are under /api/items/{id}/steps.
+         */
+        StepRead: {
+            /** Id */
+            id: number;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /**
+         * SuggestedStepRead
+         * @description A step that could be added. Only a day, never an hour.
+         */
+        SuggestedStepRead: {
+            /** Title */
+            title: string;
+            /**
+             * Due At
+             * Format: date
+             */
+            due_at: string;
+        };
+        /** SuggestionWrite */
+        SuggestionWrite: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "today" | "later" | "never";
+        };
+        /**
          * TaskCreate
          * @description Can have a day, but never an hour.
          */
@@ -947,6 +1157,8 @@ export interface components {
             type?: "task";
             /** Due At */
             due_at?: string | null;
+            /** Parent Id */
+            parent_id?: number | null;
         };
         /** TaskRead */
         TaskRead: {
@@ -957,6 +1169,8 @@ export interface components {
             category: components["schemas"]["CategoryRead"] | null;
             /** Notes */
             notes: string | null;
+            /** Steps */
+            steps: components["schemas"]["StepRead"][];
             /**
              * Created At
              * Format: date-time
@@ -971,6 +1185,7 @@ export interface components {
             due_at: string | null;
             /** Completed At */
             completed_at: string | null;
+            parent: components["schemas"]["ParentRead"] | null;
         };
         /** UserRead */
         UserRead: {
@@ -1220,6 +1435,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_suggestion_api_items_suggestion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_suggestion_api_items__item_id__suggestion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_steps_api_items__item_id__steps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggested_steps_api_items__item_id__suggested_steps_get: {
+        parameters: {
+            query: {
+                language: "en" | "pl";
+            };
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedStepRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_parent_api_items__item_id__parent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
                 };
             };
             /** @description Validation Error */
@@ -2243,6 +2629,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_everything_api_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRead"];
+                };
             };
             /** @description Validation Error */
             422: {

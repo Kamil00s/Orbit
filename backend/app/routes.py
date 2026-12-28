@@ -6,7 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_session
-from app.domain import Activity, LoginLimiter
+from app.domain import (
+    Activity,
+    Language,
+    LoginLimiter,
+    SuggestedStep,
+)
 from app.models import CalendarShare, Category, Item, User
 from app.places import search_places
 from app.push import send_push
@@ -16,6 +21,7 @@ from app.schemas import (
     CategoryWrite,
     CompletedWrite,
     EventRead,
+    ExportRead,
     FeedRead,
     ImportFile,
     ImportRead,
@@ -24,6 +30,7 @@ from app.schemas import (
     LoginRequest,
     NotificationsRead,
     NotificationsWrite,
+    ParentWrite,
     PlaceSearch,
     PushDeviceWrite,
     QuickAddText,
@@ -32,6 +39,8 @@ from app.schemas import (
     ShareCreate,
     SharedEventRead,
     ShareRead,
+    SuggestedStepRead,
+    SuggestionWrite,
     TaskRead,
     UserRead,
 )
@@ -177,6 +186,35 @@ def list_day_items(service: ItemServiceDep) -> list[Item]:
 def list_common_locations(service: ItemServiceDep) -> list[str]:
     """Where my events usually are, the most frequent first."""
     return service.list_common_locations()
+
+
+@items_router.get("/suggestion", response_model=TaskRead | None)
+def get_suggestion(service: ItemServiceDep) -> Item | None:
+    """One task without a day, or null when there's nothing to suggest today."""
+    return service.suggestion()
+
+
+@items_router.post("/{item_id}/suggestion", status_code=204)
+def answer_suggestion(item_id: int, data: SuggestionWrite, service: ItemServiceDep) -> None:
+    service.answer_suggestion(item_id, data.answer)
+
+
+@items_router.get("/{item_id}/steps", response_model=list[TaskRead])
+def list_steps(item_id: int, service: ItemServiceDep) -> list[Item]:
+    return service.list_steps(item_id)
+
+
+@items_router.get("/{item_id}/suggested-steps", response_model=list[SuggestedStepRead])
+def list_suggested_steps(
+    item_id: int, language: Language, service: ItemServiceDep
+) -> list[SuggestedStep]:
+    """Steps before an exam. Nothing is saved: whoever likes them, adds them."""
+    return service.suggest_steps(item_id, language)
+
+
+@items_router.put("/{item_id}/parent", response_model=TaskRead)
+def set_parent(item_id: int, data: ParentWrite, service: ItemServiceDep) -> Item:
+    return service.set_parent(item_id, data.parent_id)
 
 
 @items_router.post("", status_code=201, response_model=ItemRead)
@@ -399,6 +437,18 @@ def save_push_device(data: PushDeviceWrite, service: NotificationServiceDep) -> 
 @notifications_router.post("/test", status_code=204)
 def send_test_notification(service: NotificationServiceDep) -> None:
     service.send_test()
+
+
+# --- /api/export ---
+
+export_router = APIRouter(prefix="/api/export", tags=["export"])
+
+
+@export_router.get("")
+def export_everything(response: Response, service: ItemServiceDep) -> ExportRead:
+    # tells the browser to save it as a file instead of showing it
+    response.headers["Content-Disposition"] = 'attachment; filename="orbit.json"'
+    return service.export()
 
 
 # --- /api/stats ---
