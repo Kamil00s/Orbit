@@ -8,10 +8,11 @@ type Props = {
   onSelect: (item: DayItem) => void
   onToggle: (item: DayItem) => void
   onPlan: (item: DayItem) => void
+  onDelete: (item: DayItem) => void
 }
 
 /** All tasks in sections. Empty sections don't show. */
-export function TaskList({ items, now, onSelect, onToggle, onPlan }: Props) {
+export function TaskList({ items, now, onSelect, onToggle, onPlan, onDelete }: Props) {
   if (items.length === 0) {
     return <p className="status">No tasks yet. Add the first one above.</p>
   }
@@ -29,6 +30,7 @@ export function TaskList({ items, now, onSelect, onToggle, onPlan }: Props) {
             onSelect={onSelect}
             onToggle={onToggle}
             onPlan={onPlan}
+            onDelete={onDelete}
           />
         ))}
       </ul>

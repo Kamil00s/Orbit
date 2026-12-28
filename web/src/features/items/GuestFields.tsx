@@ -1,9 +1,12 @@
 import type { Guest, User } from '../../api/client'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
+import { ToggleButton } from '../../components/ui/ToggleButton'
 
 type Props = {
   people: User[] // whom I can invite
   guests: Guest[] // who is already invited, with their answers
-  value: number[] // ids of the ticked ones
+  value: number[] // ids of the chosen ones
   onChange: (guestIds: number[]) => void
 }
 
@@ -19,24 +22,24 @@ export function GuestFields({ people, guests, value, onChange }: Props) {
     onChange(value.includes(id) ? value.filter((other) => other !== id) : [...value, id])
   }
 
+  /** "anna", or "anna · accepted" when she was already invited. */
+  function nameWithStatus(person: User) {
+    const status = guests.find((guest) => guest.user.id === person.id)?.status
+    return status === undefined ? person.username : `${person.username} · ${status}`
+  }
+
   return (
-    <fieldset className="guest-fields form-card">
-      <legend>Invite</legend>
+    <FormLine sign={<Icon name="people" />}>
+      <span>Invite</span>
       {everyone.map((person) => (
-        <label key={person.id} className="form-row">
-          <span className="form-row__label">{person.username}</span>
-          <span className="guest-fields__status">
-            {guests.find((guest) => guest.user.id === person.id)?.status}
-          </span>
-          <input
-            className="switch"
-            type="checkbox"
-            checked={value.includes(person.id)}
-            onChange={() => toggle(person.id)}
-            aria-label={person.username}
-          />
-        </label>
+        <ToggleButton
+          key={person.id}
+          isOn={value.includes(person.id)}
+          onClick={() => toggle(person.id)}
+        >
+          {nameWithStatus(person)}
+        </ToggleButton>
       ))}
-    </fieldset>
+    </FormLine>
   )
 }

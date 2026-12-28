@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { FormRow } from '../../components/ui/FormRow'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
 import { MapLink } from '../../components/ui/MapLink'
 import { useDebounced } from '../../hooks/useDebounced'
 import { usePlaces } from '../../hooks/usePlaces'
@@ -20,7 +21,9 @@ export function LocationField({ value, suggestions, onChange }: Props) {
 
   const matching = suggestions.filter((place) => place.toLowerCase().includes(typed.toLowerCase()))
   // a Set has no repetitions: an address can be both used before and found
-  const shown = isTyping ? [...new Set([...matching, ...places])] : suggestions
+  let shown: string[] = [] // a place is already chosen -> nothing to suggest
+  if (isTyping) shown = [...new Set([...matching, ...places])]
+  else if (typed === '') shown = suggestions
 
   function change(location: string, byTyping: boolean) {
     setIsTyping(byTyping)
@@ -28,16 +31,15 @@ export function LocationField({ value, suggestions, onChange }: Props) {
   }
 
   return (
-    <>
-      <FormRow label="Location">
-        <input
-          className="input"
-          value={value}
-          onChange={(event) => change(event.target.value, true)}
-          placeholder="Address, city…"
-          maxLength={200}
-        />
-      </FormRow>
+    <FormLine sign={<Icon name="place" />}>
+      <input
+        className="input form-line__wide"
+        value={value}
+        onChange={(event) => change(event.target.value, true)}
+        placeholder="Address, city…"
+        aria-label="Location"
+        maxLength={200}
+      />
       {shown.length > 0 && (
         <div className="form-suggestions" role="group" aria-label="Suggested locations">
           {shown.map((location) => (
@@ -45,7 +47,6 @@ export function LocationField({ value, suggestions, onChange }: Props) {
               key={location}
               className="pill"
               type="button"
-              aria-pressed={location === value} // highlighted by CSS
               onClick={() => change(location, false)}
             >
               {location}
@@ -59,6 +60,6 @@ export function LocationField({ value, suggestions, onChange }: Props) {
           {isTyping && places.length > 0 && <span>Addresses © OpenStreetMap</span>}
         </p>
       )}
-    </>
+    </FormLine>
   )
 }

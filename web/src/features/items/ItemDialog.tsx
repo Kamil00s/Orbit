@@ -4,6 +4,8 @@ import type { Category, Guest, ItemCreate, User } from '../../api/client'
 import { CategorySelect } from '../../components/category/CategorySelect'
 import { ITEM_TYPES } from '../../components/item/itemTypes'
 import { Dialog } from '../../components/ui/Dialog'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
 import { useSuggestedCategories } from '../../hooks/useCategories'
 import { useDebounced } from '../../hooks/useDebounced'
 import { useNow } from '../../hooks/useNow'
@@ -63,7 +65,7 @@ export function ItemDialog({
 
   return (
     <>
-      <Dialog title={title} onClose={onClose}>
+      <Dialog title={title} isTitleHidden onClose={onClose}>
         <form className="item-form" onSubmit={handleSubmit}>
           <input
             className="input item-form__title"
@@ -75,32 +77,30 @@ export function ItemDialog({
             required
           />
           <TypePicker value={form.type} onChange={(type) => change({ type })} />
-          <div className="form-card">
-            <DayField
-              day={form.day}
-              isRequired={hasHours}
-              now={now}
-              onChange={(day) => setForm(withDay(form, day))}
-            />
-            {hasHours && <HoursFields form={form} onChange={change} />}
-            {hasHours && <RepeatFields form={form} onChange={change} />}
-          </div>
-          <div className="form-card">
-            {hasHours && (
+          <DayField
+            day={form.day}
+            isRequired={hasHours}
+            now={now}
+            onChange={(day) => setForm(withDay(form, day))}
+          />
+          {hasHours && (
+            <>
+              <HoursFields form={form} onChange={change} />
+              <RepeatFields form={form} onChange={change} />
               <LocationField
                 value={form.location}
                 suggestions={locations}
                 onChange={(location) => change({ location })}
               />
-            )}
-            <CategorySelect
-              categories={categories}
-              value={form.categoryId}
-              suggestions={suggested.data}
-              onChange={(categoryId) => change({ categoryId })}
-              onAddNew={() => setIsAddingCategory(true)}
-            />
-          </div>
+            </>
+          )}
+          <CategorySelect
+            categories={categories}
+            value={form.categoryId}
+            suggestions={suggested.data}
+            onChange={(categoryId) => change({ categoryId })}
+            onAddNew={() => setIsAddingCategory(true)}
+          />
           {hasHours && (
             <GuestFields
               people={connected}
@@ -109,15 +109,17 @@ export function ItemDialog({
               onChange={(guestIds) => change({ guestIds })}
             />
           )}
-          <textarea
-            className="input item-form__notes"
-            value={form.notes}
-            onChange={(event) => change({ notes: event.target.value })}
-            placeholder="Notes"
-            aria-label="Notes"
-            rows={2}
-            maxLength={20000}
-          />
+          <FormLine sign={<Icon name="notes" />}>
+            <textarea
+              className="input form-line__wide item-form__notes"
+              value={form.notes}
+              onChange={(event) => change({ notes: event.target.value })}
+              placeholder="Notes"
+              aria-label="Notes"
+              rows={1}
+              maxLength={20000}
+            />
+          </FormLine>
           {errorMessage && <p className="status status--error">{errorMessage}</p>}
           <div className="dialog__actions">
             <button className="button" type="submit" disabled={isSaving}>

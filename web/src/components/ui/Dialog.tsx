@@ -1,9 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
-type Props = { title: string; onClose: () => void; children: ReactNode }
+type Props = {
+  title: string
+  isTitleHidden?: boolean // then only screen readers read it
+  onClose: () => void
+  children: ReactNode
+}
 
 /** A window over the page. <dialog> is built into the browser: it handles Escape and focus. */
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, isTitleHidden = false, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
   // showModal() is a browser function, React has no prop for it -> useEffect
@@ -24,7 +29,7 @@ export function Dialog({ title, onClose, children }: Props) {
       }}
     >
       <div className="dialog__body">
-        <h2 className="dialog__title">{title}</h2>
+        {!isTitleHidden && <h2 className="dialog__title">{title}</h2>}
         {children}
       </div>
     </dialog>

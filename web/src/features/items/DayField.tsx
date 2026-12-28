@@ -1,5 +1,7 @@
-import { FormRow } from '../../components/ui/FormRow'
-import { suggestDays } from './suggestDays'
+import { addDays, toDayString } from '../../components/calendar/days'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
+import { ToggleButton } from '../../components/ui/ToggleButton'
 
 type Props = {
   day: string // 2026-11-24; empty = no date
@@ -8,35 +10,33 @@ type Props = {
   onChange: (day: string) => void
 }
 
-/** The day: one tap on a suggestion, or any date from the browser's calendar. */
+/** The day: any date from the browser's calendar, or one click for tomorrow. */
 export function DayField({ day, isRequired, now, onChange }: Props) {
-  const suggestions = suggestDays(now)
-  if (!isRequired) suggestions.push({ label: 'No date', day: '' })
+  const tomorrow = toDayString(addDays(now, 1))
+  const isTomorrow = day === tomorrow
+  const withoutTomorrow = isRequired ? toDayString(now) : '' // where the second click goes back
 
   return (
-    <>
-      <FormRow label="Day">
-        <input
-          className="input"
-          type="date"
-          value={day}
-          onChange={(event) => onChange(event.target.value)}
-          required={isRequired}
-        />
-      </FormRow>
-      <div className="form-suggestions" role="group" aria-label="Suggested days">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion.label}
-            className="pill"
-            type="button"
-            aria-pressed={suggestion.day === day} // highlighted by CSS
-            onClick={() => onChange(suggestion.day)}
-          >
-            {suggestion.label}
-          </button>
-        ))}
-      </div>
-    </>
+    <FormLine sign={<Icon name="calendar" />}>
+      <input
+        className="input"
+        type="date"
+        value={day}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label="Day"
+        required={isRequired}
+      />
+      <ToggleButton
+        isOn={isTomorrow}
+        onClick={() => onChange(isTomorrow ? withoutTomorrow : tomorrow)}
+      >
+        Tomorrow
+      </ToggleButton>
+      {!isRequired && day !== '' && (
+        <button className="link-button" type="button" onClick={() => onChange('')}>
+          No date
+        </button>
+      )}
+    </FormLine>
   )
 }

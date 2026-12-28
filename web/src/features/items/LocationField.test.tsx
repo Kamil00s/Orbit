@@ -50,7 +50,7 @@ test('a found address is chosen with one click, and is not searched again', asyn
 
   expect(input.value).toBe('Berlin, Deutschland')
   expect(sent).toEqual(['{"text":"Berl"}'])
-  expect(screen.getByText('Gym')).toBeDefined() // the usual places are back
+  expect(screen.queryByRole('group')).toBeNull() // chosen, so nothing more to suggest
 })
 
 test('typing leaves only matching usual places; short text is not sent', async () => {

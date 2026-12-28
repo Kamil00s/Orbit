@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 import type { User } from '../../api/client'
-import { toDayString } from '../../components/calendar/days'
+import { addDays, toDayString } from '../../components/calendar/days'
 import { ItemDialog } from './ItemDialog'
 import { EMPTY_FORM, formForTime, type ItemForm } from './itemForm'
 
@@ -126,12 +126,12 @@ const EVENT_FORM = { ...formForTime(new Date('2026-11-24T10:00')), title: 'Dinne
 test('people are invited to an event; a task is only mine', () => {
   const onSave = renderDialog(EVENT_FORM, { connected: PEOPLE })
 
-  fireEvent.click(screen.getByLabelText('anna'))
+  fireEvent.click(screen.getByText('anna'))
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ guest_ids: [2] }))
 
   fireEvent.click(screen.getByText('Task'))
-  expect(screen.queryByLabelText('anna')).toBeNull()
+  expect(screen.queryByText('anna')).toBeNull()
 })
 
 test('nobody shares with me: nobody to invite', () => {
@@ -140,30 +140,47 @@ test('nobody shares with me: nobody to invite', () => {
   expect(screen.queryByText('Invite')).toBeNull()
 })
 
-test('all day hides the hours, and unticking brings them back', () => {
+test('all day hides the hours, and the second click brings them back', () => {
   const onSave = renderDialog(EVENT_FORM)
 
-  fireEvent.click(screen.getByLabelText('All day'))
+  fireEvent.click(screen.getByText('All day'))
   expect(screen.queryByLabelText('From')).toBeNull()
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ all_day: true, ends_at: null }))
 
-  fireEvent.click(screen.getByLabelText('All day'))
+  fireEvent.click(screen.getByText('All day'))
   expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('10:00')
 })
 
-test('a suggested day is chosen with one click; only an event must have a day', () => {
-  const onSave = renderDialog({ ...EMPTY_FORM, title: 'x' })
+const TODAY = toDayString(new Date())
+const TOMORROW = toDayString(addDays(new Date(), 1))
+const chosenDay = () => screen.getByLabelText<HTMLInputElement>('Day').value
 
-  fireEvent.click(screen.getByText('Today'))
-  const day = screen.getByLabelText<HTMLInputElement>('Day').value
-  expect(day).toBe(toDayString(new Date()))
-  expect(screen.getByText('Today').getAttribute('aria-pressed')).toBe('true')
+test('tomorrow is one click, and the second click takes it back', () => {
+  renderDialog({ ...EMPTY_FORM, title: 'x' })
+  const tomorrow = screen.getByText('Tomorrow')
+
+  fireEvent.click(tomorrow)
+  expect(chosenDay()).toBe(TOMORROW)
+  expect(tomorrow.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(tomorrow)
+  expect(chosenDay()).toBe('') // a task had no date
+
+  fireEvent.click(screen.getByText('Event'))
+  fireEvent.click(tomorrow)
+  fireEvent.click(tomorrow)
+  expect(chosenDay()).toBe(TODAY) // an event must have some
+})
+
+test('the date of a task can be removed, of an event it cannot', () => {
+  const onSave = renderDialog({ ...EMPTY_FORM, title: 'x', day: '2026-11-24' })
 
   fireEvent.click(screen.getByText('No date'))
+  expect(screen.queryByText('No date')).toBeNull()
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }))
 
+  type('Day', '2026-11-24')
   fireEvent.click(screen.getByText('Event'))
   expect(screen.queryByText('No date')).toBeNull()
 })
@@ -172,7 +189,7 @@ test('location: typed or chosen with one click, only for events', () => {
   const onSave = renderDialog(EVENT_FORM, { locations: ['Gym', 'Office'] })
 
   fireEvent.click(screen.getByText('Gym'))
-  expect(screen.getByText('Gym').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByText('Office')).toBeNull() // chosen, so nothing more to suggest
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ location: 'Gym' }))
 

@@ -371,7 +371,7 @@
   border-radius: var(--radius);
 }
 
-.item-row__plan {
+.item-row__action {
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -385,11 +385,11 @@
   cursor: pointer;
 }
 
-.item-row__plan:hover {
+.item-row__action:hover {
   color: var(--color-accent);
 }
 
-.item-row__plan:focus-visible {
+.item-row__action:focus-visible {
   outline: 2px solid var(--color-accent);
 }
 

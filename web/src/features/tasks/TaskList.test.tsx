@@ -19,7 +19,7 @@ const TASK: DayItem = {
 }
 
 function renderList(items: DayItem[]) {
-  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn(), onPlan: vi.fn() }
+  const callbacks = { onSelect: vi.fn(), onToggle: vi.fn(), onPlan: vi.fn(), onDelete: vi.fn() }
   render(<TaskList items={items} now={NOW} {...callbacks} />)
   return callbacks
 }
@@ -71,4 +71,17 @@ test('an open task can be put in the calendar, a done one cannot', () => {
 
   renderList([{ ...TASK, completed_at: '2026-11-23T10:00:00Z' }])
   expect(screen.queryByLabelText('Put in the calendar: Calculus')).toBeNull()
+})
+
+test.each([
+  ['open', null],
+  ['done', '2026-11-23T10:00:00Z'],
+])('an %s task can be deleted from the list', (_name, completedAt) => {
+  const task = { ...TASK, completed_at: completedAt }
+  const { onSelect, onDelete } = renderList([task])
+
+  fireEvent.click(screen.getByLabelText('Delete: Calculus'))
+
+  expect(onDelete).toHaveBeenCalledWith(task)
+  expect(onSelect).not.toHaveBeenCalled()
 })

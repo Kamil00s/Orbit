@@ -18,22 +18,22 @@ test('nobody to invite: shows nothing', () => {
   expect(container.textContent).toBe('')
 })
 
-test('ticks and unticks people', () => {
+test('invites people and takes it back', () => {
   const onChange = vi.fn()
   render(<GuestFields people={[ANNA, OLA]} guests={[]} value={[2]} onChange={onChange} />)
 
-  fireEvent.click(screen.getByLabelText('ola'))
+  fireEvent.click(screen.getByText('ola'))
   expect(onChange).toHaveBeenLastCalledWith([2, 3])
-  fireEvent.click(screen.getByLabelText('anna'))
+  fireEvent.click(screen.getByText('anna'))
   expect(onChange).toHaveBeenLastCalledWith([])
 })
 
 test('a guest is listed once, with the answer, also when we stopped sharing', () => {
   const props = { guests: [ANNA_ACCEPTED], value: [2], onChange: vi.fn() }
   const { rerender } = render(<GuestFields people={[ANNA, OLA]} {...props} />)
-  expect(screen.getAllByRole('checkbox').length).toBe(2)
-  expect(screen.getByText('accepted')).toBeDefined()
+  expect(screen.getAllByRole('button').length).toBe(2)
+  expect(screen.getByText('anna · accepted')).toBeDefined()
 
   rerender(<GuestFields people={[]} {...props} />)
-  expect(screen.getAllByRole('checkbox').length).toBe(1)
+  expect(screen.getAllByRole('button').length).toBe(1)
 })

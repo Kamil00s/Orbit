@@ -159,16 +159,21 @@
     appearance: none;
   }
 
-  .form-row .input {
-    min-height: 36px;
+  .form-line .input,
+  .toggle-button {
+    min-height: 44px;
+  }
+
+  .form-line__sign {
+    height: 44px;
   }
 
   /* an empty hour is a blank box on the iPhone, so it needs some width to be noticed */
-  .form-row .input[type='time'] {
-    min-width: 92px;
+  .form-line .input[type='time'] {
+    min-width: 84px;
   }
 
-  .form-row .input[type='date'] {
+  .form-line .input[type='date'] {
     min-width: 130px;
   }
 
@@ -411,7 +416,7 @@
     height: 22px;
   }
 
-  .item-row__plan {
+  .item-row__action {
     width: 44px;
     height: 44px;
   }

@@ -4,7 +4,7 @@ import type { DayItem, Item } from '../../api/client'
 import { isDone } from '../../components/item/itemTime'
 import { AddButton } from '../../components/ui/AddButton'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
-import { useDayItems, useSetCompleted } from '../../hooks/useItems'
+import { useDayItems, useDeleteItem, useSetCompleted } from '../../hooks/useItems'
 import { useNow } from '../../hooks/useNow'
 import { EditItem } from '../items/EditItem'
 import { EMPTY_FORM, formForItem, formForPlanning, type ItemForm } from '../items/itemForm'
@@ -20,6 +20,13 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
   const [isAdding, setIsAdding] = useState(false)
   const items = useDayItems()
   const setCompleted = useSetCompleted()
+  const deleteItem = useDeleteItem()
+
+  /** Without asking first: a message with "Undo" shows up right after. */
+  function remove(item: DayItem) {
+    // scope matters only for repeating events, and a task never repeats
+    deleteItem.mutate({ item, scope: 'this' }, { onSuccess: () => onDeleted(item) })
+  }
 
   return (
     <main className="tasks-page">
@@ -29,7 +36,7 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
           <QuickAdd placeholder="Add a task: zakupy jutro" />
           <AddButton label="New task" onClick={() => setIsAdding(true)} />
         </div>
-        {setCompleted.isError && (
+        {(setCompleted.isError || deleteItem.isError) && (
           <p className="status status--error">Could not save the change. Try again.</p>
         )}
         {items.isPending && <div className="skeleton" />}
@@ -41,6 +48,7 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
             onSelect={(item) => setOpened({ item, form: formForItem(item) })}
             onPlan={(item) => setOpened({ item, form: formForPlanning(item, now) })}
             onToggle={(item) => setCompleted.mutate({ id: item.id, completed: !isDone(item) })}
+            onDelete={remove}
           />
         )}
       </div>

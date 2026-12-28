@@ -4,7 +4,8 @@ import {
   WEEKDAY_NAMES,
   type Frequency,
 } from '../../components/item/repeat'
-import { FormRow } from '../../components/ui/FormRow'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
 import { formWeekdays, type ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
@@ -21,21 +22,20 @@ export function RepeatFields({ form, onChange }: Props) {
   }
 
   return (
-    <>
-      <FormRow label="Repeat">
-        <select
-          className="input"
-          value={form.frequency}
-          onChange={(event) => onChange({ frequency: event.target.value as Frequency | '' })}
-        >
-          <option value="">Never</option>
-          {FREQUENCY_NAMES.map((frequency) => (
-            <option key={frequency} value={frequency}>
-              {FREQUENCIES[frequency].label}
-            </option>
-          ))}
-        </select>
-      </FormRow>
+    <FormLine sign={<Icon name="repeat" />}>
+      <select
+        className="input"
+        value={form.frequency}
+        onChange={(event) => onChange({ frequency: event.target.value as Frequency | '' })}
+        aria-label="Repeat"
+      >
+        <option value="">Doesn't repeat</option>
+        {FREQUENCY_NAMES.map((frequency) => (
+          <option key={frequency} value={frequency}>
+            {FREQUENCIES[frequency].label}
+          </option>
+        ))}
+      </select>
       {form.frequency === 'weekly' && (
         <div className="weekday-picker">
           {WEEKDAY_NAMES.map((name, weekday) => (
@@ -52,31 +52,32 @@ export function RepeatFields({ form, onChange }: Props) {
         </div>
       )}
       {form.frequency !== '' && (
-        <>
-          <FormRow label={`Every how many ${FREQUENCIES[form.frequency].unit}s`}>
-            <input
-              className="input"
-              type="number"
-              inputMode="numeric" // a phone shows only digits
-              min={1}
-              max={99}
-              value={form.interval}
-              onChange={(event) => onChange({ interval: event.target.value })}
-              aria-label="Interval"
-              required
-            />
-          </FormRow>
-          <FormRow label="Until (optional)">
-            <input
-              className="input"
-              type="date"
-              min={form.day}
-              value={form.until}
-              onChange={(event) => onChange({ until: event.target.value })}
-            />
-          </FormRow>
-        </>
+        // reads like a sentence: every [2] weeks until [31 January]
+        <div className="form-line__sentence">
+          every
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric" // a phone shows only digits
+            min={1}
+            max={99}
+            value={form.interval}
+            onChange={(event) => onChange({ interval: event.target.value })}
+            aria-label="Interval"
+            required
+          />
+          {FREQUENCIES[form.frequency].unit}
+          {form.interval === '1' ? '' : 's'} until
+          <input
+            className="input"
+            type="date"
+            min={form.day}
+            value={form.until}
+            onChange={(event) => onChange({ until: event.target.value })}
+            aria-label="Until (optional)"
+          />
+        </div>
       )}
-    </>
+    </FormLine>
   )
 }

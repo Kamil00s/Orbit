@@ -147,7 +147,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Kalendarz.** Widoki dzień, tydzień, miesiąc. Klik w puste miejsce tworzy wydarzenie, przeciąganie przesuwa i zmienia długość. Na górze każdego dnia pasek na rzeczy bez godziny (todosy, terminy) — widać je obok wydarzeń, ale nie udają, że zajmują konkretne godziny.
 
-**Okno dodawania.** Otwiera je przycisk + obok szybkiego dodawania (w kalendarzu i w zadaniach) albo klik w kalendarz. Najpierw tytuł i rodzaj (Event albo Task), potem data z podpowiedziami (dziś, jutro, weekend, przyszły tydzień). Godzin aplikacja nie podpowiada.
+**Okno dodawania.** Otwiera je przycisk + obok szybkiego dodawania (w kalendarzu i w zadaniach) albo klik w kalendarz. Najpierw tytuł i rodzaj (Event albo Task), potem data z przyciskiem „Tomorrow” i godziny z przyciskiem „All day”. Zamiast tabelki z nazwami pól każda linijka ma ikonę. Godzin aplikacja nie podpowiada.
 
 **Miejsce.** Wydarzenie może mieć miejsce, wpisane dowolnym tekstem. Pod polem jest do pięciu miejsc, które ta osoba wpisywała najczęściej; seria liczy się raz, a „Gym” i „gym” to to samo. Widzą je też goście i osoby oglądające kalendarz, trafia również do linku ICS. W trakcie pisania (od 3 liter) podpowiadają się też prawdziwe adresy i miasta z OpenStreetMap; pyta o nie backend, a gdy wyszukiwarka nie działa albo jest wyłączona, pole przyjmuje dowolny tekst jak zwykle. Otwarcie wydarzenia niczego nie wysyła, mapa otwiera się dopiero po kliknięciu.
 
@@ -162,7 +162,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 | Zmiana czasu letni/zimowy | zajęcia o 10:00 zostają o 10:00 |
 | Seria bez końca | wyliczana tylko dla oglądanego zakresu dat |
 
-**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin, a na godzinę zamienia zadanie w wydarzenie o tej godzinie. To samo robi ikona kalendarza przy zadaniu w zakładce Tasks: otwiera okno, w którym wystarczy wpisać godzinę. Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
+**Todosy.** Zadania z terminem albo bez. Bez terminu trafiają do Inboxu. Przeciągnięcie na dzień ustawia termin, a na godzinę zamienia zadanie w wydarzenie o tej godzinie. To samo robi ikona kalendarza przy zadaniu w zakładce Tasks: otwiera okno, w którym wystarczy wpisać godzinę. Kosz przy zadaniu usuwa je od razu, a przez kilka sekund można to cofnąć („Undo”). Niezrobione zadanie po prostu przechodzi na następny dzień — bez alarmu.
 
 **Szybkie dodawanie.** Jedno pole tekstowe, do którego piszę normalnym zdaniem; aplikacja sama rozpoznaje datę i rodzaj rzeczy i pokazuje pod polem, co zrozumiała, zanim nacisnę Enter:
 

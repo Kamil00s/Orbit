@@ -9,11 +9,12 @@ type Props = {
   onSelect: (item: DayItem) => void
   onToggle: (item: DayItem) => void
   onPlan: (item: DayItem) => void // choose an hour, so that it becomes an event
+  onDelete: (item: DayItem) => void
 }
 
-/** One item as a list row: a checkbox to tick it, a button to put it in the calendar,
- * and the rest of the row opens it. */
-export function ItemRow({ item, onSelect, onToggle, onPlan }: Props) {
+/** One item as a list row: a checkbox to tick it, buttons to put it in the calendar
+ * and to delete it, and the rest of the row opens it. */
+export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
   return (
     <li className={isDone(item) ? 'item-row item-row--done' : 'item-row'}>
       <input
@@ -36,7 +37,7 @@ export function ItemRow({ item, onSelect, onToggle, onPlan }: Props) {
       </button>
       {!isDone(item) && (
         <button
-          className="item-row__plan"
+          className="item-row__action"
           type="button"
           onClick={() => onPlan(item)}
           aria-label={`Put in the calendar: ${item.title}`}
@@ -45,6 +46,15 @@ export function ItemRow({ item, onSelect, onToggle, onPlan }: Props) {
           <Icon name="calendar" />
         </button>
       )}
+      <button
+        className="item-row__action"
+        type="button"
+        onClick={() => onDelete(item)}
+        aria-label={`Delete: ${item.title}`}
+        title="Delete"
+      >
+        <Icon name="trash" />
+      </button>
     </li>
   )
 }

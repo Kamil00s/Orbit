@@ -1,5 +1,5 @@
 import type { Category } from '../../api/client'
-import { FormRow } from '../ui/FormRow'
+import { FormLine } from '../ui/FormLine'
 import { CategoryDot } from './CategoryDot'
 
 type Props = {
@@ -22,27 +22,28 @@ export function CategorySelect({ categories, value, suggestions = [], onChange, 
   }
 
   return (
-    <>
-      <FormRow label="Category">
-        <CategoryDot category={chosen} />
-        <select className="input" value={value} onChange={(event) => choose(event.target.value)}>
-          <option value="">No category</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-          <option value={ADD_NEW}>New category…</option>
-        </select>
-      </FormRow>
-      {suggestions.length > 0 && (
+    <FormLine sign={<CategoryDot category={chosen} />}>
+      <select
+        className="input"
+        value={value}
+        onChange={(event) => choose(event.target.value)}
+        aria-label="Category"
+      >
+        <option value="">No category</option>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+        <option value={ADD_NEW}>New category…</option>
+      </select>
+      {value === '' && suggestions.length > 0 && (
         <div className="form-suggestions" role="group" aria-label="Suggested categories">
           {suggestions.map((category) => (
             <button
               key={category.id}
               className="pill"
               type="button"
-              aria-pressed={String(category.id) === value} // highlighted by CSS
               onClick={() => onChange(String(category.id))}
             >
               <CategoryDot category={category} />
@@ -51,6 +52,6 @@ export function CategorySelect({ categories, value, suggestions = [], onChange, 
           ))}
         </div>
       )}
-    </>
+    </FormLine>
   )
 }

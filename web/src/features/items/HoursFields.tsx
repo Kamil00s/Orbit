@@ -1,41 +1,37 @@
-import { FormRow } from '../../components/ui/FormRow'
+import { FormLine } from '../../components/ui/FormLine'
+import { Icon } from '../../components/ui/Icon'
+import { ToggleButton } from '../../components/ui/ToggleButton'
 import type { ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
 
-/** The whole day, or from – to. Of the hours only the start is required. */
+/** From – to, or the whole day. Of the hours only the start is required. */
 export function HoursFields({ form, onChange }: Props) {
   return (
-    <>
-      <FormRow label="All day">
-        <input
-          className="switch"
-          type="checkbox"
-          checked={form.allDay}
-          onChange={(event) => onChange({ allDay: event.target.checked })}
-        />
-      </FormRow>
+    <FormLine sign={<Icon name="clock" />}>
       {!form.allDay && (
         <>
-          <FormRow label="From">
-            <input
-              className="input"
-              type="time"
-              value={form.startTime}
-              onChange={(event) => onChange({ startTime: event.target.value })}
-              required
-            />
-          </FormRow>
-          <FormRow label="To (optional)">
-            <input
-              className="input"
-              type="time"
-              value={form.endTime}
-              onChange={(event) => onChange({ endTime: event.target.value })}
-            />
-          </FormRow>
+          <input
+            className="input"
+            type="time"
+            value={form.startTime}
+            onChange={(event) => onChange({ startTime: event.target.value })}
+            aria-label="From"
+            required
+          />
+          –
+          <input
+            className="input"
+            type="time"
+            value={form.endTime}
+            onChange={(event) => onChange({ endTime: event.target.value })}
+            aria-label="To (optional)"
+          />
         </>
       )}
-    </>
+      <ToggleButton isOn={form.allDay} onClick={() => onChange({ allDay: !form.allDay })}>
+        All day
+      </ToggleButton>
+    </FormLine>
   )
 }
