@@ -313,7 +313,7 @@ body {
   outline-offset: 2px;
 }
 
-/* small rounded buttons: suggested days and locations, weekdays */
+/* small rounded buttons: suggested days, locations and categories, weekdays */
 .pill {
   max-width: 100%; /* a long location ends with … instead of sticking out */
   overflow: hidden;
@@ -333,6 +333,10 @@ body {
   background: var(--color-accent);
   color: var(--color-accent-text);
   font-weight: 500;
+}
+
+.pill .category-dot {
+  margin-right: 6px;
 }
 
 .form-suggestions {

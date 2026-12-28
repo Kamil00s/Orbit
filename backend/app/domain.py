@@ -8,7 +8,7 @@ from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
-from icalendar import Calendar, Event, vRecur
+from icalendar import Calendar, Event, Todo, vRecur
 
 
 @dataclass(frozen=True, order=True)
@@ -459,6 +459,48 @@ def most_common_locations(locations: list[str], limit: int = 5) -> list[str]:
     return [spelling[key] for key, _count in counts.most_common(limit)]
 
 
+# --- which category a title belongs to ---
+
+SHORT_WORD = 4  # letters; a word this short must be written exactly like the category
+
+
+def find_category(title: str, categories: dict[int, str]) -> int | None:
+    """The category whose name is in the title: "egzamin z analizy" -> "Egzamin".
+
+    `categories`: id -> name. When several fit, the longest name wins: it says the most.
+    """
+    for category_id, name in sorted(categories.items(), key=lambda one: -len(one[1])):
+        words = r"\s+".join(any_ending(word) for word in name.split())
+        if re.search(rf"(?<!\w){words}(?!\w)", title, re.I):  # whole words only
+            return category_id
+    return None
+
+
+def any_ending(word: str) -> str:
+    """A pattern for the word in other forms: "Siłownia" is also found in "na siłownię".
+
+    Polish words change at the end, so the last letter is replaced by up to three others.
+    """
+    if len(word) <= SHORT_WORD:
+        return re.escape(word)  # escape: "C++" are ordinary characters here, not a pattern
+    return re.escape(word[:-1]) + r"\w{0,3}"
+
+
+def suggest_categories(
+    title: str, categories: dict[int, str], history: list[tuple[str, int]], limit: int = 3
+) -> list[int]:
+    """Ids of the best categories: named in the title, then used for the same title before,
+    then the most used ones.
+
+    `history`: title and category of everything that has one, the newest first.
+    """
+    named = find_category(title, categories)
+    same_title = [used for old_title, used in history if old_title.lower() == title.lower()]
+    most_used = [used for used, _count in Counter(used for _title, used in history).most_common()]
+    best = ([] if named is None else [named]) + same_title + most_used
+    return list(dict.fromkeys(best))[:limit]  # dict.fromkeys: no repetitions, order stays
+
+
 # --- addresses found while typing ---
 
 
@@ -550,12 +592,15 @@ def fold(line: str) -> str:
     return "\r\n ".join(parts)
 
 
-# --- import: events from a file made by Apple Calendar or another app ---
+# --- import: events and tasks from a file made by Apple Calendar or another app ---
 
 CHECKED_TIME = timedelta(days=3653)  # ten years: how far we compare a repeat rule from the file
 NO_TITLE = "Untitled"
 DAMAGED = "This entry is damaged"
-LONGEST_TITLE = 500  # as in the items table
+# as in the database
+LONGEST_TITLE = 500
+LONGEST_LOCATION = 200
+LONGEST_CATEGORY = 100
 
 
 @dataclass(frozen=True)
@@ -568,14 +613,28 @@ class ImportedEvent:
     ends_at: datetime | None
     all_day: bool
     repeat: Repeat | None
+    location: str | None = None
+    category: str | None = None  # its name in the file
     skipped_days: list[date] = field(default_factory=list)
     # occurrences changed on their own; in Orbit they are separate items
     changes: list["ImportedEvent"] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
+class ImportedTask:
+    """One task from the file. Tasks have no hour in Orbit, so only the day stays."""
+
+    uid: str
+    title: str
+    due_at: date | None
+    is_done: bool
+    completed_at: datetime | None  # can be empty also when it's done: not every app writes it
+    category: str | None = None
+
+
+@dataclass(frozen=True)
 class SkippedEvent:
-    """An event we didn't import. The user sees it with the reason."""
+    """An event or a task we didn't import. The user sees it with the reason."""
 
     title: str
     day: date | None  # empty when even the day can't be read
@@ -586,7 +645,9 @@ class CannotImport(Exception):
     """Orbit has no way to keep this event. The text is the reason shown to the user."""
 
 
-def read_ics(text: str, timezone: ZoneInfo) -> tuple[list[ImportedEvent], list[SkippedEvent]]:
+def read_ics(
+    text: str, timezone: ZoneInfo
+) -> tuple[list[ImportedEvent], list[ImportedTask], list[SkippedEvent]]:
     """Everything from the file: what can be imported, and what can't. ValueError = not a
     calendar file at all."""
     calendars = Calendar.from_ical(text, multiple=True)
@@ -627,7 +688,34 @@ def read_ics(text: str, timezone: ZoneInfo) -> tuple[list[ImportedEvent], list[S
             skipped.append(event)
         else:
             events.append(replace(event, uid=f"{event.uid}/{original_day}"))
-    return events, skipped
+
+    tasks: list[ImportedTask] = []
+    for todo in [one for calendar in calendars for one in calendar.walk("VTODO")]:
+        if isinstance(todo, Todo):
+            task = read_task(todo, timezone)
+            if isinstance(task, SkippedEvent):
+                skipped.append(task)
+            else:
+                tasks.append(task)
+    return events, tasks, skipped
+
+
+def read_task(entry: Todo, timezone: ZoneInfo) -> ImportedTask | SkippedEvent:
+    title = ics_title(entry)
+    try:
+        day = None if entry.DUE is None else local_day(entry.DUE, timezone)
+        completed = entry.get("COMPLETED")
+        completed_at = None
+        if completed is not None:
+            completed_at = with_timezone(completed.dt, timezone).astimezone(UTC)
+    except (ValueError, OverflowError):
+        return SkippedEvent(title, None, DAMAGED)
+    if is_cancelled(entry):
+        return SkippedEvent(title, day, "It was cancelled")
+    if entry.rrules:
+        return SkippedEvent(title, day, "Tasks don't repeat in Orbit")
+    is_done = completed_at is not None or str(entry.get("STATUS", "")).upper() == "COMPLETED"
+    return ImportedTask(ics_uid(entry), title, day, is_done, completed_at, ics_category(entry))
 
 
 def add_changes(
@@ -679,6 +767,8 @@ def convert_event(entry: Event, title: str, timezone: ZoneInfo) -> ImportedEvent
         ends_at=end.astimezone(UTC) if end > start and not all_day else None,
         all_day=all_day,
         repeat=repeat,
+        location=one_line(entry.get("LOCATION"), LONGEST_LOCATION),
+        category=ics_category(entry),
         skipped_days=[local_day(moment, timezone) for moment in entry.exdates],
     )
 
@@ -729,9 +819,21 @@ def read_repeat(entry: Event, start: datetime, timezone: ZoneInfo) -> Repeat | N
     return repeat
 
 
-def ics_title(entry: Event) -> str:
-    """In one line, like titles written by hand."""
-    return " ".join(str(entry.get("SUMMARY", "")).split())[:LONGEST_TITLE] or NO_TITLE
+def one_line(text: object, longest: int) -> str | None:
+    """Text from the file in one line, like written by hand. None when there is nothing."""
+    if text is None:
+        return None
+    return " ".join(str(text).split())[:longest].strip() or None
+
+
+def ics_title(entry: Event | Todo) -> str:
+    return one_line(entry.get("SUMMARY"), LONGEST_TITLE) or NO_TITLE
+
+
+def ics_category(entry: Event | Todo) -> str | None:
+    """The first one: in Orbit an item has at most one category."""
+    names = [one_line(name, LONGEST_CATEGORY) for name in entry.categories]
+    return next((name for name in names if name is not None), None)
 
 
 def read_original_day(entry: Event, timezone: ZoneInfo) -> date | None:
@@ -743,12 +845,12 @@ def read_original_day(entry: Event, timezone: ZoneInfo) -> date | None:
         return None
 
 
-def ics_uid(entry: Event) -> str:
+def ics_uid(entry: Event | Todo) -> str:
     """The standard requires UID. If it's missing, the start and title have to be enough."""
     return str(entry.get("UID") or f"{entry.get('DTSTART')} {entry.get('SUMMARY')}")
 
 
-def is_cancelled(entry: Event) -> bool:
+def is_cancelled(entry: Event | Todo) -> bool:
     return str(entry.get("STATUS", "")).upper() == "CANCELLED"
 
 

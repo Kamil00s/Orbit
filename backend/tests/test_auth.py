@@ -51,6 +51,7 @@ def test_items_require_login(anon_client: TestClient) -> None:
 def test_categories_require_login(anon_client: TestClient) -> None:
     data = {"name": "x", "color": "blue"}
     assert anon_client.get("/api/categories").status_code == 401
+    assert anon_client.get("/api/categories/suggested").status_code == 401
     assert anon_client.post("/api/categories", json=data).status_code == 401
     assert anon_client.put("/api/categories/1", json=data).status_code == 401
     assert anon_client.delete("/api/categories/1").status_code == 401

@@ -1,4 +1,4 @@
-import type { ItemCreate } from '../../api/client'
+import type { Category, ItemCreate } from '../../api/client'
 import { fromDayString, shortDay, startOfDay, toTimeString } from '../../components/calendar/days'
 import { ITEM_TYPES } from '../../components/item/itemTypes'
 import { repeatText } from '../../components/item/repeat'
@@ -9,8 +9,8 @@ export function draftDay(draft: ItemCreate): Date | null {
   return draft.due_at ? fromDayString(draft.due_at) : null
 }
 
-/** What quick add understood: "Event · gym · Wed 25 Nov, 07:00 · every week on Mon, Wed" */
-export function describeDraft(draft: ItemCreate): string {
+/** What quick add understood: "Event · gym · Wed 25 Nov, 07:00 · every week on Mon, Wed · Sport" */
+export function describeDraft(draft: ItemCreate, categories: Category[]): string {
   const parts = [ITEM_TYPES[draft.type ?? 'task'].label, draft.title]
   if ('starts_at' in draft) {
     const start = new Date(draft.starts_at)
@@ -20,5 +20,7 @@ export function describeDraft(draft: ItemCreate): string {
   } else {
     parts.push(draft.due_at ? shortDay(fromDayString(draft.due_at)) : 'no date')
   }
+  const category = categories.find(({ id }) => id === draft.category_id)
+  if (category) parts.push(category.name)
   return parts.join(' · ')
 }

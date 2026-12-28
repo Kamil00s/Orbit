@@ -23,6 +23,7 @@ function renderQuickAdd(shownDays: Date[] = [], onShowDay = vi.fn()) {
 function fakeServer(dueAt: string | null = null): string[] {
   const sent: string[] = []
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
+    if (path === '/api/categories') return Promise.resolve(new Response('[]'))
     sent.push(`${path} ${String(init.body)}`)
     const draft = { type: 'task', title: 'Call', due_at: dueAt }
     return Promise.resolve(new Response(JSON.stringify(draft)))

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { useCategories } from '../../hooks/useCategories'
 import { useDebounced } from '../../hooks/useDebounced'
 import { useQuickAdd, useQuickAddPreview } from '../../hooks/useQuickAdd'
 import { useShortcuts } from '../../hooks/useShortcuts'
@@ -25,10 +26,13 @@ export function QuickAdd({
   const sentence = text.trim()
   const preview = useQuickAddPreview(useDebounced(sentence))
   const quickAdd = useQuickAdd()
+  const categories = useCategories().data ?? []
 
   let hint: string | null = null
-  if (sentence !== '' && preview.data) hint = describeDraft(preview.data)
-  if (sentence === '' && quickAdd.data) hint = `Added: ${describeDraft(quickAdd.data)}`
+  if (sentence !== '' && preview.data) hint = describeDraft(preview.data, categories)
+  if (sentence === '' && quickAdd.data) {
+    hint = `Added: ${describeDraft(quickAdd.data, categories)}`
+  }
 
   // Added to a day that isn't on the screen -> offer to go there
   const addedDay = quickAdd.data ? draftDay(quickAdd.data) : null

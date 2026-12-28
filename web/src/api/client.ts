@@ -137,6 +137,11 @@ export function fetchCategories(): Promise<Category[]> {
   return request('/api/categories')
 }
 
+/** The best categories for an item with this title, the best one first. */
+export function fetchSuggestedCategories(title: string): Promise<Category[]> {
+  return request(`/api/categories/suggested?title=${encodeURIComponent(title)}`)
+}
+
 export function createCategory(data: CategoryWrite): Promise<Category> {
   return sendJson('POST', '/api/categories', data)
 }

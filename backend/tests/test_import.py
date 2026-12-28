@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain import ImportedEvent, Repeat, SkippedEvent, read_ics
+from app.domain import ImportedEvent, ImportedTask, Repeat, SkippedEvent, read_ics
 
 WARSAW = ZoneInfo("Europe/Warsaw")
 CANNOT_REPEAT = "It repeats in a way Orbit doesn't support"
@@ -20,14 +20,14 @@ def calendar(*entries: str) -> str:
 
 
 def read_one(entry: str) -> ImportedEvent:
-    events, skipped = read_ics(calendar(entry), WARSAW)
+    events, _, skipped = read_ics(calendar(entry), WARSAW)
     assert skipped == []
     [event] = events
     return event
 
 
 def reason_for(entry: str) -> str:
-    events, [skipped] = read_ics(calendar(entry), WARSAW)
+    events, _, [skipped] = read_ics(calendar(entry), WARSAW)
     assert events == []
     return skipped.reason
 
@@ -82,7 +82,7 @@ def test_several_whole_days_become_a_daily_repeat_also_over_the_clock_change() -
 
 
 def test_empty_calendar() -> None:
-    assert read_ics(calendar(), WARSAW) == ([], [])
+    assert read_ics(calendar(), WARSAW) == ([], [], [])
 
 
 @pytest.mark.parametrize("text", ["", "hello", "{}", "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n"])
@@ -101,7 +101,7 @@ def test_not_a_calendar(text: str) -> None:
     ],
 )
 def test_damaged_entry_does_not_stop_the_others(entry: str) -> None:
-    events, skipped = read_ics(calendar(entry, "UID:2\nDTSTART:20261124T120000Z"), WARSAW)
+    events, _, skipped = read_ics(calendar(entry, "UID:2\nDTSTART:20261124T120000Z"), WARSAW)
 
     assert [event.uid for event in events] == ["2"]
     assert [one.reason for one in skipped] == ["This entry is damaged"]
@@ -110,7 +110,7 @@ def test_damaged_entry_does_not_stop_the_others(entry: str) -> None:
 def test_cancelled_event_is_reported() -> None:
     entry = "UID:1\nSUMMARY:Gym\nDTSTART:20261124T120000Z\nSTATUS:CANCELLED"
 
-    _, skipped = read_ics(calendar(entry), WARSAW)
+    _, _, skipped = read_ics(calendar(entry), WARSAW)
 
     assert skipped == [SkippedEvent("Gym", date(2026, 11, 24), "It was cancelled")]
 
@@ -190,7 +190,7 @@ def test_changed_and_cancelled_occurrences() -> None:
     )
 
     # the order in the file doesn't matter
-    [event], skipped = read_ics(calendar(moved, MONDAY + "FREQ=WEEKLY", cancelled), WARSAW)
+    [event], _, skipped = read_ics(calendar(moved, MONDAY + "FREQ=WEEKLY", cancelled), WARSAW)
 
     assert event.skipped_days == [date(2026, 9, 14), date(2026, 9, 21)]
     assert [change.title for change in event.changes] == ["Moved"]
@@ -200,10 +200,71 @@ def test_changed_and_cancelled_occurrences() -> None:
 def test_changed_occurrence_stays_when_its_series_can_not_be_imported() -> None:
     moved = "UID:1\nRECURRENCE-ID:20260914T080000Z\nDTSTART:20260915T080000Z"
 
-    [event], skipped = read_ics(calendar(MONDAY + "FREQ=MONTHLY;BYDAY=1MO", moved), WARSAW)
+    [event], _, skipped = read_ics(calendar(MONDAY + "FREQ=MONTHLY;BYDAY=1MO", moved), WARSAW)
 
     assert event.uid == "1/2026-09-14"
     assert len(skipped) == 1
+
+
+def test_location_and_category() -> None:
+    event = read_one(
+        "UID:1\nDTSTART:20261124T120000Z\n"
+        "LOCATION:Cafe\\n Main St 1\\, Warsaw\nCATEGORIES:Work,Home"
+    )
+
+    assert (event.location, event.category) == ("Cafe Main St 1, Warsaw", "Work")
+
+
+def test_empty_and_very_long_location() -> None:
+    empty = read_one("UID:1\nDTSTART:20261124T120000Z\nLOCATION:\nCATEGORIES:")
+    long = read_one("UID:1\nDTSTART:20261124T120000Z\nLOCATION:" + "x" * 300)
+
+    assert (empty.location, empty.category) == (None, None)
+    assert long.location == "x" * 200
+
+
+# --- tasks ---
+
+
+def tasks_file(*entries: str) -> str:
+    return calendar(*entries).replace("VEVENT", "VTODO")
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [
+        ("UID:1", ImportedTask("1", "Untitled", None, False, None)),
+        (
+            "UID:1\nSUMMARY:Pay\nDUE;VALUE=DATE:20261127\nCATEGORIES:Home",
+            ImportedTask("1", "Pay", date(2026, 11, 27), False, None, "Home"),
+        ),
+        # 23:30 in UTC is already the next day in Warsaw
+        (
+            "UID:1\nDUE:20261126T233000Z",
+            ImportedTask("1", "Untitled", date(2026, 11, 27), False, None),
+        ),
+        ("UID:1\nSTATUS:COMPLETED", ImportedTask("1", "Untitled", None, True, None)),
+        (
+            "UID:1\nCOMPLETED:20261124T100000Z",
+            ImportedTask("1", "Untitled", None, True, datetime(2026, 11, 24, 10, tzinfo=UTC)),
+        ),
+    ],
+)
+def test_task(entry: str, expected: ImportedTask) -> None:
+    assert read_ics(tasks_file(entry), WARSAW) == ([], [expected], [])
+
+
+@pytest.mark.parametrize(
+    ("entry", "reason"),
+    [
+        ("STATUS:CANCELLED", "It was cancelled"),
+        ("DUE:20261127T100000Z\nRRULE:FREQ=DAILY", "Tasks don't repeat in Orbit"),
+    ],
+)
+def test_task_that_can_not_be_imported(entry: str, reason: str) -> None:
+    _, tasks, [skipped] = read_ics(tasks_file(entry), WARSAW)
+
+    assert (tasks, skipped.reason) == ([], reason)
 
 
 # --- the whole way: API and database ---
@@ -281,3 +342,48 @@ def test_wrong_file_and_not_logged_in(client: TestClient) -> None:
 
     client.cookies.clear()
     assert client.post("/api/items/import", json={"content": calendar()}).status_code == 401
+
+
+def test_tasks_and_locations_are_saved(client: TestClient) -> None:
+    done = "UID:done\nSUMMARY:Done\nSTATUS:COMPLETED"
+    file = tasks_file("UID:pay\nSUMMARY:Pay\nDUE;VALUE=DATE:20260910", done)
+
+    assert send(client, file)["added"] == 2
+    assert send(client, file) == {"added": 0, "already_there": 2, "skipped": []}
+    send(client, calendar(LUNCH + "\nLOCATION:Cafe"))
+
+    tasks = {task["title"]: task for task in client.get("/api/items/without-hours").json()}
+    assert (tasks["Pay"]["due_at"], tasks["Pay"]["completed_at"]) == ("2026-09-10", None)
+    assert tasks["Done"]["completed_at"] is not None
+    assert client.get("/api/items/locations").json() == ["Cafe"]
+
+
+def test_event_and_task_with_the_same_uid(client: TestClient) -> None:
+    both = calendar(LUNCH, "UID:lunch\nSUMMARY:Task")
+    start = both.rindex("BEGIN:VEVENT")
+    file = both[:start] + both[start:].replace("VEVENT", "VTODO")
+
+    assert send(client, file) == {"added": 1, "already_there": 1, "skipped": []}
+
+
+def test_categories_from_the_file(client: TestClient) -> None:
+    def category(name: str) -> dict[str, object]:
+        body = {"name": name, "color": "blue"}
+        return client.post("/api/categories", json=body).json()  # type: ignore[no-any-return]
+
+    work, chosen = category("Work"), category("Old")
+    entry = "DTSTART:20260908T100000Z"
+    file = calendar(
+        f"UID:1\nSUMMARY:Mine\n{entry}\nCATEGORIES:work",
+        f"UID:2\nSUMMARY:New\n{entry}\nCATEGORIES:Sport",
+        f"UID:3\nSUMMARY:New too\n{entry}\nCATEGORIES:SPORT",
+        f"UID:4\nSUMMARY:None\n{entry}",
+    )
+
+    send(client, file, int(str(chosen["id"])))
+
+    params = {"first_day": "2026-09-08", "last_day": "2026-09-08"}
+    items = client.get("/api/items", params=params).json()
+    names = {item["title"]: item["category"]["name"] for item in items}
+    assert names == {"Mine": work["name"], "New": "Sport", "New too": "Sport", "None": "Old"}
+    assert [one["name"] for one in client.get("/api/categories").json()] == ["Old", "Sport", "Work"]

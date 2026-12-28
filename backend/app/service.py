@@ -3,7 +3,7 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, get_args
 from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
@@ -16,6 +16,7 @@ from app.domain import (
     Activity,
     IcsEntry,
     ImportedEvent,
+    ImportedTask,
     LoginLimiter,
     Occurrence,
     Repeat,
@@ -24,11 +25,13 @@ from app.domain import (
     TimeSlot,
     Visit,
     count_activities,
+    find_category,
     most_common_locations,
     parse_quick_add,
     read_ics,
     slot_for_days,
     stats_first_day,
+    suggest_categories,
     to_ics,
 )
 from app.models import CalendarShare, Category, Invitation, Item, User
@@ -38,6 +41,7 @@ from app.schemas import (
     EventRead,
     InvitationStatus,
     ItemCreate,
+    PresetColor,
     Scope,
     UserRead,
 )
@@ -259,18 +263,33 @@ class ItemService:
         return item
 
     def import_ics(self, content: str, category_id: int | None) -> ImportResult:
-        """Adds events from a calendar file. All or nothing: there is one commit at the end."""
+        """Adds events and tasks from a calendar file. All or nothing: one commit at the end.
+
+        `category_id` is for those that have no category of their own in the file.
+        """
         self._check_category(category_id)
         try:
             # Postgres can't store the character \0 in a text
-            events, skipped = read_ics(content.replace("\0", ""), self.timezone)
+            events, tasks, skipped = read_ics(content.replace("\0", ""), self.timezone)
         except ValueError:
             raise NotACalendarFile() from None
 
         known = repository.list_external_uids(self.session, self.user.id)
         # a dict keeps one event for each uid, also when the file repeats it
         new = {event.uid: event for event in events if event.uid not in known}
-        items = {uid: self._imported_item(event, category_id) for uid, event in new.items()}
+        new_tasks = {task.uid: task for task in tasks if task.uid not in known | new.keys()}
+        changed = [change for event in new.values() for change in event.changes]
+        names = [event.category for event in [*new.values(), *changed]]
+        names += [task.category for task in new_tasks.values()]
+        category_ids = self._categories_named(names)
+        category_ids[None] = category_id
+
+        items = {
+            uid: self._imported_item(event, category_ids[event.category])
+            for uid, event in new.items()
+        }
+        for uid, task in new_tasks.items():
+            items[uid] = self._imported_task(task, category_ids[task.category])
         for uid, item in items.items():
             item.external_uid = uid
         repository.add_items(self.session, list(items.values()))
@@ -278,12 +297,39 @@ class ItemService:
         changes = []
         for uid, event in new.items():
             for change in event.changes:
-                item = self._imported_item(change, category_id)
+                item = self._imported_item(change, category_ids[change.category])
                 item.series_id = items[uid].id
                 changes.append(item)
         repository.add_items(self.session, changes)
         self.session.commit()
-        return ImportResult(len(new), len(events) - len(new), skipped)
+        return ImportResult(len(items), len(events) + len(tasks) - len(items), skipped)
+
+    def _categories_named(self, names: list[str | None]) -> dict[str | None, int | None]:
+        """Id for every name from the file. Categories that don't exist yet are created."""
+        mine = repository.list_categories(self.session, self.user.id)
+        ids = {category.name.lower(): category.id for category in mine}
+        colors = get_args(PresetColor)
+        result: dict[str | None, int | None] = {}
+        for name in names:
+            if name is None:
+                continue
+            if name.lower() not in ids:  # "Work" and "work" are the same category
+                color = colors[len(ids) % len(colors)]  # % = after the last color, the first again
+                category = Category(owner_id=self.user.id, name=name, color=color)
+                repository.add_category(self.session, category)
+                ids[name.lower()] = category.id
+            result[name] = ids[name.lower()]
+        return result
+
+    def _imported_task(self, task: ImportedTask, category_id: int | None) -> Item:
+        return Item(
+            owner_id=self.user.id,
+            type="task",
+            title=task.title,
+            due_at=task.due_at,
+            completed_at=(task.completed_at or self.now()) if task.is_done else None,
+            category_id=category_id,
+        )
 
     def _imported_item(self, event: ImportedEvent, category_id: int | None) -> Item:
         return Item(
@@ -293,6 +339,7 @@ class ItemService:
             starts_at=event.starts_at,
             ends_at=event.ends_at,
             all_day=event.all_day,
+            location=event.location,
             rrule=None if event.repeat is None else str(event.repeat),
             skipped_days=event.skipped_days,
             category_id=category_id,
@@ -303,6 +350,9 @@ class ItemService:
         parsed = parse_quick_add(text, self.now(), self.timezone)
         # only filled fields: a task must not get starts_at, not even an empty one
         fields = {name: value for name, value in vars(parsed).items() if value is not None}
+        categories = repository.list_categories(self.session, self.user.id)
+        names = {category.id: category.name for category in categories}
+        fields["category_id"] = find_category(parsed.title, names)
         return ITEM_CREATE.validate_python(fields)
 
     def update_item(self, item_id: int, data: ItemCreate) -> Item:
@@ -455,6 +505,13 @@ class CategoryService:
 
     def list_categories(self) -> list[Category]:
         return repository.list_categories(self.session, self.user.id)
+
+    def suggest(self, title: str) -> list[Category]:
+        """The best categories for an item with this title, the best one first."""
+        categories = {one.id: one for one in self.list_categories()}
+        names = {category.id: category.name for category in categories.values()}
+        history = repository.list_category_uses(self.session, self.user.id)
+        return [categories[one] for one in suggest_categories(title.strip(), names, history)]
 
     def create_category(self, data: CategoryWrite) -> Category:
         category = Category(owner_id=self.user.id, name=data.name, color=data.color)

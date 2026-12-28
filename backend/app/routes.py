@@ -181,7 +181,7 @@ def parse_quick_add(data: QuickAddText, service: ItemServiceDep) -> ItemCreate:
 # PUT = "replace the whole thing", so it takes the same data as creating
 @items_router.post("/import", response_model=ImportRead)
 def import_ics(data: ImportFile, service: ItemServiceDep) -> ImportResult:
-    """Adds events from an .ics file. Doing it again with the same file adds nothing."""
+    """Adds events and tasks from an .ics file. Doing it again with the same file adds nothing."""
     return service.import_ics(data.content, data.category_id)
 
 
@@ -225,6 +225,11 @@ categories_router = APIRouter(
 @categories_router.get("", response_model=list[CategoryRead])
 def list_categories(service: CategoryServiceDep) -> list[Category]:
     return service.list_categories()
+
+
+@categories_router.get("/suggested", response_model=list[CategoryRead])
+def list_suggested_categories(service: CategoryServiceDep, title: str = "") -> list[Category]:
+    return service.suggest(title)
 
 
 @categories_router.post("", status_code=201, response_model=CategoryRead)

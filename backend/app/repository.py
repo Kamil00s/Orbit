@@ -102,6 +102,15 @@ def list_categories(session: Session, owner_id: int) -> list[Category]:
     return list(session.scalars(query.order_by(Category.name, Category.id)))
 
 
+def list_category_uses(session: Session, owner_id: int) -> list[tuple[str, int]]:
+    """Title and category of every item that has a category, the newest first."""
+    query = select(Item.title, Item.category_id).where(
+        is_own(owner_id), Item.category_id.is_not(None)
+    )
+    rows = session.execute(query.order_by(Item.id.desc()))
+    return [(title, category_id) for title, category_id in rows if category_id is not None]
+
+
 def get_category(session: Session, owner_id: int, category_id: int) -> Category | None:
     return session.scalar(
         select(Category).where(Category.id == category_id, Category.owner_id == owner_id)

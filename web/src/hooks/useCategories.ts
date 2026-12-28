@@ -1,18 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   createCategory,
   deleteCategory,
   fetchCategories,
+  fetchSuggestedCategories,
   updateCategory,
   type CategoryWrite,
 } from '../api/client'
 import { ITEMS_KEY } from './useItems'
 
-const CATEGORIES_KEY = ['categories']
+export const CATEGORIES_KEY = ['categories']
 
 export function useCategories() {
   return useQuery({ queryKey: CATEGORIES_KEY, queryFn: fetchCategories })
+}
+
+/** Asked again when the title stops changing for a moment. */
+export function useSuggestedCategories(title: string) {
+  return useQuery({
+    queryKey: [...CATEGORIES_KEY, 'suggested', title],
+    queryFn: () => fetchSuggestedCategories(title),
+    placeholderData: keepPreviousData, // the old ones stay until the new ones come: no flicker
+  })
 }
 
 /** Refreshes categories, and items too: every item carries its category's name and color. */

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 import type { User } from '../../api/client'
 import { toDayString } from '../../components/calendar/days'
@@ -14,7 +14,21 @@ beforeAll(() => {
   }
 })
 
-afterEach(cleanup)
+const EXAM = { id: 8, name: 'Exam', color: 'red' }
+
+// A server that suggests "Exam" for exams, and creates it when asked
+beforeEach(() => {
+  vi.stubGlobal('fetch', (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') return Promise.resolve(new Response(JSON.stringify(EXAM)))
+    const isExam = path.startsWith('/api/categories/suggested') && path.includes('Exam')
+    return Promise.resolve(new Response(JSON.stringify(isExam ? [EXAM] : [])))
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 type Extra = {
   errorMessage?: string
@@ -174,4 +188,29 @@ test('no locations used before: only the field', () => {
 
   expect(screen.getByLabelText('Location')).toBeDefined()
   expect(screen.queryByLabelText('Suggested locations')).toBeNull()
+})
+
+test('a category fitting the title is suggested and chosen with one click', async () => {
+  const onSave = renderDialog(EMPTY_FORM)
+
+  type('Title', 'Exam in maths')
+  fireEvent.click(await screen.findByRole('button', { name: 'Exam' }))
+  fireEvent.click(screen.getByText('Save'))
+
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ category_id: 8 }))
+})
+
+test('a new category is chosen at once, and what was typed stays', async () => {
+  const onSave = renderDialog(EMPTY_FORM)
+  type('Title', 'Maths')
+  type('Category', 'new')
+
+  type('Name', 'Exam')
+  const [saveItem, saveCategory] = screen.getAllByText('Save')
+  fireEvent.click(saveCategory)
+  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull())
+  expect(onSave).not.toHaveBeenCalled() // only the category was saved so far
+
+  fireEvent.click(saveItem)
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Maths', category_id: 8 }))
 })

@@ -141,7 +141,7 @@ export interface paths {
         put?: never;
         /**
          * Import Ics
-         * @description Adds events from an .ics file. Doing it again with the same file adds nothing.
+         * @description Adds events and tasks from an .ics file. Doing it again with the same file adds nothing.
          */
         post: operations["import_ics_api_items_import_post"];
         delete?: never;
@@ -215,6 +215,23 @@ export interface paths {
         put?: never;
         /** Create Category */
         post: operations["create_category_api_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/suggested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suggested Categories */
+        get: operations["list_suggested_categories_api_categories_suggested_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1396,6 +1413,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggested_categories_api_categories_suggested_get: {
+        parameters: {
+            query?: {
+                title?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRead"][];
                 };
             };
             /** @description Validation Error */

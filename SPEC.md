@@ -173,7 +173,7 @@ pn śr pt 7:00 siłownia
 zadzwonić do dziekanatu
 ```
 
-**Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów.
+**Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów. Nową mogę dodać prosto z okna elementu. Okno podpowiada najwyżej trzy: najpierw tę, której nazwa jest w tytule, potem używaną przy takim samym tytule, na końcu najczęstsze. Szybkie dodawanie ustawia kategorię samo, ale tylko gdy jej nazwa jest w zdaniu („egzamin z analizy” → „Egzamin”).
 
 **Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno), ale nic w nim nie zmienia. Żeby zrobić coś razem, zaprasza się drugą osobę do wydarzenia. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
 
@@ -199,7 +199,7 @@ zadzwonić do dziekanatu
 
 **Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku. Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
-**Import.** Jednorazowe przeniesienie wydarzeń z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"). To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
+**Import.** Jednorazowe przeniesienie wydarzeń i zadań z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"), razem z miejscem i kategorią (brakujące kategorie powstają same). Notatek, gości i przypomnień z pliku nie przenosimy, a to, czego nie da się zapisać, jest wypisane z powodem. To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
 
 | Sytuacja | Zachowanie |
 |---|---|
