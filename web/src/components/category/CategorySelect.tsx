@@ -1,5 +1,6 @@
 import type { Category } from '../../api/client'
 import { FormLine } from '../ui/FormLine'
+import { t } from '../../language/language'
 import { CategoryDot } from './CategoryDot'
 
 type Props = {
@@ -27,18 +28,18 @@ export function CategorySelect({ categories, value, suggestions = [], onChange, 
         className="input"
         value={value}
         onChange={(event) => choose(event.target.value)}
-        aria-label="Category"
+        aria-label={t('Category')}
       >
-        <option value="">No category</option>
+        <option value="">{t('No category')}</option>
         {categories.map((category) => (
           <option key={category.id} value={category.id}>
             {category.name}
           </option>
         ))}
-        <option value={ADD_NEW}>New category…</option>
+        <option value={ADD_NEW}>{t('New category…')}</option>
       </select>
       {value === '' && suggestions.length > 0 && (
-        <div className="form-suggestions" role="group" aria-label="Suggested categories">
+        <div className="form-suggestions" role="group" aria-label={t('Suggested categories')}>
           {suggestions.map((category) => (
             <button
               key={category.id}

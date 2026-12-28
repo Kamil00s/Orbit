@@ -6,6 +6,7 @@ import { useCategories } from '../../hooks/useCategories'
 import { useDeleteItem, useUpdateItem } from '../../hooks/useItems'
 import { useLocations } from '../../hooks/useLocations'
 import { useConnectedPeople } from '../../hooks/useSharing'
+import { t } from '../../language/language'
 import { ItemDialog } from './ItemDialog'
 import { formForItem, type ItemForm } from './itemForm'
 import { ScopeDialog } from './ScopeDialog'
@@ -50,7 +51,7 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
   return (
     <>
       <ItemDialog
-        title="Edit"
+        title={t('Edit')}
         initialForm={initialForm}
         categories={categories.data ?? []}
         connected={connected}
@@ -64,8 +65,8 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
       />
       {waitingSave !== null && (
         <ScopeDialog
-          title="Save repeating event"
-          note="“Only this event” keeps the way it repeats unchanged."
+          title={t('Save repeating event')}
+          note={t('“Only this event” keeps the way it repeats unchanged.')}
           onChoose={(scope) => save(waitingSave, scope)}
           onClose={() => setWaitingSave(null)}
           isSaving={isSaving}
@@ -74,7 +75,7 @@ export function EditItem({ item, initialForm = formForItem(item), onDeleted, onC
       )}
       {isDeleteWaiting && (
         <ScopeDialog
-          title="Delete repeating event"
+          title={t('Delete repeating event')}
           onChoose={remove}
           onClose={() => setIsDeleteWaiting(false)}
           isSaving={isSaving}

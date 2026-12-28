@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 
 import type { DayItem, Item } from '../../api/client'
 import { itemKey } from '../item/itemTime'
+import { t } from '../../language/language'
 import { LOCALE, startOfDay, toDayString } from './days'
 import { dropId, type DropData } from './dragData'
 import { DraggableChip } from './DraggableChip'
@@ -43,7 +44,7 @@ export function DayHeader({
         <button
           className="day-header__add"
           type="button"
-          aria-label={`Add without an hour, ${toDayString(day)}`}
+          aria-label={t('Add without an hour, {day}', { day: toDayString(day) })}
           onClick={() => onSelectDay(day)}
         >
           +
@@ -62,7 +63,7 @@ export function DayHeader({
       </div>
       {hiddenCount > 0 && (
         <button className="more-button" type="button" onClick={() => onOpenDay(day)}>
-          +{hiddenCount} more
+          +{hiddenCount} {t('more')}
         </button>
       )}
     </div>

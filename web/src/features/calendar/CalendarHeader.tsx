@@ -3,6 +3,7 @@ import {
   CALENDAR_MODES,
   type CalendarMode,
 } from '../../components/calendar/calendarModes'
+import { t } from '../../language/language'
 
 type Props = {
   mode: CalendarMode
@@ -29,13 +30,13 @@ export function CalendarHeader({
     <header className="calendar-header" data-tour="navigation">
       <h2 className="calendar-header__title">{isPhone ? shortTitle(day) : title(day)}</h2>
       <button className="button button--outline" type="button" onClick={onToday}>
-        Today
+        {t('Today')}
       </button>
       <button
         className="button button--outline"
         type="button"
         onClick={onPrevious}
-        aria-label={`Previous ${mode}`}
+        aria-label={t('Previous {unit}', { unit: t(mode) })}
       >
         ‹
       </button>
@@ -43,7 +44,7 @@ export function CalendarHeader({
         className="button button--outline"
         type="button"
         onClick={onNext}
-        aria-label={`Next ${mode}`}
+        aria-label={t('Next {unit}', { unit: t(mode) })}
       >
         ›
       </button>

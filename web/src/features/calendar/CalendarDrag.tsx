@@ -16,6 +16,7 @@ import { ItemChip } from '../../components/item/ItemChip'
 import { occurrenceDay } from '../../components/item/itemTime'
 import { applyChange, useUpdateItem } from '../../hooks/useItems'
 import { ScopeDialog } from '../items/ScopeDialog'
+import { t } from '../../language/language'
 import { dropItem } from './dropItem'
 
 type Change = { item: Item; data: ItemCreate }
@@ -66,7 +67,7 @@ export function CalendarDrag({ children }: { children: ReactNode }) {
     >
       {children}
       {updateItem.isError && (
-        <p className="status status--error">Could not move: {updateItem.error.message}</p>
+        <p className="status status--error">{t('Could not move:')} {updateItem.error.message}</p>
       )}
       {/* a copy that follows the pointer above everything, already with the new hours */}
       <DragOverlay className="drag-overlay" dropAnimation={null}>
@@ -80,7 +81,7 @@ export function CalendarDrag({ children }: { children: ReactNode }) {
       </DragOverlay>
       {waiting !== null && (
         <ScopeDialog
-          title="Move repeating event"
+          title={t('Move repeating event')}
           onChoose={(scope) => {
             updateItem.mutate({ ...waiting, scope })
             setWaiting(null)

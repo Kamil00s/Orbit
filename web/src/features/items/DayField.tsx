@@ -2,6 +2,7 @@ import { addDays, toDayString } from '../../components/calendar/days'
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
 import { ToggleButton } from '../../components/ui/ToggleButton'
+import { t } from '../../language/language'
 
 type Props = {
   day: string // 2026-11-24; empty = no date
@@ -23,18 +24,18 @@ export function DayField({ day, isRequired, now, onChange }: Props) {
         type="date"
         value={day}
         onChange={(event) => onChange(event.target.value)}
-        aria-label="Day"
+        aria-label={t('Day')}
         required={isRequired}
       />
       <ToggleButton
         isOn={isTomorrow}
         onClick={() => onChange(isTomorrow ? withoutTomorrow : tomorrow)}
       >
-        Tomorrow
+        {t('Tomorrow')}
       </ToggleButton>
       {!isRequired && day !== '' && (
         <button className="link-button" type="button" onClick={() => onChange('')}>
-          No date
+          {t('No date')}
         </button>
       )}
     </FormLine>

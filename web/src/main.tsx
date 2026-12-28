@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { isNotLoggedIn } from './api/client'
 import { App } from './App'
 import { ME_KEY } from './hooks/useSession'
+import { LANGUAGE } from './language/language'
 import '@fontsource-variable/geist' // the font is served by us, not by Google
 import './styles/tokens.css'
 import './styles/global.css'
@@ -31,6 +32,8 @@ const queryClient: QueryClient = new QueryClient({
     },
   },
 })
+
+document.documentElement.lang = LANGUAGE // for screen readers and the browser's translator
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

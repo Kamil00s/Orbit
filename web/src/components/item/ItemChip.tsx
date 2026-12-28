@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
 import { personCssColor } from '../sharing/personColor'
+import { t } from '../../language/language'
 import { hoursNote, isDone, isTimed, otherOwner } from './itemTime'
 import { ITEM_TYPES } from './itemTypes'
 
@@ -35,7 +36,7 @@ export function ItemChip({ item, onSelect, onToggle }: Props) {
           type="checkbox"
           checked={isDone(item)}
           onChange={() => onToggle(item)}
-          aria-label={`Done: ${item.title}`}
+          aria-label={t('Done: {title}', { title: item.title })}
         />
       )}
       <button

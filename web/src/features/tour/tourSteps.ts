@@ -1,3 +1,5 @@
+import { LANGUAGE } from '../../language/language'
+
 export type TourStep = {
   target: string | null // which element it points at: its data-tour attribute; null = none
   title: string
@@ -5,8 +7,9 @@ export type TourStep = {
   needsKeyboard?: boolean // left out on a phone
 }
 
-/** What the bubbles say, in order. A new bubble = a new entry here. */
-export const TOUR_STEPS: TourStep[] = [
+/** What the bubbles say, in order. A new bubble = a new entry in both lists. These texts are
+ * long, so they are here next to each other and not in language/pl.ts. */
+export const ENGLISH_STEPS: TourStep[] = [
   {
     target: null,
     title: 'Welcome to Orbit',
@@ -44,7 +47,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Tasks',
     text:
       'The Tasks tab lists everything without an hour, also things with no date at all. The ' +
-      'small calendar next to a task turns it into an event. ' +
+      'small calendar next to a task turns it into an event, the bin deletes it. ' +
       'Deleted something by mistake? For a few seconds you can undo it.',
   },
   {
@@ -65,7 +68,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'tabs', // the Invitations button appears next to them
     title: 'Events together',
     text:
-      'Open an event and tick people under Invite. Invitations to you show up next to ' +
+      'Open an event and click people next to Invite. Invitations to you show up next to ' +
       'the tabs. After “Accept” the event is in both calendars, but only its owner can edit it.',
   },
   {
@@ -89,3 +92,88 @@ export const TOUR_STEPS: TourStep[] = [
       '?: this guide.',
   },
 ]
+
+export const POLISH_STEPS: TourStep[] = [
+  {
+    target: null,
+    title: 'Witaj w Orbicie',
+    text: 'Krótkie oprowadzenie. „Dalej” prowadzi przez dymki, „Pomiń” kończy w każdej chwili.',
+  },
+  {
+    target: 'quick-add',
+    title: 'Szybkie dodawanie',
+    text:
+      'Napisz zwykłe zdanie, np. „lekarz jutro 9:00” albo „pn śr pt 7:00 siłownia”. Pod polem ' +
+      'widzisz, co Orbit zrozumiał; „Dodaj” to zapisuje. Plus otwiera okno ze wszystkimi polami.',
+  },
+  {
+    target: 'navigation',
+    title: 'Poruszanie się',
+    text: 'Przejdź wstecz, dalej albo do dziś i wybierz dzień, tydzień lub miesiąc.',
+  },
+  {
+    target: 'calendar',
+    title: 'Twój kalendarz',
+    text:
+      'Kliknij puste miejsce, żeby coś dodać, a wydarzenie, żeby je zmienić. Przeciągnij je, ' +
+      'żeby je przenieść. W widoku dnia i tygodnia przeciągnij dolną krawędź, żeby zmienić długość.',
+  },
+  {
+    target: 'day-strip',
+    title: 'Rzeczy bez godziny',
+    text:
+      'Zadania i wydarzenia całodniowe czekają nad godzinami. Odhacz zrobione zadanie albo ' +
+      'przeciągnij je na godzinę, żeby stało się wydarzeniem. Księżyc ☾ pokazuje godziny nocne.',
+  },
+  {
+    target: 'tabs',
+    title: 'Zadania',
+    text:
+      'W zakładce Zadania jest wszystko bez godziny, także rzeczy bez daty. Mały kalendarz przy ' +
+      'zadaniu zamienia je w wydarzenie, a kosz je usuwa. Coś zniknęło przez pomyłkę? ' +
+      'Przez kilka sekund możesz to cofnąć.',
+  },
+  {
+    target: 'tabs',
+    title: 'Statystyki',
+    text:
+      'Ile razy byłeś/aś na siłowni? Orbit liczy minione wydarzenia o tym samym tytule. Jeśli ' +
+      'któreś się nie odbyło, usuń je, a nie będzie liczone.',
+  },
+  {
+    target: 'calendars',
+    title: 'Wspólne kalendarze',
+    text:
+      'Plusem pokażesz swój kalendarz innej osobie z tego serwera. Zobaczy tylko wydarzenia, ' +
+      'bez zadań. Zaznacz osobę, żeby nałożyć jej kalendarz na swój.',
+  },
+  {
+    target: 'tabs',
+    title: 'Wspólne wydarzenia',
+    text:
+      'Otwórz wydarzenie i kliknij osoby obok „Zaproś”. Zaproszenia dla Ciebie pojawiają się przy ' +
+      'zakładkach. Po „Przyjmij” wydarzenie jest w obu kalendarzach, ale zmienia je tylko właściciel.',
+  },
+  {
+    target: 'categories',
+    title: 'Kategorie',
+    text: 'Egzamin, Dom, Siłownia… Dodaj własne plusem i nadaj im kolor. Wydarzenia i zadania go przejmą.',
+  },
+  {
+    target: 'calendar-apps',
+    title: 'Kalendarz Apple i inne',
+    text:
+      '„Inne kalendarze” tworzą tajny link, dzięki któremu zobaczysz Orbita w innej aplikacji. Tam ' +
+      'możesz tylko czytać, a zmiany robisz w Orbicie.',
+  },
+  {
+    target: null,
+    title: 'Klawiatura',
+    needsKeyboard: true,
+    text:
+      'N: szybkie dodawanie · T: dziś · ← →: wstecz i dalej · D, W, M: dzień, tydzień, miesiąc · ' +
+      '?: ten przewodnik.',
+  },
+]
+
+export const TOUR_STEPS = LANGUAGE === 'pl' ? POLISH_STEPS : ENGLISH_STEPS

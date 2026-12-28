@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import type { Item } from '../../api/client'
 import { isDone } from '../../components/item/itemTime'
 import { useRestoreItem } from '../../hooks/useItems'
+import { t } from '../../language/language'
 import { copyOf } from './itemForm'
 
 const VISIBLE_FOR = 8000 // milliseconds
@@ -27,10 +28,10 @@ export function UndoDelete({ item, onClose }: Props) {
   return (
     <div className="undo" role="status">
       <span className="undo__text">
-        {restore.isError ? `Could not undo: ${restore.error.message}` : `Deleted “${item.title}”`}
+        {restore.isError ? t('Could not undo: {error}', { error: restore.error.message }) : t('Deleted “{title}”', { title: item.title })}
       </span>
       <button className="link-button" type="button" onClick={undo} disabled={restore.isPending}>
-        Undo
+        {t('Undo')}
       </button>
     </div>
   )

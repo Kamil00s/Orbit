@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import type { DayItem, Item } from '../../api/client'
 import { hasHour, itemsWithoutHour } from '../item/itemTime'
+import { t } from '../../language/language'
 import { DayColumn } from './DayColumn'
 import { DayHeader } from './DayHeader'
 import { toDayString } from './days'
@@ -57,8 +58,8 @@ export function DaysView({
           className="week__night"
           type="button"
           aria-pressed={isNightShown}
-          aria-label="Show night hours"
-          title="Show night hours"
+          aria-label={t('Show night hours')}
+          title={t('Show night hours')}
           onClick={() => setIsNightShown(!isNightShown)}
         >
           ☾

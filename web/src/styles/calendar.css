@@ -55,6 +55,10 @@
   margin-bottom: var(--space-2);
 }
 
+.calendar-header__title::first-letter {
+  text-transform: uppercase; /* Polish months start with a small letter: grudzień 2026 */
+}
+
 .calendar-header__title {
   min-width: 300px; /* fits the longest title, so the arrows stay in place */
   margin: 0;

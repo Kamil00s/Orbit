@@ -4,6 +4,7 @@ import { hoursText } from '../../components/item/itemTime'
 import { repeatText } from '../../components/item/repeat'
 import { Dialog } from '../../components/ui/Dialog'
 import { MapLink } from '../../components/ui/MapLink'
+import { t } from '../../language/language'
 
 type Props = {
   title: string
@@ -27,7 +28,7 @@ export function WaitingDialog({
 }: Props) {
   return (
     <Dialog title={title} onClose={onClose}>
-      {events.length === 0 && <p className="status">Nothing is waiting for you.</p>}
+      {events.length === 0 && <p className="status">{t('Nothing is waiting for you.')}</p>}
       <ul className="item-list">
         {events.map((event) => (
           <li key={event.id} className="invitation">
@@ -40,7 +41,7 @@ export function WaitingDialog({
                   <MapLink location={event.location}>{event.location}</MapLink>
                 </>
               )}
-              {event.repeat !== null && ` · ${repeatText(event.repeat)}`} · from{' '}
+              {event.repeat !== null && ` · ${repeatText(event.repeat)}`} · {t('from')}{' '}
               {event.invited_by?.username}
             </span>
             <div className="dialog__actions">
@@ -50,7 +51,7 @@ export function WaitingDialog({
                 onClick={() => onAccept(event)}
                 disabled={isSaving}
               >
-                Accept
+                {t('Accept')}
               </button>
               <button
                 className="button button--quiet"
@@ -58,7 +59,7 @@ export function WaitingDialog({
                 onClick={() => onDecline(event)}
                 disabled={isSaving}
               >
-                Decline
+                {t('Decline')}
               </button>
             </div>
           </li>
@@ -67,7 +68,7 @@ export function WaitingDialog({
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
       <div className="dialog__actions">
         <button className="button button--quiet" type="button" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </Dialog>

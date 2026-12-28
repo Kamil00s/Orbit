@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { useIsPhone } from '../../hooks/useIsPhone'
+import { t } from '../../language/language'
 import { BUBBLE_WIDTH, bubblePlace } from './bubblePlace'
 import { TOUR_STEPS } from './tourSteps'
 import { useTargetBox } from './useTargetBox'
@@ -36,7 +37,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         }
 
   return (
-    <dialog ref={dialogRef} className="tour" aria-label="How it works" onClose={onClose}>
+    <dialog ref={dialogRef} className="tour" aria-label={t('How it works')} onClose={onClose}>
       <div className="tour__light" style={light} />
       <div
         className="tour__bubble"
@@ -54,7 +55,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
           </span>
           {!isLast && (
             <button className="button button--quiet" type="button" onClick={onClose}>
-              Skip
+              {t('Skip')}
             </button>
           )}
           {index > 0 && (
@@ -63,7 +64,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
               type="button"
               onClick={() => setIndex(index - 1)}
             >
-              Back
+              {t('Back')}
             </button>
           )}
           <button
@@ -72,7 +73,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={() => (isLast ? onClose() : setIndex(index + 1))}
           >
-            {isLast ? 'Done' : 'Next'}
+            {isLast ? t('Done') : t('Next')}
           </button>
         </div>
       </div>

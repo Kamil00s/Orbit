@@ -1,3 +1,4 @@
+import { t } from './language/language'
 import { isNotLoggedIn } from './api/client'
 import { ErrorMessage } from './components/ui/ErrorMessage'
 import { LoginForm } from './features/auth/LoginForm'
@@ -10,7 +11,7 @@ export function App() {
   const login = useLogin()
 
   if (me.isPending) {
-    return <p className="status page">Loading…</p>
+    return <p className="status page">{t('Loading…')}</p>
   }
   if (isNotLoggedIn(me.error)) {
     return (

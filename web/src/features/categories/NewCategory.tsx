@@ -1,6 +1,7 @@
 import type { Category, CategoryWrite } from '../../api/client'
 import { PRESET_COLORS } from '../../components/category/categoryColor'
 import { useCreateCategory } from '../../hooks/useCategories'
+import { t } from '../../language/language'
 import { CategoryDialog } from './CategoryDialog'
 
 type Props = {
@@ -23,7 +24,7 @@ export function NewCategory({ onCreated, onClose }: Props) {
 
   return (
     <CategoryDialog
-      title="New category"
+      title={t('New category')}
       initialForm={{ name: '', color: PRESET_COLORS[0] }}
       onSave={save}
       onClose={onClose}

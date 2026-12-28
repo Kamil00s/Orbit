@@ -1,5 +1,6 @@
 import type { Category } from '../../api/client'
 import { useDeleteCategory, useUpdateCategory } from '../../hooks/useCategories'
+import { t } from '../../language/language'
 import { CategoryDialog } from './CategoryDialog'
 
 type Props = { category: Category; onClose: () => void }
@@ -12,7 +13,7 @@ export function EditCategory({ category, onClose }: Props) {
 
   return (
     <CategoryDialog
-      title="Edit category"
+      title={t('Edit category')}
       initialForm={{ name: category.name, color: category.color }}
       onSave={(data) => updateCategory.mutate({ id: category.id, data }, { onSuccess: onClose })}
       onDelete={() => deleteCategory.mutate(category.id, { onSuccess: onClose })}

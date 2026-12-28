@@ -1,5 +1,6 @@
 import type { Item, TimedItem, User } from '../../api/client'
 import { startOfDay, toDayString, toTimeString } from '../calendar/days'
+import { t } from '../../language/language'
 
 /** `item is TimedItem`: after this check TypeScript knows the item has hours. */
 export function isTimed(item: Item): item is TimedItem {
@@ -54,7 +55,7 @@ export function itemsDueOn(items: Item[], day: Date): Item[] {
 
 /** 10:00–11:30, just 10:00 when there is no end, or "all day" */
 export function hoursText(item: TimedItem): string {
-  if (item.all_day) return 'all day'
+  if (item.all_day) return t('all day')
   const start = toTimeString(new Date(item.starts_at))
   if (item.ends_at === null) return start
   return `${start}–${toTimeString(new Date(item.ends_at))}`

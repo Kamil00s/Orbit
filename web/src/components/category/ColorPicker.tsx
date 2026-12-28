@@ -1,3 +1,4 @@
+import { t } from '../../language/language'
 import { cssColor, isCustomColor, PRESET_COLORS } from './categoryColor'
 
 type Props = { color: string; onChange: (color: string) => void }
@@ -10,7 +11,7 @@ export function ColorPicker({ color, onChange }: Props) {
   const isCustom = isCustomColor(color)
 
   return (
-    <div className="color-picker" role="group" aria-label="Color">
+    <div className="color-picker" role="group" aria-label={t('Color')}>
       {PRESET_COLORS.map((preset) => (
         <button
           key={preset}
@@ -23,7 +24,7 @@ export function ColorPicker({ color, onChange }: Props) {
         />
       ))}
       <label className="color-picker__custom" data-chosen={isCustom}>
-        Custom
+        {t('Custom')}
         <input
           type="color"
           value={isCustom ? color : CUSTOM_START}

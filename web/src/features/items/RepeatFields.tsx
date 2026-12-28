@@ -6,6 +6,7 @@ import {
 } from '../../components/item/repeat'
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
+import { t } from '../../language/language'
 import { formWeekdays, type ItemForm } from './itemForm'
 
 type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
@@ -27,9 +28,9 @@ export function RepeatFields({ form, onChange }: Props) {
         className="input"
         value={form.frequency}
         onChange={(event) => onChange({ frequency: event.target.value as Frequency | '' })}
-        aria-label="Repeat"
+        aria-label={t('Repeat')}
       >
-        <option value="">Doesn't repeat</option>
+        <option value="">{t("Doesn't repeat")}</option>
         {FREQUENCY_NAMES.map((frequency) => (
           <option key={frequency} value={frequency}>
             {FREQUENCIES[frequency].label}
@@ -54,7 +55,7 @@ export function RepeatFields({ form, onChange }: Props) {
       {form.frequency !== '' && (
         // reads like a sentence: every [2] weeks until [31 January]
         <div className="form-line__sentence">
-          every
+          {t('every')}
           <input
             className="input"
             type="number"
@@ -63,18 +64,17 @@ export function RepeatFields({ form, onChange }: Props) {
             max={99}
             value={form.interval}
             onChange={(event) => onChange({ interval: event.target.value })}
-            aria-label="Interval"
+            aria-label={t('Interval')}
             required
           />
-          {FREQUENCIES[form.frequency].unit}
-          {form.interval === '1' ? '' : 's'} until
+          {FREQUENCIES[form.frequency][form.interval === '1' ? 'unit' : 'units']} {t('until')}
           <input
             className="input"
             type="date"
             min={form.day}
             value={form.until}
             onChange={(event) => onChange({ until: event.target.value })}
-            aria-label="Until (optional)"
+            aria-label={t('Until (optional)')}
           />
         </div>
       )}

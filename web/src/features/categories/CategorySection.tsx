@@ -4,6 +4,7 @@ import type { Category } from '../../api/client'
 import { CategoryDot } from '../../components/category/CategoryDot'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useCategories } from '../../hooks/useCategories'
+import { t } from '../../language/language'
 import { EditCategory } from './EditCategory'
 import { NewCategory } from './NewCategory'
 
@@ -16,12 +17,12 @@ export function CategorySection() {
   return (
     <section data-tour="categories">
       <div className="sidebar__heading">
-        <h2>Categories</h2>
+        <h2>{t('Categories')}</h2>
         <button
           className="sidebar__add"
           type="button"
           onClick={() => setIsAdding(true)}
-          aria-label="Add category"
+          aria-label={t('Add category')}
         >
           +
         </button>
@@ -29,7 +30,7 @@ export function CategorySection() {
       {categories.isPending && <div className="skeleton" />}
       {categories.isError && <ErrorMessage error={categories.error} />}
       {categories.isSuccess && categories.data.length === 0 && (
-        <p className="status sidebar__empty">No categories yet. Add one to use colors.</p>
+        <p className="status sidebar__empty">{t('No categories yet. Add one to use colors.')}</p>
       )}
       {categories.data?.map((category) => (
         <button

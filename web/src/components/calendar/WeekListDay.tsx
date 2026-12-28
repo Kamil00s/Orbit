@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 
 import type { DayItem, Item } from '../../api/client'
 import { itemKey } from '../item/itemTime'
+import { t } from '../../language/language'
 import { itemsOnDay } from './dayLayout'
 import { LOCALE, toDayString } from './days'
 import { dropId, type DropData } from './dragData'
@@ -41,7 +42,7 @@ export function WeekListDay({
       <button
         className="week-list__date"
         type="button"
-        aria-label={`Open ${toDayString(day)}`}
+        aria-label={t('Open {day}', { day: toDayString(day) })}
         onClick={(event) => {
           event.stopPropagation()
           onOpenDay(day)

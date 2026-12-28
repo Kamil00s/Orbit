@@ -1,5 +1,6 @@
 import type { Activity } from '../../api/client'
 import { addDays, fromDayString, LOCALE, shortDay } from '../../components/calendar/days'
+import { t } from '../../language/language'
 
 type Week = Activity['weeks'][number]
 
@@ -37,6 +38,6 @@ export function monthLabel(weeks: Week[], index: number): string | null {
 
 /** "Fri 27 Nov: 2 times" */
 export function describeDay({ day, count }: YearDay): string {
-  const times = count === 0 ? 'nothing' : count === 1 ? 'once' : `${count} times`
+  const times = count === 0 ? t('nothing') : count === 1 ? t('once') : t('{count} times', { count })
   return `${shortDay(day)}: ${times}`
 }

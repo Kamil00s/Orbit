@@ -2,6 +2,7 @@ import type { Guest, User } from '../../api/client'
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
 import { ToggleButton } from '../../components/ui/ToggleButton'
+import { t } from '../../language/language'
 
 type Props = {
   people: User[] // whom I can invite
@@ -25,12 +26,12 @@ export function GuestFields({ people, guests, value, onChange }: Props) {
   /** "anna", or "anna · accepted" when she was already invited. */
   function nameWithStatus(person: User) {
     const status = guests.find((guest) => guest.user.id === person.id)?.status
-    return status === undefined ? person.username : `${person.username} · ${status}`
+    return status === undefined ? person.username : `${person.username} · ${t(status)}`
   }
 
   return (
     <FormLine sign={<Icon name="people" />}>
-      <span>Invite</span>
+      <span>{t('Invite')}</span>
       {everyone.map((person) => (
         <ToggleButton
           key={person.id}

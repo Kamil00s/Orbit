@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { User } from '../../api/client'
 import { personCssColor } from '../../components/sharing/personColor'
 import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
+import { t } from '../../language/language'
 import { Sharing } from './Sharing'
 
 type Props = {
@@ -26,19 +27,19 @@ export function CalendarsSection({
   return (
     <section data-tour="calendars">
       <div className="sidebar__heading">
-        <h2>Calendars</h2>
+        <h2>{t('Calendars')}</h2>
         <button
           className="sidebar__add"
           type="button"
           onClick={() => setIsSharing(true)}
-          aria-label="Share my calendar"
+          aria-label={t('Share my calendar')}
         >
           +
         </button>
       </div>
       <label className="sidebar__item">
         <input type="checkbox" checked={visible.mine} onChange={onToggleMine} />
-        <span className="sidebar__name">My calendar</span>
+        <span className="sidebar__name">{t('My calendar')}</span>
       </label>
       {people.map((person) => {
         const isVisible = visible.ownerIds.includes(person.id)

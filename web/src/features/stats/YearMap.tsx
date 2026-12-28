@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 
 import type { Activity } from '../../api/client'
 import { toDayString } from '../../components/calendar/days'
+import { t } from '../../language/language'
 import { describeDay, monthLabel, yearDays, type YearDay } from './chartData'
 
 type Props = { weeks: Activity['weeks']; now: Date }
@@ -12,7 +13,7 @@ export function YearMap({ weeks, now }: Props) {
 
   return (
     <section className="stat-card">
-      <h2>Day by day</h2>
+      <h2>{t('Day by day')}</h2>
       <div className="year-map__months" aria-hidden="true">
         {weeks.map((week, index) => (
           <span key={week.first_day}>{monthLabel(weeks, index)}</span>
@@ -31,7 +32,7 @@ export function YearMap({ weeks, now }: Props) {
         ))}
       </div>
       <p className="year-map__caption">
-        {pointed === null ? 'Point at a square or tap it to see the day.' : describeDay(pointed)}
+        {pointed === null ? t('Point at a square or tap it to see the day.') : describeDay(pointed)}
       </p>
     </section>
   )

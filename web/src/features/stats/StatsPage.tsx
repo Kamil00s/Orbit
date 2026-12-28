@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { useActivities } from '../../hooks/useActivities'
 import { useNow } from '../../hooks/useNow'
+import { t } from '../../language/language'
 import { ActivityPicker } from './ActivityPicker'
 import { ActivityStats } from './ActivityStats'
 
@@ -19,13 +20,12 @@ export function StatsPage() {
   return (
     <main className="stats-page">
       <div className="stats-page__content">
-        <h1 className="page__title">Stats</h1>
+        <h1 className="page__title">{t('Stats')}</h1>
         {activities.isPending && <div className="skeleton" />}
         {activities.isError && <ErrorMessage error={activities.error} />}
         {activities.isSuccess && shown === undefined && (
           <p className="status">
-            Nothing to count yet. An event that happened at least twice, like “siłownia”, shows up
-            here by itself.
+            {t('Nothing to count yet. An event that happened at least twice, like “siłownia”, shows up here by itself.')}
           </p>
         )}
         {shown !== undefined && (

@@ -1,4 +1,5 @@
 import type { FormEvent, RefObject } from 'react'
+import { t } from '../../language/language'
 
 type Props = {
   inputRef: RefObject<HTMLInputElement | null> // lets the parent put the cursor in the field
@@ -41,12 +42,12 @@ export function QuickAddBar({
             if (event.key === 'Escape') event.currentTarget.blur() // back to the shortcuts
           }}
           placeholder={placeholder}
-          aria-label="Quick add"
+          aria-label={t('Quick add')}
           maxLength={500}
         />
         {text.trim() !== '' && (
           <button className="button quick-add__send" type="submit" disabled={isSaving}>
-            Add
+            {t('Add')}
           </button>
         )}
       </div>
@@ -55,7 +56,7 @@ export function QuickAddBar({
         {errorMessage ?? hint}
         {onShow !== null && (
           <button className="link-button" type="button" onClick={onShow}>
-            Show
+            {t('Show')}
           </button>
         )}
       </p>

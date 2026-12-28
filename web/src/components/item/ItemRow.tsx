@@ -2,6 +2,7 @@ import type { DayItem } from '../../api/client'
 import { fromDayString, shortDay } from '../calendar/days'
 import { CategoryDot } from '../category/CategoryDot'
 import { Icon } from '../ui/Icon'
+import { t } from '../../language/language'
 import { isDone } from './itemTime'
 
 type Props = {
@@ -22,7 +23,7 @@ export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
         type="checkbox"
         checked={isDone(item)}
         onChange={() => onToggle(item)}
-        aria-label={`Done: ${item.title}`}
+        aria-label={t('Done: {title}', { title: item.title })}
       />
       <button className="item-row__open" type="button" onClick={() => onSelect(item)}>
         <span className="item-row__title">{item.title}</span>
@@ -40,8 +41,8 @@ export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
           className="item-row__action"
           type="button"
           onClick={() => onPlan(item)}
-          aria-label={`Put in the calendar: ${item.title}`}
-          title="Put in the calendar"
+          aria-label={t('Put in the calendar: {title}', { title: item.title })}
+          title={t('Put in the calendar')}
         >
           <Icon name="calendar" />
         </button>
@@ -50,8 +51,8 @@ export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete }: Props) {
         className="item-row__action"
         type="button"
         onClick={() => onDelete(item)}
-        aria-label={`Delete: ${item.title}`}
-        title="Delete"
+        aria-label={t('Delete: {title}', { title: item.title })}
+        title={t('Delete')}
       >
         <Icon name="trash" />
       </button>

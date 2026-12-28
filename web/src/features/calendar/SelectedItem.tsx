@@ -3,6 +3,7 @@ import { isTimed } from '../../components/item/itemTime'
 import { EditItem } from '../items/EditItem'
 import { InvitedEvent } from '../sharing/InvitedEvent'
 import { SharedEventDialog } from '../sharing/SharedEventDialog'
+import { t } from '../../language/language'
 
 type Props = { item: Item; onDeleted: (item: Item) => void; onClose: () => void }
 
@@ -12,7 +13,7 @@ export function SelectedItem({ item, onDeleted, onClose }: Props) {
     return (
       <SharedEventDialog
         event={item}
-        note={`${item.sharedBy.username}'s calendar`}
+        note={t("{name}'s calendar", { name: item.sharedBy.username })}
         action={null}
         onClose={onClose}
         isSaving={false}

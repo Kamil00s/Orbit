@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 
 import type { DayItem, Item } from '../../api/client'
 import { itemKey } from '../item/itemTime'
+import { t } from '../../language/language'
 import { itemsOnDay } from './dayLayout'
 import { startOfDay, toDayString } from './days'
 import { dropId, type DropData } from './dragData'
@@ -50,7 +51,7 @@ export function MonthDay({
           <button
             className="month-day__number"
             type="button"
-            aria-label={`Open ${toDayString(day)}`}
+            aria-label={t('Open {day}', { day: toDayString(day) })}
             onClick={() => onOpenDay(day)}
           >
             {day.getDate()}
@@ -59,11 +60,11 @@ export function MonthDay({
             <button
               className="more-button"
               type="button"
-              aria-label={`${hiddenCount} more`} // on a phone only the number is visible
+              aria-label={t('{count} more', { count: hiddenCount })} // on a phone only the number is visible
               onClick={() => onOpenDay(day)}
             >
               +{hiddenCount}
-              <span className="more-button__word"> more</span>
+              <span className="more-button__word"> {t('more')}</span>
             </button>
           )}
         </div>

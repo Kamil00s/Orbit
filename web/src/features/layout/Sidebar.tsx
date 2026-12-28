@@ -5,6 +5,7 @@ import { Logo } from '../../components/ui/Logo'
 import { useInvitations } from '../../hooks/useInvitations'
 import { useTheme } from '../../hooks/useTheme'
 import { Invitations } from '../sharing/Invitations'
+import { LANGUAGE, switchLanguage, t } from '../../language/language'
 
 export type View = 'calendar' | 'tasks' | 'stats'
 
@@ -18,9 +19,9 @@ type Props = {
 }
 
 const VIEWS: { name: View; label: string; icon: IconName }[] = [
-  { name: 'calendar', label: 'Calendar', icon: 'calendar' },
-  { name: 'tasks', label: 'Tasks', icon: 'tasks' },
-  { name: 'stats', label: 'Stats', icon: 'stats' },
+  { name: 'calendar', label: t('Calendar'), icon: 'calendar' },
+  { name: 'tasks', label: t('Tasks'), icon: 'tasks' },
+  { name: 'stats', label: t('Stats'), icon: 'stats' },
 ]
 
 /** On a computer: a column on the left. On a phone (phone.css): tabs at the bottom, and the rest
@@ -68,7 +69,7 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
           data-tour="more"
         >
           <Icon name="more" />
-          More
+          {t('More')}
           {isSomethingWaiting && <span className="sidebar__dot" />}
         </button>
       </nav>
@@ -80,7 +81,12 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
         <div className="sidebar__bottom">
           <button className="sidebar__item" type="button" onClick={toggleTheme}>
             <Icon name="theme" />
-            {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            {theme === 'dark' ? t('Light theme') : t('Dark theme')}
+          </button>
+          <button className="sidebar__item" type="button" onClick={switchLanguage}>
+            <Icon name="language" />
+            {/* the name of the other language, in that language, so everyone can find it */}
+            {LANGUAGE === 'pl' ? 'English' : 'Polski'}
           </button>
           <button
             className="sidebar__item"
@@ -89,15 +95,15 @@ export function Sidebar({ view, onChangeView, onOpenFeed, onStartTour, onLogout,
             data-tour="calendar-apps"
           >
             <Icon name="link" />
-            Calendar apps
+            {t('Calendar apps')}
           </button>
           <button className="sidebar__item" type="button" onClick={startTour}>
             <Icon name="help" />
-            How it works
+            {t('How it works')}
           </button>
           <button className="sidebar__item" type="button" onClick={onLogout}>
             <Icon name="logout" />
-            Log out
+            {t('Log out')}
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { hoursText } from '../../components/item/itemTime'
 import { repeatText } from '../../components/item/repeat'
 import { Dialog } from '../../components/ui/Dialog'
 import { MapLink } from '../../components/ui/MapLink'
+import { t } from '../../language/language'
 
 type Props = {
   event: TimedItem
@@ -41,7 +42,7 @@ export function SharedEventDialog({
         <ul className="item-list">
           {event.guests.map((guest) => (
             <li key={guest.user.id} className="status">
-              {guest.user.username}: {guest.status}
+              {guest.user.username}: {t(guest.status)}
             </li>
           ))}
         </ul>
@@ -49,7 +50,7 @@ export function SharedEventDialog({
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
       <div className="dialog__actions">
         <button className="button" type="button" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
         {action !== null && (
           <button

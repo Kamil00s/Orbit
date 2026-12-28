@@ -1,5 +1,6 @@
 import type { TimedItem, User } from '../../api/client'
 import { useDeclineInvitation } from '../../hooks/useInvitations'
+import { t } from '../../language/language'
 import { SharedEventDialog } from './SharedEventDialog'
 
 type Props = { event: TimedItem; owner: User; onClose: () => void }
@@ -11,9 +12,9 @@ export function InvitedEvent({ event, owner, onClose }: Props) {
   return (
     <SharedEventDialog
       event={event}
-      note={`${owner.username} invited you`}
+      note={t('{name} invited you', { name: owner.username })}
       action={{
-        label: event.repeat === null ? 'Leave' : 'Leave all of them', // one answer for a series
+        label: event.repeat === null ? t('Leave') : t('Leave all of them'), // one answer for a series
         onClick: () => decline.mutate(event.id, { onSuccess: onClose }),
       }}
       onClose={onClose}

@@ -4,6 +4,7 @@ import type { Category, ImportResult } from '../../api/client'
 import { CategorySelect } from '../../components/category/CategorySelect'
 import { Dialog } from '../../components/ui/Dialog'
 import { NewCategory } from '../categories/NewCategory'
+import { t } from '../../language/language'
 import { ImportSummary } from './ImportSummary'
 
 type Props = {
@@ -30,11 +31,11 @@ export function ImportDialog({
 
   if (result !== null) {
     return (
-      <Dialog title="Import finished" onClose={onClose}>
+      <Dialog title={t('Import finished')} onClose={onClose}>
         <ImportSummary result={result} />
         <div className="dialog__actions">
           <button className="button" type="button" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </Dialog>
@@ -43,7 +44,7 @@ export function ImportDialog({
 
   return (
     <>
-      <Dialog title="Import a calendar" onClose={onClose}>
+      <Dialog title={t('Import a calendar')} onClose={onClose}>
         <form
           className="item-form"
           onSubmit={(event) => {
@@ -52,15 +53,14 @@ export function ImportDialog({
           }}
         >
           <p className="status">
-            Choose an .ics file. In Apple Calendar on a Mac: File → Export → Export. Guests are
-            written in the notes. Alerts are not imported.
+            {t('Choose an .ics file. In Apple Calendar on a Mac: File → Export → Export. Guests are written in the notes. Alerts are not imported.')}
           </p>
           <input
             className="input"
             type="file"
             accept=".ics,text/calendar"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            aria-label="Calendar file"
+            aria-label={t('Calendar file')}
           />
           <CategorySelect
             categories={categories}
@@ -68,14 +68,14 @@ export function ImportDialog({
             onChange={setCategoryId}
             onAddNew={() => setIsAddingCategory(true)}
           />
-          <p className="status">Categories saved in the file stay; this one is for the rest.</p>
+          <p className="status">{t('Categories saved in the file stay; this one is for the rest.')}</p>
           {errorMessage && <p className="status status--error">{errorMessage}</p>}
           <div className="dialog__actions">
             <button className="button" type="submit" disabled={file === null || isBusy}>
-              {isBusy ? 'Importing…' : 'Import'}
+              {isBusy ? t('Importing…') : t('Import')}
             </button>
             <button className="button button--quiet" type="button" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </form>

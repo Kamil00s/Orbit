@@ -217,7 +217,7 @@ zadzwonić do dziekanatu
 
 - **Układ:** pasek po lewej (zakładki i kategorie), kalendarz na całej głównej powierzchni. Zadania mają osobną zakładkę. Na telefonie (do 700 px szerokości) zakładki są na dole, reszta paska pod „More”, na start widok dnia, a dni zmienia się przesunięciem palca. Tydzień jest tam listą dni, nad dniem jest pasek z dniami tygodnia, dotknięcie dnia w miesiącu go otwiera, a okna wysuwają się od dołu.
 - **Bez przewijania.** Na górze nazwa pokazywanego kalendarza. Na komputerze dzień, tydzień i miesiąc zawsze mieszczą się w oknie (na telefonie godziny i lista tygodnia się przewijają, od teraz): godziny i tygodnie dzielą między siebie dostępną wysokość. Noc (23–7) jest schowana; pokazuje ją ☾ albo wydarzenie, które o takiej porze się zaczyna.
-- **Język aplikacji:** angielski.
+- **Język aplikacji:** angielski albo polski, przełącznik w pasku po lewej. Za pierwszym razem taki, jak w przeglądarce; wybór pamięta przeglądarka. Szybkie dodawanie rozumie na razie tylko polskie zdania.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie.
 - **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
 - **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
@@ -419,3 +419,4 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | mypy | sprawdza, czy typy w Pythonie się zgadzają, bez uruchamiania kodu |
 | bootstrap | skrypt jednorazowej konfiguracji przy pierwszym uruchomieniu |
 | CI (GitHub Actions) | automat uruchamiający testy przy każdym wrzuceniu kodu |
+| słownik tłumaczeń (`pl.ts`) | zwykły obiekt: angielski tekst → polski; funkcja `t()` wybiera właściwy |

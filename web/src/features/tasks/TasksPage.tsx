@@ -10,6 +10,7 @@ import { EditItem } from '../items/EditItem'
 import { EMPTY_FORM, formForItem, formForPlanning, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
+import { t } from '../../language/language'
 import { TaskList } from './TaskList'
 
 /** The Tasks tab: everything without an hour. */
@@ -31,13 +32,13 @@ export function TasksPage({ onDeleted }: { onDeleted: (item: Item) => void }) {
   return (
     <main className="tasks-page">
       <div className="tasks-page__content">
-        <h1 className="page__title">Tasks</h1>
+        <h1 className="page__title">{t('Tasks')}</h1>
         <div className="add-bar">
-          <QuickAdd placeholder="Add a task: zakupy jutro" />
-          <AddButton label="New task" onClick={() => setIsAdding(true)} />
+          <QuickAdd placeholder={t('Add a task: zakupy jutro')} />
+          <AddButton label={t('New task')} onClick={() => setIsAdding(true)} />
         </div>
         {(setCompleted.isError || deleteItem.isError) && (
-          <p className="status status--error">Could not save the change. Try again.</p>
+          <p className="status status--error">{t('Could not save the change. Try again.')}</p>
         )}
         {items.isPending && <div className="skeleton" />}
         {items.isError && <ErrorMessage error={items.error} />}

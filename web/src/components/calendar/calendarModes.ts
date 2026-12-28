@@ -1,3 +1,4 @@
+import { t } from '../../language/language'
 import {
   addDays,
   addMonths,
@@ -24,21 +25,21 @@ type ModeConfig = {
 // Everything that differs between the views lives here, like ITEM_TYPES for items
 export const CALENDAR_MODES: Record<CalendarMode, ModeConfig> = {
   day: {
-    label: 'Day',
+    label: t('Day'),
     days: (day) => [day],
     move: addDays,
     title: dayTitle,
     shortTitle: shortDay,
   },
   week: {
-    label: 'Week',
+    label: t('Week'),
     days: (day) => weekDays(startOfWeek(day)),
     move: (day, count) => addDays(day, 7 * count),
     title: (day) => weekTitle(startOfWeek(day)),
     shortTitle: (day) => shortWeek(startOfWeek(day)),
   },
   month: {
-    label: 'Month',
+    label: t('Month'),
     days: monthDays,
     move: addMonths,
     title: monthTitle,

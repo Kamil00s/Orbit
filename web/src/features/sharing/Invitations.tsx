@@ -5,6 +5,7 @@ import {
   useDeclineInvitation,
   useInvitations,
 } from '../../hooks/useInvitations'
+import { t } from '../../language/language'
 import { WaitingDialog } from './WaitingDialog'
 
 /** Sidebar button with the number of unanswered invitations. Hidden when there are none. */
@@ -26,12 +27,12 @@ export function Invitations() {
     <>
       {waiting.length > 0 && (
         <button className="sidebar__item" type="button" onClick={open}>
-          Invitations <span className="badge">{waiting.length}</span>
+          {t('Invitations')} <span className="badge">{waiting.length}</span>
         </button>
       )}
       {isOpen && (
         <WaitingDialog
-          title="Invitations"
+          title={t('Invitations')}
           events={waiting}
           onAccept={(event) => accept.mutate(event.id)}
           onDecline={(event) => decline.mutate(event.id)}

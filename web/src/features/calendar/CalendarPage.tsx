@@ -19,6 +19,7 @@ import type { VisibleCalendars } from '../../hooks/useVisibleCalendars'
 import { formForDay, formForEvent, formForTime, type ItemForm } from '../items/itemForm'
 import { NewItem } from '../items/NewItem'
 import { QuickAdd } from '../items/QuickAdd'
+import { t } from '../../language/language'
 import { CalendarDrag } from './CalendarDrag'
 import { CalendarHeader } from './CalendarHeader'
 import { calendarName } from './calendarName'
@@ -78,7 +79,7 @@ export function CalendarPage({ people, visible, onDeleted }: Props) {
       <div className="calendar-top">
         <h1 className="calendar-top__name">{calendarName(shownPeople)}</h1>
         <QuickAdd shownDays={days} onShowDay={changeDay} />
-        <AddButton label="New event" onClick={() => setNewItem(formForEvent(day))} />
+        <AddButton label={t('New event')} onClick={() => setNewItem(formForEvent(day))} />
       </div>
       <CalendarHeader
         mode={mode}
@@ -111,14 +112,14 @@ export function CalendarPage({ people, visible, onDeleted }: Props) {
         </CalendarDrag>
       )}
       {setCompleted.isError && (
-        <p className="status status--error">Could not save the change. Try again.</p>
+        <p className="status status--error">{t('Could not save the change. Try again.')}</p>
       )}
       {shared.isError && (
-        <p className="status status--error">Could not load a shared calendar.</p>
+        <p className="status status--error">{t('Could not load a shared calendar.')}</p>
       )}
       {items.isSuccess && shownItems.length === 0 && (
         <p className="status calendar-page__hint">
-          Nothing here. Click an empty place to add something.
+          {t('Nothing here. Click an empty place to add something.')}
         </p>
       )}
 

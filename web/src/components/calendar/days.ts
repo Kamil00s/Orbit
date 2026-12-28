@@ -1,8 +1,10 @@
+import { LANGUAGE } from '../../language/language'
+
 // Days in the browser's timezone. We move by calendar days (setDate), never by 24 hours:
 // a day with a clock change has 23 or 25 hours.
 
-// English names, but European order (27 November) — British English has exactly that
-export const LOCALE = 'en-GB'
+// Names of days and months. British English, because it has the European order: 27 November
+export const LOCALE = LANGUAGE === 'pl' ? 'pl-PL' : 'en-GB'
 
 export function startOfDay(moment: Date): Date {
   return new Date(moment.getFullYear(), moment.getMonth(), moment.getDate())

@@ -1,5 +1,6 @@
 import type { Scope } from '../../api/client'
 import { Dialog } from '../../components/ui/Dialog'
+import { t } from '../../language/language'
 
 type Props = {
   title: string
@@ -23,7 +24,7 @@ export function ScopeDialog({ title, note, onChoose, onClose, isSaving, errorMes
           onClick={() => onChoose('this')}
           disabled={isSaving}
         >
-          Only this event
+          {t('Only this event')}
         </button>
         <button
           className="button button--outline"
@@ -31,10 +32,10 @@ export function ScopeDialog({ title, note, onChoose, onClose, isSaving, errorMes
           onClick={() => onChoose('following')}
           disabled={isSaving}
         >
-          This and all future events
+          {t('This and all future events')}
         </button>
         <button className="button button--quiet" type="button" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </Dialog>

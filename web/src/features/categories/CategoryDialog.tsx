@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import type { CategoryWrite } from '../../api/client'
 import { ColorPicker } from '../../components/category/ColorPicker'
 import { Dialog } from '../../components/ui/Dialog'
+import { t } from '../../language/language'
 
 type Props = {
   title: string
@@ -40,8 +41,8 @@ export function CategoryDialog({
           className="input"
           value={form.name}
           onChange={(event) => setForm({ ...form, name: event.target.value })}
-          placeholder="Name"
-          aria-label="Name"
+          placeholder={t('Name')}
+          aria-label={t('Name')}
           maxLength={100}
           required
         />
@@ -49,10 +50,10 @@ export function CategoryDialog({
         {errorMessage && <p className="status status--error">{errorMessage}</p>}
         <div className="dialog__actions">
           <button className="button" type="submit" disabled={isSaving}>
-            Save
+            {t('Save')}
           </button>
           <button className="button button--quiet" type="button" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           {onDelete && (
             <button
@@ -61,7 +62,7 @@ export function CategoryDialog({
               onClick={onDelete}
               disabled={isSaving}
             >
-              Delete
+              {t('Delete')}
             </button>
           )}
         </div>

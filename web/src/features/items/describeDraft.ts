@@ -2,6 +2,7 @@ import type { Category, ItemCreate } from '../../api/client'
 import { fromDayString, shortDay, startOfDay, toTimeString } from '../../components/calendar/days'
 import { ITEM_TYPES } from '../../components/item/itemTypes'
 import { repeatText } from '../../components/item/repeat'
+import { t } from '../../language/language'
 
 /** The day on which the calendar will show it. Null = it has no date. */
 export function draftDay(draft: ItemCreate): Date | null {
@@ -18,7 +19,7 @@ export function describeDraft(draft: ItemCreate, categories: Category[]): string
     parts.push(`${shortDay(start)}, ${toTimeString(start)}${end}`)
     if (draft.repeat) parts.push(repeatText(draft.repeat))
   } else {
-    parts.push(draft.due_at ? shortDay(fromDayString(draft.due_at)) : 'no date')
+    parts.push(draft.due_at ? shortDay(fromDayString(draft.due_at)) : t('no date'))
   }
   const category = categories.find(({ id }) => id === draft.category_id)
   if (category) parts.push(category.name)

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { Share } from '../../api/client'
 import { Dialog } from '../../components/ui/Dialog'
+import { t } from '../../language/language'
 import { ShareList } from './ShareList'
 
 type Props = {
@@ -35,42 +36,42 @@ export function ShareDialog({
   }
 
   return (
-    <Dialog title="Share my calendar" onClose={onClose}>
+    <Dialog title={t('Share my calendar')} onClose={onClose}>
       <form className="add-form" onSubmit={handleSubmit}>
         <input
           className="input"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="Username"
-          aria-label="Share with"
+          placeholder={t('Username')}
+          aria-label={t('Share with')}
         />
         <button className="button" type="submit" disabled={isSaving}>
-          Share
+          {t('Share')}
         </button>
       </form>
       {errorMessage && <p className="status status--error">{errorMessage}</p>}
       <p className="status share-list__empty">
-        They will see your events, and you can invite each other. Tasks stay private.
+        {t('They will see your events, and you can invite each other. Tasks stay private.')}
       </p>
       <ShareList
-        title="They see my calendar"
-        emptyText="Nobody yet."
-        removeLabel="Remove"
+        title={t('They see my calendar')}
+        emptyText={t('Nobody yet.')}
+        removeLabel={t('Remove')}
         shares={given}
         onRemove={onEnd}
         isSaving={isSaving}
       />
       <ShareList
-        title="I see their calendars"
-        emptyText="Nobody shared with you yet."
-        removeLabel="Leave"
+        title={t('I see their calendars')}
+        emptyText={t('Nobody shared with you yet.')}
+        removeLabel={t('Leave')}
         shares={received}
         onRemove={onEnd}
         isSaving={isSaving}
       />
       <div className="dialog__actions">
         <button className="button button--quiet" type="button" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </Dialog>

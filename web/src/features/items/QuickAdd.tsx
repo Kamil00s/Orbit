@@ -4,6 +4,7 @@ import { useCategories } from '../../hooks/useCategories'
 import { useDebounced } from '../../hooks/useDebounced'
 import { useQuickAdd, useQuickAddPreview } from '../../hooks/useQuickAdd'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import { t } from '../../language/language'
 import { describeDraft, draftDay } from './describeDraft'
 import { QuickAddBar } from './QuickAddBar'
 
@@ -16,7 +17,7 @@ type Props = {
 
 /** Connects the quick add field with the server, which reads the sentence. */
 export function QuickAdd({
-  placeholder = 'Quick add: lekarz jutro 9:00',
+  placeholder = t('Quick add: lekarz jutro 9:00'),
   shownDays = [],
   onShowDay,
 }: Props) {
@@ -31,7 +32,7 @@ export function QuickAdd({
   let hint: string | null = null
   if (sentence !== '' && preview.data) hint = describeDraft(preview.data, categories)
   if (sentence === '' && quickAdd.data) {
-    hint = `Added: ${describeDraft(quickAdd.data, categories)}`
+    hint = t('Added: {what}', { what: describeDraft(quickAdd.data, categories) })
   }
 
   // Added to a day that isn't on the screen -> offer to go there

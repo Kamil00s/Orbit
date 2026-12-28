@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 import type { Activity } from '../../api/client'
 import { fromDayString, LOCALE } from '../../components/calendar/days'
+import { t } from '../../language/language'
 import { weekBars } from './chartData'
 
 const WEEKS_SHOWN = 12
@@ -10,7 +11,7 @@ const WEEKS_SHOWN = 12
 export function WeekBars({ weeks }: { weeks: Activity['weeks'] }) {
   return (
     <section className="stat-card">
-      <h2>Last {WEEKS_SHOWN} weeks</h2>
+      <h2>{t('Last {count} weeks', { count: WEEKS_SHOWN })}</h2>
       <ol className="week-bars">
         {weekBars(weeks, WEEKS_SHOWN).map(({ firstDay, count, height }, index) => (
           <li key={firstDay} style={{ '--index': index } as CSSProperties}>

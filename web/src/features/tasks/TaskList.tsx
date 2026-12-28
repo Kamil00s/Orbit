@@ -1,5 +1,6 @@
 import type { DayItem } from '../../api/client'
 import { ItemRow } from '../../components/item/ItemRow'
+import { t } from '../../language/language'
 import { doneTasks, groupTasks } from './groupTasks'
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 /** All tasks in sections. Empty sections don't show. */
 export function TaskList({ items, now, onSelect, onToggle, onPlan, onDelete }: Props) {
   if (items.length === 0) {
-    return <p className="status">No tasks yet. Add the first one above.</p>
+    return <p className="status">{t('No tasks yet. Add the first one above.')}</p>
   }
 
   const groups = groupTasks(items, now).filter((group) => group.items.length > 0)
@@ -39,7 +40,7 @@ export function TaskList({ items, now, onSelect, onToggle, onPlan, onDelete }: P
 
   return (
     <>
-      {groups.length === 0 && <p className="status">All done.</p>}
+      {groups.length === 0 && <p className="status">{t('All done.')}</p>}
       {groups.map((group) => (
         <section key={group.name}>
           <h2 className="tasks-page__group">{group.name}</h2>
@@ -49,7 +50,7 @@ export function TaskList({ items, now, onSelect, onToggle, onPlan, onDelete }: P
       {done.length > 0 && (
         // <details> is the browser's own "click to unfold"
         <details className="tasks-page__done">
-          <summary>Done ({done.length})</summary>
+          <summary>{t('Done ({count})', { count: done.length })}</summary>
           {rows(done)}
         </details>
       )}

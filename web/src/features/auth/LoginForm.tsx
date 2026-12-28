@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { Logo } from '../../components/ui/Logo'
+import { t } from '../../language/language'
 
 type Props = {
   onLogin: (username: string, password: string) => void
@@ -27,8 +28,8 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
           className="input"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="Username"
-          aria-label="Username"
+          placeholder={t('Username')}
+          aria-label={t('Username')}
           autoComplete="username"
           autoCapitalize="none" // a phone would start with a capital letter
           autoFocus
@@ -38,12 +39,12 @@ export function LoginForm({ onLogin, isPending, errorMessage }: Props) {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Password"
-          aria-label="Password"
+          placeholder={t('Password')}
+          aria-label={t('Password')}
           autoComplete="current-password"
         />
         <button className="button" type="submit" disabled={isPending}>
-          Log in
+          {t('Log in')}
         </button>
         {errorMessage && <p className="status status--error">{errorMessage}</p>}
       </form>

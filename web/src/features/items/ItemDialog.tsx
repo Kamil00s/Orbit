@@ -10,6 +10,7 @@ import { useSuggestedCategories } from '../../hooks/useCategories'
 import { useDebounced } from '../../hooks/useDebounced'
 import { useNow } from '../../hooks/useNow'
 import { NewCategory } from '../categories/NewCategory'
+import { t } from '../../language/language'
 import { DayField } from './DayField'
 import { GuestFields } from './GuestFields'
 import { HoursFields } from './HoursFields'
@@ -71,8 +72,8 @@ export function ItemDialog({
             className="input item-form__title"
             value={form.title}
             onChange={(event) => change({ title: event.target.value })}
-            placeholder="What?"
-            aria-label="Title"
+            placeholder={t('What?')}
+            aria-label={t('Title')}
             maxLength={500}
             required
           />
@@ -114,8 +115,8 @@ export function ItemDialog({
               className="input form-line__wide item-form__notes"
               value={form.notes}
               onChange={(event) => change({ notes: event.target.value })}
-              placeholder="Notes"
-              aria-label="Notes"
+              placeholder={t('Notes')}
+              aria-label={t('Notes')}
               rows={1}
               maxLength={20000}
             />
@@ -123,10 +124,10 @@ export function ItemDialog({
           {errorMessage && <p className="status status--error">{errorMessage}</p>}
           <div className="dialog__actions">
             <button className="button" type="submit" disabled={isSaving}>
-              Save
+              {t('Save')}
             </button>
             <button className="button button--quiet" type="button" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </button>
             {onDelete && (
               <button
@@ -135,7 +136,7 @@ export function ItemDialog({
                 onClick={onDelete}
                 disabled={isSaving}
               >
-                Delete
+                {t('Delete')}
               </button>
             )}
           </div>

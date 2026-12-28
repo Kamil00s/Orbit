@@ -89,7 +89,7 @@ class TimeSlot:
 - Jeden komponent w pliku, do ~150 linii. `key` to `id` z bazy. Nazwy mówią, co to jest (`ItemChip`, `useWeekItems`).
 - Kolory wyłącznie ze zmiennych w `styles/tokens.css` (wyjątek: własny kolor kategorii to dane użytkownika). Kolor elementu oznacza kategorię, nie typ. Animacje 150–250 ms.
 - Każdy widok ma zaprojektowane stany: ładowanie, pusto, błąd, serwer niedostępny.
-- Teksty w aplikacji, kod, nazwy i commity po angielsku. Dokumenty (`SPEC.md`, `CLAUDE.md`) po polsku.
+- Kod, nazwy i commity po angielsku. Teksty w aplikacji po angielsku i polsku: w kodzie `t('English text')`, tłumaczenie w `web/src/language/pl.ts` (bez niego TypeScript zgłosi błąd). Dokumenty (`SPEC.md`, `CLAUDE.md`) po polsku.
 
 ## Testy
 

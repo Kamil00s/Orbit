@@ -1,4 +1,5 @@
 import type { ItemType } from '../../api/client'
+import { t } from '../../language/language'
 
 type TypeConfig = {
   label: string
@@ -9,8 +10,8 @@ type TypeConfig = {
 // them lives here, not in `if (item.type === ...)`. Record<ItemType, ...> forces an entry for
 // every type the API knows.
 export const ITEM_TYPES: Record<ItemType, TypeConfig> = {
-  event: { label: 'Event', hasHours: true },
-  task: { label: 'Task', hasHours: false },
+  event: { label: t('Event'), hasHours: true },
+  task: { label: t('Task'), hasHours: false },
 }
 
 // Object.keys returns plain strings; we know they are exactly the item types

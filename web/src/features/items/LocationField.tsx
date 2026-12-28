@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon'
 import { MapLink } from '../../components/ui/MapLink'
 import { useDebounced } from '../../hooks/useDebounced'
 import { usePlaces } from '../../hooks/usePlaces'
+import { t } from '../../language/language'
 
 type Props = {
   value: string // empty = no location
@@ -36,12 +37,12 @@ export function LocationField({ value, suggestions, onChange }: Props) {
         className="input form-line__wide"
         value={value}
         onChange={(event) => change(event.target.value, true)}
-        placeholder="Address, city…"
-        aria-label="Location"
+        placeholder={t('Address, city…')}
+        aria-label={t('Location')}
         maxLength={200}
       />
       {shown.length > 0 && (
-        <div className="form-suggestions" role="group" aria-label="Suggested locations">
+        <div className="form-suggestions" role="group" aria-label={t('Suggested locations')}>
           {shown.map((location) => (
             <button
               key={location}
@@ -56,8 +57,8 @@ export function LocationField({ value, suggestions, onChange }: Props) {
       )}
       {typed !== '' && (
         <p className="form-note">
-          <MapLink location={typed}>Open in maps</MapLink>
-          {isTyping && places.length > 0 && <span>Addresses © OpenStreetMap</span>}
+          <MapLink location={typed}>{t('Open in maps')}</MapLink>
+          {isTyping && places.length > 0 && <span>{t('Addresses © OpenStreetMap')}</span>}
         </p>
       )}
     </FormLine>
