@@ -7,7 +7,7 @@ import { dropItem as dropAt } from './dropItem'
 const WEDNESDAY = new Date('2026-11-25T00:00')
 const THURSDAY = new Date('2026-11-26T00:00')
 
-const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
 const TASK: DayItem = { ...BASE, type: 'task', due_at: '2026-11-25', completed_at: null }
 const EVENT: TimedItem = {
   ...BASE,
@@ -99,6 +99,7 @@ test.each(['strip', 'month'] as const)('task dropped on %s only changes its day'
     type: 'task',
     title: 'x',
     category_id: null,
+    notes: null,
     due_at: '2026-11-26',
   })
 })

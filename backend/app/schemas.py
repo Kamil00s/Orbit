@@ -58,6 +58,8 @@ class ImportRead(BaseModel):
 
     added: int
     already_there: int  # imported before, so left alone
+    # titles of events that repeat in a way Orbit can't keep: each time is a separate event
+    split: list[str]
     skipped: list[SkippedEventRead]
 
 
@@ -117,6 +119,10 @@ class CategoryRead(BaseModel):
 # --- creating and editing: what the client sends ---
 
 
+# Empty text is an error, so "no notes" is saved in only one way: as null
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
+
+
 class NewItem(BaseModel):
     """Common to all types. Only the title is required."""
 
@@ -126,6 +132,7 @@ class NewItem(BaseModel):
 
     title: str = Field(min_length=1, max_length=500)
     category_id: int | None = None
+    notes: Notes | None = None
 
 
 class NewTimes(BaseModel):
@@ -178,6 +185,7 @@ class SavedItem(BaseModel):
     id: int
     title: str
     category: CategoryRead | None
+    notes: str | None
     created_at: datetime
 
 
@@ -250,7 +258,7 @@ class ShareRead(BaseModel):
 
 
 class SharedEventRead(BaseModel):
-    """An event in someone else's calendar. Only what the viewer needs, no category."""
+    """An event in someone else's calendar. Only what the viewer needs: no category or notes."""
 
     model_config = ConfigDict(from_attributes=True)
 

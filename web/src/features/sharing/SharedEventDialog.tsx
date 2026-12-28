@@ -36,6 +36,7 @@ export function SharedEventDialog({
         {event.repeat !== null && ` · ${repeatText(event.repeat)}`}
       </p>
       <p className="status">{note}</p>
+      {event.notes !== null && <p className="event-notes">{event.notes}</p>}
       {event.guests.length > 0 && (
         <ul className="item-list">
           {event.guests.map((guest) => (

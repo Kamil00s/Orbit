@@ -1,6 +1,6 @@
 """Events from a file made by Apple Calendar or another app."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.domain import ImportedEvent, ImportedTask, Repeat, SkippedEvent, read_ics
 
 WARSAW = ZoneInfo("Europe/Warsaw")
-CANNOT_REPEAT = "It repeats in a way Orbit doesn't support"
+NOW = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
 
 
 def calendar(*entries: str) -> str:
@@ -19,17 +19,27 @@ def calendar(*entries: str) -> str:
     return lines.replace("\n", "\r\n") + "\r\n"
 
 
+def read(text: str) -> tuple[list[ImportedEvent], list[ImportedTask], list[SkippedEvent]]:
+    file = read_ics(text, WARSAW, NOW)
+    return file.events, file.tasks, file.skipped
+
+
 def read_one(entry: str) -> ImportedEvent:
-    events, _, skipped = read_ics(calendar(entry), WARSAW)
+    events, _, skipped = read(calendar(entry))
     assert skipped == []
     [event] = events
     return event
 
 
-def reason_for(entry: str) -> str:
-    events, _, [skipped] = read_ics(calendar(entry), WARSAW)
-    assert events == []
-    return skipped.reason
+def split(*entries: str) -> tuple[list[str], list[ImportedEvent]]:
+    """Titles of the series that were split, and the separate events."""
+    file = read_ics(calendar(*entries), WARSAW, NOW)
+    assert file.skipped == []
+    return file.split, file.events
+
+
+def local_starts(events: list[ImportedEvent]) -> list[str]:
+    return [f"{event.starts_at.astimezone(WARSAW):%Y-%m-%d %H:%M}" for event in events]
 
 
 # --- reading one event ---
@@ -82,13 +92,13 @@ def test_several_whole_days_become_a_daily_repeat_also_over_the_clock_change() -
 
 
 def test_empty_calendar() -> None:
-    assert read_ics(calendar(), WARSAW) == ([], [], [])
+    assert read(calendar()) == ([], [], [])
 
 
 @pytest.mark.parametrize("text", ["", "hello", "{}", "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n"])
 def test_not_a_calendar(text: str) -> None:
     with pytest.raises(ValueError):
-        read_ics(text, WARSAW)
+        read(text)
 
 
 @pytest.mark.parametrize(
@@ -101,7 +111,7 @@ def test_not_a_calendar(text: str) -> None:
     ],
 )
 def test_damaged_entry_does_not_stop_the_others(entry: str) -> None:
-    events, _, skipped = read_ics(calendar(entry, "UID:2\nDTSTART:20261124T120000Z"), WARSAW)
+    events, _, skipped = read(calendar(entry, "UID:2\nDTSTART:20261124T120000Z"))
 
     assert [event.uid for event in events] == ["2"]
     assert [one.reason for one in skipped] == ["This entry is damaged"]
@@ -110,7 +120,7 @@ def test_damaged_entry_does_not_stop_the_others(entry: str) -> None:
 def test_cancelled_event_is_reported() -> None:
     entry = "UID:1\nSUMMARY:Gym\nDTSTART:20261124T120000Z\nSTATUS:CANCELLED"
 
-    _, _, skipped = read_ics(calendar(entry), WARSAW)
+    _, _, skipped = read(calendar(entry))
 
     assert skipped == [SkippedEvent("Gym", date(2026, 11, 24), "It was cancelled")]
 
@@ -139,26 +149,82 @@ def test_repeat_that_orbit_knows(rule: str, expected: Repeat) -> None:
     assert read_one(MONDAY + rule).repeat == expected
 
 
+# --- repeating in a way Orbit can't keep: separate events ---
+
+
 @pytest.mark.parametrize(
-    "rule",
+    ("rule", "second", "count"),
     [
-        "FREQ=MONTHLY;BYDAY=1MO",  # the first Monday of a month
-        "FREQ=MONTHLY;BYMONTHDAY=-1",
-        "FREQ=HOURLY",
-        "FREQ=DAILY;INTERVAL=100",
-        "FREQ=WEEKLY;BYDAY=TU",  # doesn't fit its own first day
-        "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU",  # weeks counted from Sunday
-        "FREQ=DAILY\nRDATE:20270101T100000Z",
+        ("FREQ=MONTHLY;BYDAY=1MO", "2026-10-05 10:00", 27),  # the first Monday of a month
+        ("FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=3", "2026-09-30 10:00", 4),
+        ("FREQ=DAILY;INTERVAL=100", "2026-12-16 10:00", 9),
+        ("FREQ=WEEKLY;BYDAY=TU;COUNT=2", "2026-09-08 10:00", 3),  # and its own first day
+        ("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU;COUNT=4", "2026-09-20 10:00", 4),
+        ("FREQ=DAILY;COUNT=2\nRDATE:20270101T100000Z", "2026-09-08 10:00", 3),
+        ("FREQ=HOURLY;COUNT=5", "2026-09-07 11:00", 5),
     ],
 )
-def test_repeat_that_orbit_does_not_know(rule: str) -> None:
-    assert reason_for(MONDAY + rule) == CANNOT_REPEAT
+def test_unknown_repeat_becomes_separate_events(rule: str, second: str, count: int) -> None:
+    titles, events = split(MONDAY + rule + "\nSUMMARY:Rent\nLOCATION:Bank")
+
+    assert titles == ["Rent"]
+    assert local_starts(events)[:2] == ["2026-09-07 10:00", second]
+    assert len({event.uid for event in events}) == count
+    assert {(event.location, event.repeat) for event in events} == {("Bank", None)}
+    assert events[-1].starts_at < NOW + timedelta(days=731)  # endless ones stop in two years
 
 
-def test_repeat_in_a_timezone_that_changes_the_clock_on_other_days() -> None:
-    entry = "UID:1\nDTSTART;TZID=America/New_York:20260907T100000\nRRULE:FREQ=WEEKLY"
+def test_separate_events_keep_the_hour_and_length_over_the_clock_change() -> None:
+    _, events = split(MONDAY + "FREQ=MONTHLY;BYDAY=1MO\nDURATION:PT90M")
 
-    assert reason_for(entry) == CANNOT_REPEAT
+    assert {start[-5:] for start in local_starts(events)} == {"10:00"}
+    assert {event.ends_at - event.starts_at for event in events if event.ends_at} == {
+        timedelta(minutes=90)
+    }
+
+
+def test_timezone_that_changes_the_clock_on_other_days() -> None:
+    _, events = split("UID:1\nDTSTART;TZID=America/New_York:20261019T100000\nRRULE:FREQ=WEEKLY")
+
+    # between 25 October and 1 November the difference is 5 hours instead of 6
+    assert [start[-5:] for start in local_starts(events)[:3]] == ["16:00", "15:00", "16:00"]
+
+
+def test_several_days_that_repeat() -> None:
+    entry = "UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261025\nRRULE:FREQ=YEARLY"
+
+    _, events = split(entry)
+
+    assert [event.repeat for event in events] == [
+        Repeat("daily", until=date(year, 10, 24)) for year in (2026, 2027, 2028)
+    ]
+
+
+def test_deleted_and_changed_days_of_a_split_series() -> None:
+    series = MONDAY + "FREQ=MONTHLY;BYDAY=1MO;COUNT=5\nEXDATE:20261005T080000Z"
+    moved = "UID:1\nRECURRENCE-ID:20261102T090000Z\nDTSTART:20261103T090000Z\nRRULE:FREQ=DAILY"
+    cancelled = "UID:1\nRECURRENCE-ID:20261207T090000Z\nDTSTART:20261207T090000Z\nSTATUS:CANCELLED"
+
+    _, events = split(moved, series, cancelled)
+
+    assert sorted(local_starts(events)) == [
+        "2026-09-07 10:00",
+        "2026-11-03 10:00",
+        "2027-01-04 10:00",
+    ]
+
+
+def test_series_that_starts_in_the_far_future() -> None:
+    _, events = split("UID:1\nDTSTART:20350101T100000Z\nRRULE:FREQ=MONTHLY;BYDAY=1MO")
+
+    assert len(events) == 24  # two years from its own start, not from now
+
+
+def test_too_many_separate_events() -> None:
+    file = read_ics(calendar(MONDAY + "FREQ=MINUTELY"), WARSAW, NOW)
+
+    assert (file.events, file.split) == ([], [])
+    assert [one.reason for one in file.skipped] == ["It repeats too many times"]
 
 
 def test_birthday_without_a_year_as_apple_writes_it() -> None:
@@ -166,12 +232,6 @@ def test_birthday_without_a_year_as_apple_writes_it() -> None:
 
     assert (event.all_day, event.repeat) == (True, Repeat("yearly"))
     assert event.starts_at.astimezone(WARSAW).date() == date(1604, 5, 12)
-
-
-def test_several_days_that_repeat() -> None:
-    entry = "UID:1\nDTSTART;VALUE=DATE:20261023\nDTEND;VALUE=DATE:20261025\nRRULE:FREQ=YEARLY"
-
-    assert reason_for(entry) == "It takes several days and repeats"
 
 
 def test_deleted_day_is_the_local_one() -> None:
@@ -190,20 +250,51 @@ def test_changed_and_cancelled_occurrences() -> None:
     )
 
     # the order in the file doesn't matter
-    [event], _, skipped = read_ics(calendar(moved, MONDAY + "FREQ=WEEKLY", cancelled), WARSAW)
+    [event], _, skipped = read(calendar(moved, MONDAY + "FREQ=WEEKLY", cancelled))
 
     assert event.skipped_days == [date(2026, 9, 14), date(2026, 9, 21)]
     assert [change.title for change in event.changes] == ["Moved"]
     assert skipped == []
 
 
-def test_changed_occurrence_stays_when_its_series_can_not_be_imported() -> None:
+def test_changed_occurrence_without_its_series_in_the_file() -> None:
     moved = "UID:1\nRECURRENCE-ID:20260914T080000Z\nDTSTART:20260915T080000Z"
 
-    [event], _, skipped = read_ics(calendar(MONDAY + "FREQ=MONTHLY;BYDAY=1MO", moved), WARSAW)
+    [event], _, _ = read(calendar(moved))
 
     assert event.uid == "1/2026-09-14"
-    assert len(skipped) == 1
+
+
+# --- notes ---
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("DESCRIPTION:", None),
+        ("DESCRIPTION:Room 5\\nTake a laptop", "Room 5\nTake a laptop"),
+        ("DESCRIPTION:2 < 3 & 5 > 4", "2 < 3 & 5 > 4"),
+        ("DESCRIPTION:<b>Tom &amp\\; Ola</b><br>Room 5", "Tom & Ola\nRoom 5"),
+        ('DESCRIPTION:<a href="https://a.pl">Join</a>', "Join (https://a.pl)"),
+        ('DESCRIPTION:<a href="https://a.pl">https://a.pl</a>', "https://a.pl"),
+        ("URL:https://a.pl", "https://a.pl"),
+        ("DESCRIPTION:See https://a.pl\nURL:https://a.pl", "See https://a.pl"),
+        (
+            "DESCRIPTION:x\nATTENDEE;CN=Ola K:mailto:ola@a.pl\nATTENDEE:mailto:jan@a.pl",
+            "x\n\nGuests: Ola K, jan@a.pl",
+        ),
+    ],
+)
+def test_notes(lines: str, expected: str | None) -> None:
+    assert read_one("UID:1\nDTSTART:20261124T120000Z\n" + lines).notes == expected
+    [task] = read(tasks_file("UID:1\n" + lines))[1]
+    assert task.notes == expected
+
+
+def test_very_long_notes_are_cut() -> None:
+    notes = read_one("UID:1\nDTSTART:20261124T120000Z\nDESCRIPTION:" + "x" * 30_000).notes
+
+    assert notes == "x" * 20_000
 
 
 def test_location_and_category() -> None:
@@ -251,7 +342,7 @@ def tasks_file(*entries: str) -> str:
     ],
 )
 def test_task(entry: str, expected: ImportedTask) -> None:
-    assert read_ics(tasks_file(entry), WARSAW) == ([], [expected], [])
+    assert read(tasks_file(entry)) == ([], [expected], [])
 
 
 @pytest.mark.parametrize(
@@ -262,7 +353,7 @@ def test_task(entry: str, expected: ImportedTask) -> None:
     ],
 )
 def test_task_that_can_not_be_imported(entry: str, reason: str) -> None:
-    _, tasks, [skipped] = read_ics(tasks_file(entry), WARSAW)
+    _, tasks, [skipped] = read(tasks_file(entry))
 
     assert (tasks, skipped.reason) == ([], reason)
 
@@ -291,8 +382,8 @@ def test_import_shows_in_the_calendar_and_can_be_repeated(client: TestClient) ->
     second = send(client, file)
 
     broken = {"title": "Broken", "day": None, "reason": "This entry is damaged"}
-    assert first == {"added": 1, "already_there": 1, "skipped": [broken]}
-    assert second == {"added": 0, "already_there": 2, "skipped": [broken]}
+    assert first == {"added": 1, "already_there": 1, "skipped": [broken], "split": []}
+    assert second == {"added": 0, "already_there": 2, "skipped": [broken], "split": []}
     assert titles(client, "2026-09-07", "2026-09-13") == ["Lunch"]
 
 
@@ -349,7 +440,7 @@ def test_tasks_and_locations_are_saved(client: TestClient) -> None:
     file = tasks_file("UID:pay\nSUMMARY:Pay\nDUE;VALUE=DATE:20260910", done)
 
     assert send(client, file)["added"] == 2
-    assert send(client, file) == {"added": 0, "already_there": 2, "skipped": []}
+    assert send(client, file) == {"added": 0, "already_there": 2, "skipped": [], "split": []}
     send(client, calendar(LUNCH + "\nLOCATION:Cafe"))
 
     tasks = {task["title"]: task for task in client.get("/api/items/without-hours").json()}
@@ -363,7 +454,7 @@ def test_event_and_task_with_the_same_uid(client: TestClient) -> None:
     start = both.rindex("BEGIN:VEVENT")
     file = both[:start] + both[start:].replace("VEVENT", "VTODO")
 
-    assert send(client, file) == {"added": 1, "already_there": 1, "skipped": []}
+    assert send(client, file) == {"added": 1, "already_there": 1, "skipped": [], "split": []}
 
 
 def test_categories_from_the_file(client: TestClient) -> None:
@@ -387,3 +478,15 @@ def test_categories_from_the_file(client: TestClient) -> None:
     names = {item["title"]: item["category"]["name"] for item in items}
     assert names == {"Mine": work["name"], "New": "Sport", "New too": "Sport", "None": "Old"}
     assert [one["name"] for one in client.get("/api/categories").json()] == ["Old", "Sport", "Work"]
+
+
+def test_split_series_and_notes_are_saved_once(client: TestClient) -> None:
+    rent = MONDAY + "FREQ=MONTHLY;BYDAY=1MO;COUNT=3\nSUMMARY:Rent\nDESCRIPTION:Account 12"
+
+    first, second = send(client, calendar(rent)), send(client, calendar(rent))
+
+    assert first == {"added": 3, "already_there": 0, "skipped": [], "split": ["Rent"]}
+    assert second == {"added": 0, "already_there": 3, "skipped": [], "split": ["Rent"]}
+    params = {"first_day": "2026-10-05", "last_day": "2026-10-05"}
+    [item] = client.get("/api/items", params=params).json()
+    assert (item["title"], item["notes"], item["repeat"]) == ("Rent", "Account 12", None)

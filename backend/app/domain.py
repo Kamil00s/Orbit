@@ -4,10 +4,11 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
+from html import unescape
 from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
-from dateutil.rrule import rrulestr
+from dateutil.rrule import rrule, rruleset, rrulestr
 from icalendar import Calendar, Event, Todo, vRecur
 
 
@@ -536,6 +537,7 @@ class IcsEntry:
     start: datetime | date
     end: datetime | None = None
     location: str | None = None
+    notes: str | None = None
 
 
 def to_ics(entries: list[IcsEntry], now: datetime) -> str:
@@ -557,6 +559,10 @@ def to_ics(entries: list[IcsEntry], now: datetime) -> str:
             lines.append(f"DTEND{ics_time(entry.end)}")
         if entry.location is not None:
             lines.append(f"LOCATION:{ics_text(entry.location)}")
+        if entry.notes is not None:
+            # in the file a new line is written as two characters: \\ and n
+            notes = "\\n".join(ics_text(line) for line in entry.notes.splitlines())
+            lines.append(f"DESCRIPTION:{notes}")
         lines += [f"SUMMARY:{ics_text(entry.title)}", "END:VEVENT"]
     lines.append("END:VCALENDAR")
     # The standard wants Windows line endings, also after the last line
@@ -601,6 +607,9 @@ DAMAGED = "This entry is damaged"
 LONGEST_TITLE = 500
 LONGEST_LOCATION = 200
 LONGEST_CATEGORY = 100
+LONGEST_NOTES = 20_000
+SPLIT_AHEAD = timedelta(days=730)  # two years: how far we write out what can't be a series
+MOST_SEPARATE = 5000  # events made from one series; more would only slow the calendar down
 
 
 @dataclass(frozen=True)
@@ -614,6 +623,7 @@ class ImportedEvent:
     all_day: bool
     repeat: Repeat | None
     location: str | None = None
+    notes: str | None = None
     category: str | None = None  # its name in the file
     skipped_days: list[date] = field(default_factory=list)
     # occurrences changed on their own; in Orbit they are separate items
@@ -630,6 +640,7 @@ class ImportedTask:
     is_done: bool
     completed_at: datetime | None  # can be empty also when it's done: not every app writes it
     category: str | None = None
+    notes: str | None = None
 
 
 @dataclass(frozen=True)
@@ -641,13 +652,25 @@ class SkippedEvent:
     reason: str
 
 
+@dataclass(frozen=True)
+class CalendarFile:
+    """Everything we read from the file."""
+
+    events: list[ImportedEvent]
+    tasks: list[ImportedTask]
+    skipped: list[SkippedEvent]
+    split: list[str]  # titles of series written out as separate events
+
+
 class CannotImport(Exception):
     """Orbit has no way to keep this event. The text is the reason shown to the user."""
 
 
-def read_ics(
-    text: str, timezone: ZoneInfo
-) -> tuple[list[ImportedEvent], list[ImportedTask], list[SkippedEvent]]:
+class CannotRepeat(Exception):
+    """Orbit can't keep this event as a series, but it can keep each time separately."""
+
+
+def read_ics(text: str, timezone: ZoneInfo, now: datetime) -> CalendarFile:
     """Everything from the file: what can be imported, and what can't. ValueError = not a
     calendar file at all."""
     calendars = Calendar.from_ical(text, multiple=True)
@@ -658,6 +681,7 @@ def read_ics(
     ]
     events: list[ImportedEvent] = []
     skipped: list[SkippedEvent] = []
+    split: list[str] = []
 
     # A changed occurrence is a separate entry with the uid of its series and RECURRENCE-ID:
     # the moment when it was supposed to happen. We need them before we read the series.
@@ -673,7 +697,20 @@ def read_ics(
     for entry in entries:
         if "RECURRENCE-ID" in entry:
             continue
-        event = read_event(entry, timezone)
+        try:
+            event = read_event(entry, timezone)
+        except CannotRepeat:
+            # A cancelled occurrence is only a day to leave out. The other changed ones stay
+            # in `changes`, so below they become ordinary events.
+            changed = changes.pop(ics_uid(entry), [])
+            separate = split_series(entry, {day for day, _ in changed}, timezone, now)
+            if isinstance(separate, SkippedEvent):
+                skipped.append(separate)
+            else:
+                events += separate
+                split.append(ics_title(entry))
+            changes[ics_uid(entry)] = [one for one in changed if not is_cancelled(one[1])]
+            continue
         if isinstance(event, SkippedEvent):
             skipped.append(event)
         else:
@@ -697,7 +734,7 @@ def read_ics(
                 skipped.append(task)
             else:
                 tasks.append(task)
-    return events, tasks, skipped
+    return CalendarFile(events, tasks, skipped, split)
 
 
 def read_task(entry: Todo, timezone: ZoneInfo) -> ImportedTask | SkippedEvent:
@@ -715,7 +752,56 @@ def read_task(entry: Todo, timezone: ZoneInfo) -> ImportedTask | SkippedEvent:
     if entry.rrules:
         return SkippedEvent(title, day, "Tasks don't repeat in Orbit")
     is_done = completed_at is not None or str(entry.get("STATUS", "")).upper() == "COMPLETED"
-    return ImportedTask(ics_uid(entry), title, day, is_done, completed_at, ics_category(entry))
+    category, notes = ics_category(entry), ics_notes(entry)
+    return ImportedTask(ics_uid(entry), title, day, is_done, completed_at, category, notes)
+
+
+def split_series(
+    entry: Event, changed_days: set[date], timezone: ZoneInfo, now: datetime
+) -> list[ImportedEvent] | SkippedEvent:
+    """Every time of a repeating event as a separate one, at most two years ahead.
+
+    For rules that Orbit doesn't know, like "the first Monday of a month".
+    """
+    first = single_event(entry, timezone)
+    start = with_timezone(entry.start, timezone)
+    first_day = local_day(start, timezone)
+    left_out = {*first.skipped_days, *changed_days}
+    last_moment = max(now, start) + SPLIT_AHEAD
+
+    events: list[ImportedEvent] = []
+    for moment in all_times(entry, start, timezone):
+        if moment > last_moment:
+            break
+        if len(events) == MOST_SEPARATE:
+            return SkippedEvent(first.title, first_day, "It repeats too many times")
+        day = local_day(moment, timezone)
+        if day in left_out:
+            continue
+        starts_at = moment.astimezone(UTC)
+        ends_at = None if first.ends_at is None else starts_at + (first.ends_at - first.starts_at)
+        repeat = first.repeat
+        if repeat is not None and repeat.until is not None:  # several days: they move together
+            repeat = replace(repeat, until=day + (repeat.until - first_day))
+        uid = f"{first.uid}/{starts_at:%Y%m%dT%H%M%S}"
+        events.append(
+            replace(
+                first, uid=uid, starts_at=starts_at, ends_at=ends_at, repeat=repeat, skipped_days=[]
+            )
+        )
+    return events
+
+
+def all_times(entry: Event, start: datetime, timezone: ZoneInfo) -> rruleset:
+    """When it happens, in order and without repetitions: the first time, its rules, and
+    extra days from outside the rules. Worked out one by one, because it can be endless."""
+    times = rruleset()
+    times.rdate(start)
+    for rule in entry.rrules:
+        times.rrule(ics_rule(vRecur(rule), start, timezone))
+    for extra, _end in entry.rdates:
+        times.rdate(with_timezone(extra, timezone))
+    return times
 
 
 def add_changes(
@@ -735,39 +821,52 @@ def add_changes(
 
 
 def read_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent | SkippedEvent:
+    """CannotRepeat goes through: only a whole series can be split, see read_ics."""
     title = ics_title(entry)
     day = None
     try:
         day = local_day(entry.start, timezone)
-        return convert_event(entry, title, timezone)
+        return convert_event(entry, timezone)
     except CannotImport as error:
         return SkippedEvent(title, day, str(error))
     except (ValueError, OverflowError):  # what icalendar and datetime raise for wrong values
         return SkippedEvent(title, day, DAMAGED)
 
 
-def convert_event(entry: Event, title: str, timezone: ZoneInfo) -> ImportedEvent:
+def convert_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent:
     if is_cancelled(entry):
         raise CannotImport("It was cancelled")
+    event = single_event(entry, timezone)
+    if "RECURRENCE-ID" in entry:  # one changed occurrence never repeats on its own
+        return event
+    repeat = read_repeat(entry, with_timezone(entry.start, timezone), timezone)
+    if repeat is None:
+        return event
+    if event.repeat is not None:  # already used for its several days
+        raise CannotRepeat()
+    return replace(event, repeat=repeat)
+
+
+def single_event(entry: Event, timezone: ZoneInfo) -> ImportedEvent:
+    """The event as if it didn't repeat."""
     # .end is worked out by the library, also when the file has a duration instead of an end
     start, end = with_timezone(entry.start, timezone), with_timezone(entry.end, timezone)
     all_day = not isinstance(entry.start, datetime)
-    repeat = read_repeat(entry, start, timezone)
+    repeat = None
     if all_day:
         last_day = end.date() - timedelta(days=1)  # the file gives the day after the last one
         if last_day > start.date():
-            if repeat is not None:
-                raise CannotImport("It takes several days and repeats")
             # an all-day event takes one day in Orbit, so a holiday is a day repeated daily
             repeat = Repeat("daily", until=last_day)
     return ImportedEvent(
         uid=ics_uid(entry),
-        title=title,
+        title=ics_title(entry),
         starts_at=start.astimezone(UTC),
         ends_at=end.astimezone(UTC) if end > start and not all_day else None,
         all_day=all_day,
         repeat=repeat,
         location=one_line(entry.get("LOCATION"), LONGEST_LOCATION),
+        notes=ics_notes(entry),
         category=ics_category(entry),
         skipped_days=[local_day(moment, timezone) for moment in entry.exdates],
     )
@@ -777,46 +876,52 @@ def read_repeat(entry: Event, start: datetime, timezone: ZoneInfo) -> Repeat | N
     """The rule from the file as our Repeat, which knows much less than the standard.
 
     We don't analyze every option of the standard. We build the closest Repeat and check
-    if it gives the same days as the original rule. If not, we can't import it.
+    if it gives the same days as the original rule. If not, it can't be a series here.
     """
     if not entry.rrules and not entry.rdates:
         return None
-    cannot = CannotImport("It repeats in a way Orbit doesn't support")
     if len(entry.rrules) != 1 or entry.rdates:  # rdates = extra days outside the rule
-        raise cannot
+        raise CannotRepeat()
     rule = vRecur(entry.rrules[0])  # like {"FREQ": ["WEEKLY"], "BYDAY": ["MO", "WE"]}
-    if "UNTIL" in rule:
-        until = rule["UNTIL"][0]
-        if not isinstance(until, datetime):  # a plain date: that whole day is included
-            until = datetime.combine(until, time.max)
-        rule["UNTIL"] = [with_timezone(until, timezone).astimezone(UTC)]  # dateutil needs UTC
-    text = rule.to_ical().decode()  # type: ignore[no-untyped-call]  # back to "FREQ=WEEKLY;..."
-    original = rrulestr(text, dtstart=start)
+    original = ics_rule(rule, start, timezone)
 
     found = [name for name in FREQUENCIES if name.upper() == rule["FREQ"][0]]
     if not found:
-        raise cannot
+        raise CannotRepeat()
     until_day = None
     if "UNTIL" in rule or "COUNT" in rule:  # COUNT = "10 times"; we keep only the last day
         moments = list(original)
         if not moments:
-            raise cannot
+            raise CannotRepeat()
         until_day = local_day(moments[-1], timezone)
     codes = rule.get("BYDAY", [WEEKDAY_CODES[start.weekday()]]) if found[0] == "weekly" else []
     try:
         weekdays = tuple(sorted({WEEKDAY_CODES.index(code) for code in codes}))
         repeat = Repeat(found[0], rule.get("INTERVAL", [1])[0], weekdays, until_day)
     except ValueError:  # e.g. every 100 days
-        raise cannot from None
+        raise CannotRepeat() from None
 
     slot = TimeSlot(start, start + CHECKED_TIME)
     ours = Series(start, None, repeat, [], timezone).occurrences_in(slot)
     theirs = [one for one in original.between(slot.start, slot.end, inc=True) if one in slot]
     if [one.starts_at for one in ours] != theirs:
-        raise cannot
+        raise CannotRepeat()
     if not repeat.allows_start_on(local_day(start, timezone)):
-        raise cannot
+        raise CannotRepeat()
     return repeat
+
+
+def ics_rule(rule: vRecur, start: datetime, timezone: ZoneInfo) -> rrule:
+    """The rule from the file as an object that can tell when it happens."""
+    if "UNTIL" in rule:
+        until = rule["UNTIL"][0]
+        if not isinstance(until, datetime):  # a plain date: that whole day is included
+            until = datetime.combine(until, time.max)
+        rule["UNTIL"] = [with_timezone(until, timezone).astimezone(UTC)]  # dateutil needs UTC
+    text = rule.to_ical().decode()  # type: ignore[no-untyped-call]  # back to "FREQ=WEEKLY;..."
+    parsed = rrulestr(text, dtstart=start)
+    assert isinstance(parsed, rrule)  # only for mypy: one rule never makes a set of rules
+    return parsed
 
 
 def one_line(text: object, longest: int) -> str | None:
@@ -828,6 +933,37 @@ def one_line(text: object, longest: int) -> str | None:
 
 def ics_title(entry: Event | Todo) -> str:
     return one_line(entry.get("SUMMARY"), LONGEST_TITLE) or NO_TITLE
+
+
+def ics_notes(entry: Event | Todo) -> str | None:
+    """The description. Orbit has no fields for a link and for guests without an account,
+    so they are added below it instead of being lost."""
+    parts = [without_html(str(entry.get("DESCRIPTION", ""))).strip()]
+    link = str(entry.get("URL", "")).strip()
+    if link not in parts[0]:  # an empty text is "in" every text, so no link adds nothing
+        parts.append(link)
+    # each guest is an address like "mailto:ola@example.com", often with a name next to it
+    guests = [
+        str(guest.params.get("CN") or guest.removeprefix("mailto:")) for guest in entry.attendees
+    ]
+    if guests:
+        parts.append("Guests: " + ", ".join(guests))
+    return "\n\n".join(part for part in parts if part)[:LONGEST_NOTES].strip() or None
+
+
+def without_html(text: str) -> str:
+    """Google writes descriptions as a web page: "<b>Room</b> 5<br>". Other text stays as it is."""
+    if not re.search(r"</?(a|b|br|div|i|li|ol|p|span|u|ul)\b[^>]*>", text, re.I):
+        return text
+    # a link: keep the address too, unless it is the same as the text
+    text = re.sub(
+        r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>',
+        lambda link: link[2] if link[1] == link[2] else f"{link[2]} ({link[1]})",
+        text,
+        flags=re.I | re.S,
+    )
+    text = re.sub(r"<br\s*/?>|</(p|div|li)>", "\n", text, flags=re.I)
+    return unescape(re.sub(r"</?[a-z][^>]*>", "", text, flags=re.I))  # unescape: &amp; -> &
 
 
 def ics_category(entry: Event | Todo) -> str | None:

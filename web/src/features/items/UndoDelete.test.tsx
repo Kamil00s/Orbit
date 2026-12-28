@@ -18,6 +18,7 @@ const TASK: DayItem = {
   category: null,
   due_at: null,
   completed_at: null,
+  notes: null,
   created_at: '2026-11-17T10:00:00Z',
 }
 

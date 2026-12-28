@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { Item, TimedItem } from '../../api/client'
 import { hoursNote, hoursText, isDone, itemsDueOn, itemsWithoutHour } from './itemTime'
 
-const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
 const UNDATED: Item = { ...BASE, type: 'task', due_at: null, completed_at: null }
 const DUE: Item = { ...BASE, type: 'task', due_at: '2026-11-24', completed_at: null }
 const EVENT: TimedItem = {

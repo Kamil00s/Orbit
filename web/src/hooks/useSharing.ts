@@ -35,7 +35,15 @@ export function useConnectedPeople(): User[] {
 
 /** Someone else's event in the shape the calendar draws, with a note whose it is. */
 function toTimedItem(event: SharedEvent, owner: User): TimedItem {
-  return { ...event, category: null, repeat: null, guests: [], invited_by: null, sharedBy: owner }
+  return {
+    ...event,
+    category: null,
+    notes: null, // private: only guests see them
+    repeat: null,
+    guests: [],
+    invited_by: null,
+    sharedBy: owner,
+  }
 }
 
 /**

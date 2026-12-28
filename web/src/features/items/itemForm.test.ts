@@ -21,6 +21,7 @@ test('title alone makes a task without a date', () => {
     type: 'task',
     title: 'x',
     category_id: null,
+    notes: null,
     due_at: null,
   })
 })
@@ -32,6 +33,7 @@ test('clicked day becomes the due day', () => {
     type: 'task',
     title: 'x',
     category_id: null,
+    notes: null,
     due_at: '2026-11-24',
   })
 })
@@ -41,6 +43,7 @@ test('clicked hour becomes the start in UTC; the end stays empty', () => {
     type: 'event',
     title: 'Lecture',
     category_id: null,
+    notes: null,
     starts_at: '2026-11-24T09:00:00.000Z',
     ends_at: null,
     all_day: false,
@@ -70,12 +73,13 @@ test('hours typed before changing the type to a task are not sent', () => {
     type: 'task',
     title: 'Lecture',
     category_id: null,
+    notes: null,
     due_at: '2026-11-24',
   })
 })
 
 // Opening an item and saving it without changes must send back exactly what it had
-const BASE = { id: 1, title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
 const UNIVERSITY = { id: 7, name: 'University', color: 'blue' }
 const DAY = { ...BASE, completed_at: null }
 const EVENT = {
@@ -186,6 +190,7 @@ test('a copy of a task without a day', () => {
     type: 'task',
     title: 'x',
     category_id: null,
+    notes: null,
     due_at: null,
   })
 })
@@ -219,6 +224,16 @@ test('editing an all-day event without changes keeps it; the hours are empty', (
 
   expect(form).toMatchObject({ day: '2026-11-24', allDay: true, startTime: '', endTime: '' })
   expect(buildItem(form)).toMatchObject({ starts_at: birthday.starts_at, all_day: true })
+})
+
+test('editing without changes keeps the notes, also of a task; only spaces mean no notes', () => {
+  const task: Item = { ...DAY, type: 'task', due_at: null, notes: 'Room 5\nLaptop' }
+
+  expect(copyOf(task)).toMatchObject({ notes: 'Room 5\nLaptop' })
+  expect(buildItem({ ...formForItem(task), type: 'event', day: '2026-11-24', startTime: '10:00' })).toMatchObject({
+    notes: 'Room 5\nLaptop',
+  })
+  expect(buildItem({ ...formForItem(task), notes: ' \n ' })).toMatchObject({ notes: null })
 })
 
 test('editing without changes keeps the location; cleared text means no location', () => {

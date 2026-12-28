@@ -30,6 +30,7 @@ const INVITATION: TimedItem = {
   occurrence_day: null,
   all_day: false,
   location: null,
+  notes: null,
   created_at: '2026-11-24T10:00:00Z',
 }
 const WINDOW = { onClose: vi.fn(), isSaving: false, errorMessage: null }
@@ -130,4 +131,11 @@ test('location of an event is shown to other people', () => {
 
   render(<WaitingDialog title="Invitations" events={[event]} onAccept={vi.fn()} onDecline={vi.fn()} {...WINDOW} />)
   expect(screen.getByText('Cafe & Bar')).toBeDefined()
+})
+
+test('a guest sees the notes', () => {
+  const event = { ...INVITATION, notes: 'Code 1234' }
+  render(<SharedEventDialog event={event} note="" action={null} {...WINDOW} />)
+
+  expect(screen.getByText('Code 1234')).toBeDefined()
 })

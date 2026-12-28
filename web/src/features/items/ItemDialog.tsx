@@ -109,6 +109,15 @@ export function ItemDialog({
               onChange={(guestIds) => change({ guestIds })}
             />
           )}
+          <textarea
+            className="input item-form__notes"
+            value={form.notes}
+            onChange={(event) => change({ notes: event.target.value })}
+            placeholder="Notes"
+            aria-label="Notes"
+            rows={2}
+            maxLength={20000}
+          />
           {errorMessage && <p className="status status--error">{errorMessage}</p>}
           <div className="dialog__actions">
             <button className="button" type="submit" disabled={isSaving}>

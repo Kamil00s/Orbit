@@ -11,6 +11,7 @@ const TASK: DayItem = {
   category: { id: 7, name: 'Home', color: 'blue' },
   due_at: '2026-11-25',
   completed_at: null,
+  notes: null,
   created_at: '2026-11-17T10:00:00Z',
 }
 

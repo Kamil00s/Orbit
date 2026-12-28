@@ -13,6 +13,7 @@ export type ItemForm = {
   startTime: string // 10:00
   endTime: string
   location: string
+  notes: string
   frequency: Frequency | '' // how it repeats; empty = it doesn't
   interval: string // 2 = every second week
   weekdays: number[] // 0 = Monday
@@ -29,6 +30,7 @@ export const EMPTY_FORM: ItemForm = {
   startTime: '',
   endTime: '',
   location: '',
+  notes: '',
   frequency: '',
   interval: '1',
   weekdays: [],
@@ -63,6 +65,7 @@ export function formForItem(item: Item): ItemForm {
     type: item.type,
     title: item.title,
     categoryId: item.category === null ? '' : String(item.category.id),
+    notes: item.notes ?? '',
   }
   if (!isTimed(item)) return { ...form, day: item.due_at ?? '' }
 
@@ -120,6 +123,7 @@ export function buildItem(form: ItemForm): ItemCreate {
   const common = {
     title: form.title.trim(),
     category_id: form.categoryId === '' ? null : Number(form.categoryId),
+    notes: textOrNull(form.notes),
   }
   if (form.type !== 'event') {
     return { ...common, type: form.type, due_at: form.day === '' ? null : form.day }
@@ -128,7 +132,7 @@ export function buildItem(form: ItemForm): ItemCreate {
     ...common,
     type: form.type,
     ...buildTimes(form),
-    location: buildLocation(form),
+    location: textOrNull(form.location),
     repeat: buildRepeat(form),
     guest_ids: form.guestIds,
   }
@@ -142,9 +146,9 @@ export function copyOf(item: Item): ItemCreate {
   return { ...data, starts_at: item.starts_at, ends_at: item.ends_at }
 }
 
-function buildLocation(form: ItemForm): string | null {
-  const location = form.location.trim()
-  return location === '' ? null : location
+/** The API wants null, not an empty text, when there is nothing. */
+function textOrNull(text: string): string | null {
+  return text.trim() === '' ? null : text.trim()
 }
 
 /** Local hours become UTC here (toISOString). */

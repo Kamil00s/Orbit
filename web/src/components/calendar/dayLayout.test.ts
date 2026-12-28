@@ -21,6 +21,7 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     location: null,
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
+    notes: null,
     created_at: '2026-11-17T10:00:00Z',
   }
 }
@@ -125,6 +126,7 @@ function task(id: number, day: string | null): Item {
     category: null,
     due_at: day,
     completed_at: null,
+    notes: null,
     created_at: '2026-11-17T10:00:00Z',
   }
 }

@@ -560,6 +560,8 @@ export interface components {
             title: string;
             /** Category Id */
             category_id?: number | null;
+            /** Notes */
+            notes?: string | null;
             /**
              * Type
              * @constant
@@ -592,6 +594,8 @@ export interface components {
             title: string;
             /** Category Id */
             category_id?: number | null;
+            /** Notes */
+            notes?: string | null;
             /**
              * Type
              * @constant
@@ -613,6 +617,8 @@ export interface components {
             /** Title */
             title: string;
             category: components["schemas"]["CategoryRead"] | null;
+            /** Notes */
+            notes: string | null;
             /**
              * Created At
              * Format: date-time
@@ -682,6 +688,8 @@ export interface components {
             added: number;
             /** Already There */
             already_there: number;
+            /** Split */
+            split: string[];
             /** Skipped */
             skipped: components["schemas"]["SkippedEventRead"][];
         };
@@ -770,7 +778,7 @@ export interface components {
         };
         /**
          * SharedEventRead
-         * @description An event in someone else's calendar. Only what the viewer needs, no category.
+         * @description An event in someone else's calendar. Only what the viewer needs: no category or notes.
          */
         SharedEventRead: {
             /** Id */
@@ -819,6 +827,8 @@ export interface components {
             title: string;
             /** Category Id */
             category_id?: number | null;
+            /** Notes */
+            notes?: string | null;
             /**
              * Type
              * @default task
@@ -835,6 +845,8 @@ export interface components {
             /** Title */
             title: string;
             category: components["schemas"]["CategoryRead"] | null;
+            /** Notes */
+            notes: string | null;
             /**
              * Created At
              * Format: date-time

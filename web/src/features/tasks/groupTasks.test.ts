@@ -13,6 +13,7 @@ function task(id: number, dueAt: string | null, completedAt: string | null = nul
     category: null,
     due_at: dueAt,
     completed_at: completedAt,
+    notes: null,
     created_at: '2026-11-17T10:00:00Z',
   }
 }

@@ -191,6 +191,7 @@ class ImportResult:
     added: int
     already_there: int
     skipped: list[SkippedEvent]
+    split: list[str]
 
 
 # TypeAdapter: lets us use Pydantic on a type that isn't a class, here "one of these schemas"
@@ -270,9 +271,10 @@ class ItemService:
         self._check_category(category_id)
         try:
             # Postgres can't store the character \0 in a text
-            events, tasks, skipped = read_ics(content.replace("\0", ""), self.timezone)
+            file = read_ics(content.replace("\0", ""), self.timezone, self.now())
         except ValueError:
             raise NotACalendarFile() from None
+        events, tasks = file.events, file.tasks
 
         known = repository.list_external_uids(self.session, self.user.id)
         # a dict keeps one event for each uid, also when the file repeats it
@@ -302,7 +304,8 @@ class ItemService:
                 changes.append(item)
         repository.add_items(self.session, changes)
         self.session.commit()
-        return ImportResult(len(items), len(events) + len(tasks) - len(items), skipped)
+        already_there = len(events) + len(tasks) - len(items)
+        return ImportResult(len(items), already_there, file.skipped, file.split)
 
     def _categories_named(self, names: list[str | None]) -> dict[str | None, int | None]:
         """Id for every name from the file. Categories that don't exist yet are created."""
@@ -326,6 +329,7 @@ class ItemService:
             owner_id=self.user.id,
             type="task",
             title=task.title,
+            notes=task.notes,
             due_at=task.due_at,
             completed_at=(task.completed_at or self.now()) if task.is_done else None,
             category_id=category_id,
@@ -340,6 +344,7 @@ class ItemService:
             ends_at=event.ends_at,
             all_day=event.all_day,
             location=event.location,
+            notes=event.notes,
             rrule=None if event.repeat is None else str(event.repeat),
             skipped_days=event.skipped_days,
             category_id=category_id,
@@ -421,6 +426,7 @@ class ItemService:
         item.type = fields["type"]
         item.title = fields["title"]
         item.category_id = fields["category_id"]
+        item.notes = fields["notes"]
         # .get() gives None when the type doesn't have this field: an event changed into
         # a task loses its hours instead of keeping hidden ones
         item.starts_at = fields.get("starts_at")
@@ -643,11 +649,13 @@ def ics_entry(item: Item | EventRead, timezone: ZoneInfo) -> IcsEntry | None:
         uid = f"{item.id}{day}@orbit"
         if item.all_day:  # a plain date in the file means "all day"
             day_only = item.starts_at.astimezone(timezone).date()
-            return IcsEntry(uid, item.title, day_only, location=item.location)
-        return IcsEntry(uid, item.title, item.starts_at, item.ends_at, item.location)
+            return IcsEntry(uid, item.title, day_only, None, item.location, item.notes)
+        return IcsEntry(
+            uid, item.title, item.starts_at, item.ends_at, item.location, item.notes
+        )
     if isinstance(item, EventRead) or item.due_at is None or item.completed_at is not None:
         return None
-    return IcsEntry(f"{item.id}@orbit", item.title, item.due_at)
+    return IcsEntry(f"{item.id}@orbit", item.title, item.due_at, notes=item.notes)
 
 
 class FeedService:

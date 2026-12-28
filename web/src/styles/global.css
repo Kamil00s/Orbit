@@ -232,6 +232,21 @@ body {
   font-weight: 500;
 }
 
+/* grows with the text, up to a point; browsers that can't do it show a scrollbar */
+.item-form__notes {
+  field-sizing: content;
+  min-height: 64px;
+  max-height: 20vh;
+  resize: vertical;
+}
+
+.event-notes {
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line; /* keeps the lines as they were typed */
+}
+
 /* rows that belong together: when, where, with whom */
 .form-card {
   padding: 0 12px;

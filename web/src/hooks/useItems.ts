@@ -57,11 +57,13 @@ function sendUpdate({ item, data, scope }: Update): Promise<Item> {
 }
 
 /** A task that is becoming an event: what they have in common, and nothing more yet. */
-function newEvent({ id, title, category, created_at }: DayItem): Omit<TimedItem, 'starts_at'> {
+function newEvent(task: DayItem): Omit<TimedItem, 'starts_at'> {
+  const { id, title, category, notes, created_at } = task
   return {
     id,
     title,
     category,
+    notes,
     created_at,
     type: 'event',
     ends_at: null,
@@ -77,12 +79,13 @@ function newEvent({ id, title, category, created_at }: DayItem): Omit<TimedItem,
 /** How the item will look after the change. An event changed into a task waits for the server. */
 export function applyChange(item: Item, data: ItemCreate): Item {
   if ('starts_at' in data) {
-    const { title, starts_at, ends_at = null, all_day = false, location = null } = data
+    const { title, starts_at, ends_at = null, all_day = false } = data
+    const { location = null, notes = null } = data
     const event = isTimed(item) ? item : newEvent(item)
-    return { ...event, title, starts_at, ends_at, all_day, location }
+    return { ...event, title, starts_at, ends_at, all_day, location, notes }
   }
   if (!isTimed(item)) {
-    return { ...item, title: data.title, due_at: data.due_at ?? null }
+    return { ...item, title: data.title, notes: data.notes ?? null, due_at: data.due_at ?? null }
   }
   return item
 }

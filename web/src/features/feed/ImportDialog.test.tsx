@@ -58,19 +58,22 @@ test('shows what was added and what was not', () => {
   renderDialog({
     added: 120,
     already_there: 3,
+    split: ['Rent', 'Board meeting'],
     skipped: [{ title: 'Board games', day: '2026-11-24', reason: 'It was cancelled' }],
   })
 
   expect(screen.getByText('Added: 120')).toBeDefined()
   expect(screen.getByText(/left as they are: 3/)).toBeDefined()
+  expect(screen.getByText(/separate event/).textContent).toContain('Rent, Board meeting')
   expect(screen.getByText(/Board games \(2026-11-24\)/).textContent).toContain('It was cancelled')
 })
 
 test('says nothing about skipped events when there are none', () => {
-  renderDialog({ added: 0, already_there: 0, skipped: [] })
+  renderDialog({ added: 0, already_there: 0, split: [], skipped: [] })
 
   expect(screen.getByText('Added: 0')).toBeDefined()
   expect(screen.queryByText(/Not imported/)).toBeNull()
+  expect(screen.queryByText(/separate event/)).toBeNull()
 })
 
 test('shows an error', () => {

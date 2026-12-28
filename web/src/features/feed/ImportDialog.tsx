@@ -52,8 +52,8 @@ export function ImportDialog({
           }}
         >
           <p className="status">
-            Choose an .ics file. In Apple Calendar on a Mac: File → Export → Export. Notes, guests
-            and alerts are not imported.
+            Choose an .ics file. In Apple Calendar on a Mac: File → Export → Export. Guests are
+            written in the notes. Alerts are not imported.
           </p>
           <input
             className="input"

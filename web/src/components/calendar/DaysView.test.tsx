@@ -8,7 +8,7 @@ import { DaysView } from './DaysView'
 afterEach(cleanup)
 
 const MONDAY = new Date('2026-11-23T00:00')
-const BASE = { title: 'x', category: null, created_at: '2026-11-17T10:00:00Z' }
+const BASE = { title: 'x', category: null, notes: null, created_at: '2026-11-17T10:00:00Z' }
 const EVENT: TimedItem = {
   ...BASE,
   id: 1,

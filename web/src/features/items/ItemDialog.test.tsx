@@ -70,6 +70,7 @@ test('saves a task with only a title', () => {
     type: 'task',
     title: 'Call',
     category_id: null,
+    notes: null,
     due_at: null,
   })
 })

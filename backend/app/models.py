@@ -58,6 +58,8 @@ class Item(Base):
     all_day: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Where it happens, in the user's own words ("Gym", "room 204"). Only events have it.
     location: Mapped[str | None] = mapped_column(String(200))
+    # Anything else worth remembering, can have many lines. Guests of an event see it too.
+    notes: Mapped[str | None] = mapped_column(Text)
     # Filled = repeats. starts_at/ends_at are then the first occurrence; the rest is worked out
     # from this rule when someone looks at the calendar (domain.Series), never saved.
     rrule: Mapped[str | None] = mapped_column(String(200))

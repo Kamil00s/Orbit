@@ -107,7 +107,7 @@ Dlaczego tak: jeden model oznacza jeden zestaw adresów API, jeden komponent i j
 
 | Grupa | Pola | Uwagi |
 |---|---|---|
-| podstawa | `id`, `type`, `status`, `title`, `body` | **wymagane tylko `title` i `type`** |
+| podstawa | `id`, `type`, `status`, `title`, `notes` | **wymagane tylko `title` i `type`** |
 | czas | `starts_at`, `ends_at`, `due_at`, `all_day` | godziny tylko dla rzeczy, które dzieją się o konkretnej porze; `all_day` = wydarzenie na cały dzień: `starts_at` to północ, `ends_at` jest puste |
 | miejsce | `location` | zwykły tekst, tylko w wydarzeniach |
 | powtarzanie | `rrule`, `skipped_days`, `series_id` | `skipped_days` = dni, w które seria wypada; `series_id` = z której serii pochodzi zmienione wystąpienie |
@@ -187,6 +187,7 @@ zadzwonić do dziekanatu
 | Gość odmawia albo wychodzi później | znika u niego, właściciel widzi `declined` |
 | Wydarzenie cykliczne | jedna odpowiedź na całą serię, także na wystąpienia zmienione osobno |
 | Kategoria | zostaje prywatna: gość jej nie widzi |
+| Notatki | widzi je właściciel i goście; osoba, która tylko ogląda kalendarz, nie |
 | Ktoś ogląda kalendarz gościa | nie widzi tam cudzego wydarzenia, na które gość się zgodził |
 
 **Terminy i egzaminy.** Odliczanie dni, osobny widok „co mnie czeka" na najbliższe miesiące, delikatne wyróżnienie rzeczy, które się zbliżają. Opcjonalnie: przy egzaminie aplikacja proponuje kilka etapów przygotowań z samymi datami dziennymi („do 5 lutego pierwsze przejście materiału") — jako zwykłe todosy pod egzaminem, do przyjęcia jednym kliknięciem.
@@ -199,15 +200,16 @@ zadzwonić do dziekanatu
 
 **Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku. Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
-**Import.** Jednorazowe przeniesienie wydarzeń i zadań z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"), razem z miejscem i kategorią (brakujące kategorie powstają same). Notatek, gości i przypomnień z pliku nie przenosimy, a to, czego nie da się zapisać, jest wypisane z powodem. To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
+**Import.** Jednorazowe przeniesienie wydarzeń i zadań z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"), razem z miejscem, notatkami i kategorią (brakujące kategorie powstają same). Link i goście z pliku trafiają do notatek. Powtarzanie, którego Orbit nie zna (np. „pierwszy poniedziałek miesiąca”), staje się osobnymi wydarzeniami, najdalej na dwa lata naprzód; ponowny import po czasie dopisze kolejne. Przypomnień nie przenosimy, a to, czego nie da się zapisać, jest wypisane z powodem. To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
 
 | Sytuacja | Zachowanie |
 |---|---|
 | Ten sam plik drugi raz | wydarzenia, które już są, zostają bez zmian |
 | „10 razy" | seria z datą ostatniego dnia |
 | Kilka całych dni (urlop) | wydarzenie całodniowe powtarzane codziennie do ostatniego dnia |
-| Powtarzanie, którego nie znamy („drugi wtorek miesiąca") | pominięte, z powodem na liście po imporcie |
-| Notatki, miejsce, goście, alarmy | nie są przenoszone |
+| Powtarzanie, którego nie znamy („drugi wtorek miesiąca") | osobne wydarzenia, najdalej na dwa lata naprzód; lista po imporcie mówi, które to |
+| Link i goście | dopisane na końcu notatek |
+| Alarmy | nie są przenoszone |
 
 ---
 

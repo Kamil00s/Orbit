@@ -8,6 +8,12 @@ export function ImportSummary({ result }: { result: ImportResult }) {
       {result.already_there > 0 && (
         <p className="status">Already in Orbit, left as they are: {result.already_there}</p>
       )}
+      {result.split.length > 0 && (
+        <p className="status">
+          Orbit can't repeat these the same way, so each time is a separate event, at most two years
+          ahead: {result.split.join(', ')}
+        </p>
+      )}
       {result.skipped.length > 0 && (
         <>
           <p className="status status--error">Not imported: {result.skipped.length}</p>
