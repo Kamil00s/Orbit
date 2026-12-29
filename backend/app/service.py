@@ -84,6 +84,16 @@ class NotAuthenticated(AppError):
     message = "You are not logged in"
 
 
+class WrongAgentKey(AppError):
+    status_code = 401
+    message = "This agent key does not work"
+
+
+class NotForAgents(AppError):
+    status_code = 403
+    message = "An agent key can only read the calendar and add to it. See /api/agent-guide"
+
+
 class InvalidCredentials(AppError):
     status_code = 401
     message = "Wrong username or password"
@@ -1014,6 +1024,23 @@ class AuthService:
         user = repository.get_user_by_token(self.session, hash_token(token), self.now())
         if user is None:
             raise NotAuthenticated()
+        return user
+
+    def renew_agent_key(self, user: User) -> str:
+        """A new key for an AI agent. The old one stops working at once."""
+        key = secrets.token_urlsafe(32)
+        user.agent_key_hash = hash_token(key)
+        self.session.commit()
+        return key
+
+    def turn_off_agent_key(self, user: User) -> None:
+        user.agent_key_hash = None
+        self.session.commit()
+
+    def user_for_agent_key(self, key: str) -> User:
+        user = repository.get_user_by_agent_key(self.session, hash_token(key))
+        if user is None:
+            raise WrongAgentKey()
         return user
 
 

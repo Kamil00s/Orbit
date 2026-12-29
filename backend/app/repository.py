@@ -303,6 +303,10 @@ def get_user_by_feed_token(session: Session, token: str) -> User | None:
     return session.scalar(select(User).where(User.feed_token == token))
 
 
+def get_user_by_agent_key(session: Session, key_hash: str) -> User | None:
+    return session.scalar(select(User).where(User.agent_key_hash == key_hash))
+
+
 def add_user(session: Session, username: str, password_hash: str) -> User:
     user = User(username=username, password_hash=password_hash)
     session.add(user)

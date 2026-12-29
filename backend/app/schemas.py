@@ -37,6 +37,16 @@ class FeedRead(BaseModel):
     path: str | None  # empty = turned off
 
 
+class AgentKeyRead(BaseModel):
+    """Only whether there is a key: the key itself isn't in the database, so it can't be shown."""
+
+    is_on: bool
+
+
+class NewAgentKey(BaseModel):
+    key: str  # the only moment when it can be seen
+
+
 # --- import from a calendar file ---
 
 

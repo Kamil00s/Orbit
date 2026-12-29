@@ -21,6 +21,7 @@ function renderSidebar() {
     onOpenSearch: vi.fn(),
     onOpenNotifications: vi.fn(),
     onOpenFeed: vi.fn(),
+    onOpenAgent: vi.fn(),
     onStartTour: vi.fn(),
     onLogout: vi.fn(),
   }

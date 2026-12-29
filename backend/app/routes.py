@@ -1,7 +1,10 @@
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi.responses import PlainTextResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -17,6 +20,7 @@ from app.places import search_places
 from app.push import send_push
 from app.schemas import (
     ActivityRead,
+    AgentKeyRead,
     CategoryRead,
     CategoryWrite,
     CompletedWrite,
@@ -28,6 +32,7 @@ from app.schemas import (
     ItemCreate,
     ItemRead,
     LoginRequest,
+    NewAgentKey,
     NotificationsRead,
     NotificationsWrite,
     ParentWrite,
@@ -52,6 +57,7 @@ from app.service import (
     ImportResult,
     InvitationService,
     ItemService,
+    NotForAgents,
     NotificationService,
     ShareService,
 )
@@ -80,9 +86,32 @@ def get_auth_service(
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
-def get_current_user(service: AuthServiceDep, token: TokenCookie = None) -> User:
-    """The logged-in user. Any endpoint that depends on this returns 401 without a valid cookie."""
-    return service.user_for_token(token)
+# Reads the header "Authorization: Bearer <key>"; None when there isn't one (auto_error=False)
+AgentKey = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
+
+# Everything an AI agent can do: look and add. An agent makes mistakes, so it can't change or
+# delete anything, share the calendar or make new keys. A new endpoint is closed until added here.
+AGENT_ENDPOINTS = {
+    ("GET", "/api/items"),
+    ("GET", "/api/items/without-hours"),
+    ("POST", "/api/items"),
+    ("POST", "/api/items/quick-add"),
+    ("POST", "/api/items/search"),
+    ("GET", "/api/categories"),
+}
+
+
+def get_current_user(
+    request: Request, service: AuthServiceDep, agent_key: AgentKey, token: TokenCookie = None
+) -> User:
+    """The logged-in user, or the one whose agent sent its key. Any endpoint that depends on
+    this returns 401 without a valid cookie or key."""
+    if agent_key is None:
+        return service.user_for_token(token)
+    user = service.user_for_agent_key(agent_key.credentials)
+    if (request.method, request.url.path) not in AGENT_ENDPOINTS:
+        raise NotForAgents()
+    return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -157,6 +186,34 @@ def logout(response: Response, service: AuthServiceDep, token: TokenCookie = Non
 @auth_router.get("/me")
 def me(user: CurrentUser) -> UserRead:
     return UserRead.model_validate(user)
+
+
+# --- /api/agent-key and /api/agent-guide: letting an AI agent in ---
+
+agent_router = APIRouter(prefix="/api", tags=["agent"])
+AGENT_GUIDE = Path(__file__).with_name("agent_guide.md")
+
+
+@agent_router.get("/agent-key")
+def get_agent_key(user: CurrentUser) -> AgentKeyRead:
+    return AgentKeyRead(is_on=user.agent_key_hash is not None)
+
+
+@agent_router.post("/agent-key")
+def renew_agent_key(user: CurrentUser, service: AuthServiceDep) -> NewAgentKey:
+    """Makes the key, or a new one in place of the old."""
+    return NewAgentKey(key=service.renew_agent_key(user))
+
+
+@agent_router.delete("/agent-key", status_code=204)
+def turn_off_agent_key(user: CurrentUser, service: AuthServiceDep) -> None:
+    service.turn_off_agent_key(user)
+
+
+@agent_router.get("/agent-guide", response_class=PlainTextResponse)
+def get_agent_guide() -> str:
+    """Instructions that the agent reads by itself. Without login: there is nobody's data in it."""
+    return AGENT_GUIDE.read_text(encoding="utf-8").replace("{timezone}", settings.timezone.key)
 
 
 # --- /api/items: every endpoint here requires login ---

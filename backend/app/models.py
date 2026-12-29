@@ -18,6 +18,9 @@ class User(Base):
     # The secret part of the link for calendar apps; empty = no link. Not hashed like login
     # tokens, so it can be shown again. It opens only what is in this database anyway.
     feed_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Lets an AI agent add things without the password; empty = no agent. Only a hash, like
+    # the login tokens: the key itself is shown once, when it's made.
+    agent_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     # How long before an event a notification comes; empty = never
     reminder_minutes: Mapped[int | None] = mapped_column(default=30, server_default="30")
     # Up to this moment all reminders are already sent, so none is sent twice

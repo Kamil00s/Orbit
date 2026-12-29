@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.domain import backup_state
 from app.routes import (
+    agent_router,
     auth_router,
     categories_router,
     export_router,
@@ -22,6 +23,7 @@ from app.service import AppError
 
 app = FastAPI(title="Orbit")
 app.include_router(auth_router)
+app.include_router(agent_router)
 app.include_router(items_router)
 app.include_router(categories_router)
 app.include_router(shares_router)

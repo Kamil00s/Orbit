@@ -149,6 +149,13 @@
   text-decoration: none;
 }
 
+/* a value to copy, with its name above */
+.agent__field {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
 /* a message at the bottom, over the page */
 .undo {
   position: fixed;

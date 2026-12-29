@@ -210,6 +210,8 @@ dentist tomorrow 5pm
 
 **Eksport.** Link z kalendarzem w formacie ICS (do podglądu w kalendarzu iPhone'a) i pełny eksport danych do pliku JSON („Download my data" w tym samym oknie). Link jest gotowy („Calendar apps" w pasku po lewej): tylko do odczytu, zawiera to samo co kalendarz (90 dni wstecz, rok naprzód) bez ukończonych zadań. Aplikacja kalendarza nie umie się zalogować, więc link zawiera tajny klucz; „New link" unieważnia stary.
 
+**Agent AI.** Agent (np. Muse) może dodawać rzeczy do kalendarza przez to samo API co strona. Zamiast hasła dostaje klucz z okna „AI agent” w pasku po lewej (widać go tylko raz, zaraz po utworzeniu), a zasady i przykłady czyta sam spod `/api/agent-guide`. Może tylko oglądać i dodawać; zmienianie, usuwanie, udostępnianie i eksport są dla niego zamknięte. Klucz jest jeden na osobę, nowy unieważnia stary. W bazie leży tylko jego hash.
+
 **Import.** Jednorazowe przeniesienie wydarzeń i zadań z pliku ICS, np. z Kalendarza Apple („Calendar apps" → „Import a file"), razem z miejscem, notatkami i kategorią (brakujące kategorie powstają same). Link i goście z pliku trafiają do notatek. Powtarzanie, którego Orbit nie zna (np. „pierwszy poniedziałek miesiąca”), staje się osobnymi wydarzeniami, najdalej na dwa lata naprzód; ponowny import po czasie dopisze kolejne. Przypomnień nie przenosimy, a to, czego nie da się zapisać, jest wypisane z powodem. To nie jest synchronizacja: późniejsze zmiany w starym kalendarzu nie trafiają do Orbita.
 
 | Sytuacja | Zachowanie |
@@ -355,6 +357,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `webcal:` | początek adresu, który znaczy „zasubskrybuj ten kalendarz"; na iPhonie i Macu otwiera Kalendarz |
 | geokoder | wyszukiwarka, która z kawałka tekstu znajduje adres albo miasto (u nas Photon) |
 | token w linku | długi losowy klucz w adresie zamiast logowania; kto zna link, ten ma dostęp |
+| klucz API / nagłówek `Authorization: Bearer` | losowy klucz, którym program (np. agent AI) przedstawia się w każdym zapytaniu, zamiast logować się hasłem |
 | SVG | obrazek zapisany jako tekst (linie i kształty), ostry w każdym rozmiarze; tak zrobione są logo i ikony |
 | mapa aktywności (heatmap) | kwadracik na każdy dzień, tym mocniejszy kolor, im więcej razy coś się odbyło |
 | `--index` w CSS | własna zmienna ustawiana z Reacta; dzięki niej każdy słupek rusza chwilę po poprzednim |

@@ -268,6 +268,23 @@ export const PL = {
   'Invalid request': 'Nieprawidłowe zapytanie',
   'You are not logged in': 'Nie jesteś zalogowany/a',
   'Wrong username or password': 'Zła nazwa użytkownika lub hasło',
+  'AI agent': 'Agent AI',
+  'Let an AI agent add things to your calendar. It can read and add, but never change or delete.':
+    'Pozwól agentowi AI dodawać rzeczy do kalendarza. Może czytać i dodawać, ale nigdy zmieniać ani usuwać.',
+  'A key is on. It can’t be shown again; if you lost it, make a new one.':
+    'Klucz jest włączony. Nie da się go pokazać drugi raz; jeśli zginął, zrób nowy.',
+  'Give the agent these two. Copy the key now: you won’t see it again.':
+    'Daj agentowi te dwie rzeczy. Skopiuj klucz teraz: drugi raz go nie zobaczysz.',
+  Key: 'Klucz',
+  'Instructions for the agent': 'Instrukcja dla agenta',
+  'Anyone with this key can read your calendar and add to it, so keep it secret.':
+    'Kto ma ten klucz, może czytać Twój kalendarz i do niego dodawać, więc nikomu go nie pokazuj.',
+  'The old key stops working': 'Stary klucz przestanie działać',
+  'New key': 'Nowy klucz',
+  'Create key': 'Utwórz klucz',
+  'This agent key does not work': 'Ten klucz agenta nie działa',
+  'An agent key can only read the calendar and add to it. See /api/agent-guide':
+    'Klucz agenta pozwala tylko czytać kalendarz i do niego dodawać. Zobacz /api/agent-guide',
   'Too many failed attempts. Try again in a few minutes.':
     'Za dużo nieudanych prób. Spróbuj ponownie za kilka minut.',
   'This item does not exist': 'Ta rzecz nie istnieje',
