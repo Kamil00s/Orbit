@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 
 import type { Item, TimedItem } from '../../api/client'
 import { itemKey } from '../item/itemTime'
+import { AllDayTint } from './AllDayTint'
 import { blocksForDay, minutesOfDay } from './dayLayout'
 import { startOfDay } from './days'
 import { dropId, type DropData } from './dragData'
@@ -12,6 +13,7 @@ import { TimedBlock } from './TimedBlock'
 type Props = {
   day: Date
   items: TimedItem[]
+  allDayEvents: TimedItem[] // they color the whole column
   range: HourRange
   now: Date
   onSelectItem: (item: Item) => void
@@ -21,7 +23,15 @@ type Props = {
 const CLICK_STEP = 30 // a click lands on a full or half hour
 
 /** One day with hours: events as blocks, a click on an empty place picks an hour. */
-export function DayColumn({ day, items, range, now, onSelectItem, onSelectTime }: Props) {
+export function DayColumn({
+  day,
+  items,
+  allDayEvents,
+  range,
+  now,
+  onSelectItem,
+  onSelectTime,
+}: Props) {
   const data: DropData = {
     kind: 'hours',
     day,
@@ -47,6 +57,7 @@ export function DayColumn({ day, items, range, now, onSelectItem, onSelectTime }
       className={isToday ? 'day-column day-column--today' : 'day-column'}
       onClick={handleClick}
     >
+      <AllDayTint events={allDayEvents} />
       {cutBlocks(blocksForDay(items, day), range).map((block) => (
         <TimedBlock
           key={itemKey(block.item)}

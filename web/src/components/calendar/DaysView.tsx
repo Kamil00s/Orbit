@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import type { DayItem, Item } from '../../api/client'
-import { hasHour, itemsWithoutHour } from '../item/itemTime'
+import { hasHour, itemsWithoutHour, longEventsOn } from '../item/itemTime'
 import { t } from '../../language/language'
 import { DayColumn } from './DayColumn'
 import { DayHeader } from './DayHeader'
@@ -91,6 +91,7 @@ export function DaysView({
             key={toDayString(day)}
             day={day}
             items={timedItems}
+            allDayEvents={longEventsOn(items, day).filter((event) => event.all_day)}
             range={range}
             now={now}
             onSelectItem={onSelectItem}

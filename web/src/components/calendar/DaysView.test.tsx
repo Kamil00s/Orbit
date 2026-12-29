@@ -132,3 +132,61 @@ test('an all-day event is above the hours, not between them', () => {
   expect(Array.from(columns, (column) => column.textContent).join('')).toBe('')
   expect(screen.getByText('Lecture').closest('.day-header')?.textContent).toContain('24')
 })
+
+test('an all-day event colors the whole column of each of its days, and only those', () => {
+  const category = { id: 1, name: 'Holiday', color: '#12ab9f' }
+  const trip = {
+    ...EVENT,
+    starts_at: '2026-11-23T23:00:00Z', // Tuesday and Wednesday
+    ends_at: '2026-11-25T23:00:00Z',
+    all_day: true,
+    category,
+  }
+  const { columns } = renderWeek([trip, { ...EVENT, id: 9 }])
+
+  const tints = Array.from(columns, (column) =>
+    column.querySelectorAll<HTMLElement>('.all-day-tint__event'),
+  )
+  expect(tints.map((tint) => tint.length)).toEqual([0, 1, 1, 0, 0, 0, 0])
+  expect(tints[1][0].style.getPropertyValue('--chip-color')).toBe('#12ab9f')
+  expect(columns[1].textContent).toBe('Lecture10:00') // an event with an hour is still there
+})
+
+test('an all-day event without a category or an end colors one day in the usual color', () => {
+  const { columns } = renderWeek([{ ...EVENT, starts_at: '2026-11-23T23:00:00Z', all_day: true }])
+
+  const tints = columns[1].querySelectorAll<HTMLElement>('.all-day-tint__event')
+  expect(tints.length).toBe(1)
+  expect(tints[0].style.getPropertyValue('--chip-color')).toBe('var(--color-category-none)')
+  expect(columns[2].querySelector('.all-day-tint__event')).toBeNull()
+})
+
+test('events at the same time lie on each other, also from two calendars; one alone is full width', () => {
+  const anna = { id: 2, username: 'anna' }
+  const dinner = { ...EVENT, id: 9, title: 'Dinner', sharedBy: anna }
+  const evening = { ...EVENT, id: 10, title: 'Cinema', starts_at: '2026-11-24T18:00:00Z' }
+  renderWeek([EVENT, dinner, evening])
+
+  const place = (title: string) => {
+    const style = screen.getByText(title).closest<HTMLElement>('.day-column__block')?.style
+    return [style?.left, style?.width, style?.getPropertyValue('--card')]
+  }
+  expect(place('Lecture')).toEqual(['0%', '85%', '0'])
+  expect(place('Dinner')).toEqual(['50%', '50%', '1']) // begins before the lecture's tile ends
+  expect(place('Cinema')).toEqual(['0%', '100%', '0'])
+})
+
+test('pointing at an event shows its hours; a task has none', () => {
+  renderWeek([{ ...EVENT, ends_at: '2026-11-24T10:30:00Z' }, TASK])
+
+  expect(screen.getByText('Lecture').closest('button')?.title).toBe('Event: Lecture\n10:00–11:30')
+  expect(screen.getByText('Student card').closest('button')?.title).toBe('Task: Student card')
+})
+
+test('pointing at an event without an end or without hours', () => {
+  const birthday = { ...EVENT, id: 9, title: 'Birthday', starts_at: '2026-11-23T23:00:00Z', all_day: true }
+  renderWeek([EVENT, birthday])
+
+  expect(screen.getByText('Lecture').closest('button')?.title).toBe('Event: Lecture\n10:00')
+  expect(screen.getByText('Birthday').closest('button')?.title).toBe('Event: Birthday\nall day')
+})

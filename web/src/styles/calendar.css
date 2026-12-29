@@ -245,6 +245,7 @@
 
 .day-column {
   position: relative; /* blocks inside are placed relative to the day */
+  isolation: isolate; /* z-index of the blocks counts only inside the day */
   border-left: 1px solid var(--color-grid);
   /* a line every hour, drawn as a repeating background instead of 168 elements */
   background-image: linear-gradient(var(--color-grid) 1px, transparent 1px);
@@ -254,12 +255,31 @@
 
 .day-column__block {
   position: absolute;
+  z-index: var(--card);
   container-type: size; /* lets @container below ask how tall it is */
   padding: 1px;
 }
 
 .day-column__block .item-chip {
   height: 100%;
+  box-shadow: 0 0 0 2px var(--color-bg); /* an edge, so cards of one color don't melt together */
+}
+
+/* see-through, so the common part of two cards is visible also when their hours are the same */
+.day-column__block--on-top:not(:hover, :focus-within) .item-chip {
+  background: color-mix(in srgb, var(--chip-color) 30%, transparent);
+  box-shadow: none;
+}
+
+/* the text keeps to the part that isn't covered: 1 of the 1.7 columns (OVERLAP in TimedBlock) */
+.day-column__block--covered:not(:hover, :focus-within) .item-chip__open {
+  padding-right: 42%;
+}
+
+/* the card under the mouse (or chosen with Tab) comes to the top, to be read whole */
+.day-column__block:hover,
+.day-column__block:focus-within {
+  z-index: 50;
 }
 
 /* a low block has room for one line: title and hours next to each other. The hours give way
@@ -290,6 +310,20 @@
   height: 100%;
 }
 
+/* an all-day event colors its whole day. It is first in the column, so events with hours are
+   drawn over it; it is see-through, so the lines of the hours stay visible */
+.all-day-tint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none; /* a click still picks an hour */
+}
+
+.all-day-tint__event {
+  flex: 1;
+  background: color-mix(in srgb, var(--chip-color) 16%, transparent);
+}
+
 /* the bottom edge of an event: grab it to change the length */
 .day-column__resize {
   position: absolute;
@@ -314,6 +348,7 @@
 
 .day-column__now {
   position: absolute;
+  z-index: 60; /* above the events */
   width: 100%;
   border-top: 2px solid var(--color-accent);
   pointer-events: none;

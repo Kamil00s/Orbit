@@ -4,7 +4,7 @@ import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
 import { personCssColor } from '../sharing/personColor'
 import { t } from '../../language/language'
-import { hoursNote, isDone, isTimed, otherOwner } from './itemTime'
+import { hoursNote, hoursText, isDone, isTimed, otherOwner } from './itemTime'
 import { ITEM_TYPES } from './itemTypes'
 
 type Props = {
@@ -19,6 +19,8 @@ export function ItemChip({ item, day, onSelect, onToggle }: Props) {
   const { label } = ITEM_TYPES[item.type]
   const owner = otherOwner(item)
   const note = hoursNote(item, day)
+  // shown by the browser when the mouse stops on the tile; \n starts a new line there
+  const hoverHours = isTimed(item) ? `\n${hoursText(item)}` : ''
   const color = owner ? personCssColor(owner) : categoryCssColor(item.category)
 
   let className = 'item-chip'
@@ -43,7 +45,7 @@ export function ItemChip({ item, day, onSelect, onToggle }: Props) {
       <button
         className="item-chip__open"
         type="button"
-        title={`${label}: ${item.title}`}
+        title={`${label}: ${item.title}${hoverHours}`}
         onClick={() => onSelect(item)}
       >
         <span className="item-chip__title">{item.title}</span>

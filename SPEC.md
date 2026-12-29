@@ -152,7 +152,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Miejsce.** Wydarzenie może mieć miejsce, wpisane dowolnym tekstem. Pod polem jest do pięciu miejsc, które ta osoba wpisywała najczęściej; seria liczy się raz, a „Gym” i „gym” to to samo. Widzą je też goście i osoby oglądające kalendarz, trafia również do linku ICS. W trakcie pisania (od 3 liter) podpowiadają się też prawdziwe adresy i miasta z OpenStreetMap; pyta o nie backend, a gdy wyszukiwarka nie działa albo jest wyłączona, pole przyjmuje dowolny tekst jak zwykle. Otwarcie wydarzenia niczego nie wysyła, mapa otwiera się dopiero po kliknięciu.
 
-**Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Może się powtarzać i mieć gości.
+**Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami, a jego kolor wypełnia tło całego dnia na skali godzin (wydarzenia z godzinami rysują się na nim, klikanie działa jak zwykle). Może się powtarzać i mieć gości.
 
 **Kilka dni.** W oknie wydarzenia są dwa wiersze, „Od” i „Do”, każdy z datą i godziną; ta sama data w obu to jeden dzień. Działa to także dla wydarzeń z godzinami (wtedy godzina końca jest wymagana). Takie wydarzenie widać na każdym z jego dni: w miesiącu i w pasku nad godzinami, nie na skali godzin, bo zasłoniłoby resztę. Z godzinami liczy się od pełnej doby: impreza od 22:00 do 3:00 to dalej jeden wieczór na skali godzin.
 
@@ -179,7 +179,7 @@ dentist tomorrow 5pm
 
 **Kategorie.** Dodaję je sam, każda ma nazwę i kolor: gotowy albo własny. Element ma najwyżej jedną kategorię i bierze z niej kolor; bez kategorii jest szary. Usunięcie kategorii nie usuwa elementów. Nową mogę dodać prosto z okna elementu. Okno podpowiada najwyżej trzy: najpierw tę, której nazwa jest w tytule, potem używaną przy takim samym tytule, na końcu najczęstsze. Szybkie dodawanie ustawia kategorię samo, ale tylko gdy jej nazwa jest w zdaniu („egzamin z analizy” → „Egzamin”).
 
-**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno), ale nic w nim nie zmienia. Żeby zrobić coś razem, zaprasza się drugą osobę do wydarzenia. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
+**Wspólne kalendarze.** Mogę pokazać swój kalendarz innej osobie z tego samego serwera. Ona widzi moje wydarzenia (nakłada je na swoje albo ogląda osobno), ale nic w nim nie zmienia. Wydarzenia o tej samej porze częściowo na siebie zachodzą, jak karty, więc od razu widać, że plany się pokrywają; po najechaniu karta wychodzi na wierzch i pokazuje godziny. Żeby zrobić coś razem, zaprasza się drugą osobę do wydarzenia. Zadania, terminy i kategorie są zawsze prywatne. Udostępnienie działa w jedną stronę i każda ze stron może je zakończyć.
 
 **Wspólne wydarzenia.** Do wydarzenia zapraszam osoby, z którymi łączy mnie udostępniony kalendarz (w dowolną stronę). Wydarzenie dalej jest jednym wierszem i ma jednego właściciela; zaproszenie to osobny wiersz „kto i co odpowiedział".
 
