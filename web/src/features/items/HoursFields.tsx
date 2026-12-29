@@ -1,5 +1,6 @@
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
+import { TimeField } from '../../components/ui/TimeField'
 import { ToggleButton } from '../../components/ui/ToggleButton'
 import { t } from '../../language/language'
 import type { ItemForm } from './itemForm'
@@ -14,22 +15,18 @@ export function HoursFields({ form, onChange }: Props) {
     <FormLine sign={<Icon name="clock" />}>
       {!form.allDay && (
         <>
-          <input
-            className="input"
-            type="time"
+          <TimeField
+            label={t('From')}
             value={form.startTime}
-            onChange={(event) => onChange({ startTime: event.target.value })}
-            aria-label={t('From')}
-            required
+            isRequired
+            onChange={(startTime) => onChange({ startTime })}
           />
           –
-          <input
-            className="input"
-            type="time"
+          <TimeField
+            label={isEndRequired ? t('To') : t('To (optional)')}
             value={form.endTime}
-            onChange={(event) => onChange({ endTime: event.target.value })}
-            aria-label={isEndRequired ? t('To') : t('To (optional)')}
-            required={isEndRequired}
+            isRequired={isEndRequired}
+            onChange={(endTime) => onChange({ endTime })}
           />
         </>
       )}

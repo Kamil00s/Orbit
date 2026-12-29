@@ -1,4 +1,5 @@
 import { addDays, fromDayString, toDayString } from '../../components/calendar/days'
+import { DateField } from '../../components/ui/DateField'
 import { ToggleButton } from '../../components/ui/ToggleButton'
 import { t } from '../../language/language'
 
@@ -22,13 +23,13 @@ export function LastDayField({ day, endDay, now, onChange }: Props) {
       {isOn && (
         <div className="form-line__sentence">
           {t('until')}
-          <input
-            className="input"
-            type="date"
-            min={nextDay} // the browser won't let the form be saved with an earlier one
+          <DateField
+            label={t('Last day')}
             value={endDay}
-            onChange={(event) => onChange(event.target.value)}
-            aria-label={t('Last day')}
+            min={nextDay}
+            isRequired // the button above removes it
+            now={now}
+            onChange={onChange}
           />
         </div>
       )}

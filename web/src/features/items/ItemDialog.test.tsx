@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 import type { User } from '../../api/client'
-import { addDays, toDayString } from '../../components/calendar/days'
+import { addDays, dayTitle } from '../../components/calendar/days'
 import { ItemDialog } from './ItemDialog'
 import { EMPTY_FORM, formForTime, type ItemForm } from './itemForm'
 
@@ -12,6 +12,9 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
+  // jsdom doesn't know popovers either: their content is simply always on the page
+  HTMLElement.prototype.showPopover = vi.fn()
+  HTMLElement.prototype.hidePopover = vi.fn()
 })
 
 const EXAM = { id: 8, name: 'Exam', color: 'red' }
@@ -152,24 +155,16 @@ test('all day hides the hours, and the second click brings them back', () => {
   expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('10:00')
 })
 
-const TODAY = toDayString(new Date())
-const TOMORROW = toDayString(addDays(new Date(), 1))
-const chosenDay = () => screen.getByLabelText<HTMLInputElement>('Day').value
+const dayButton = () => screen.getByRole('button', { name: /^Day:/ })
 
-test('tomorrow is one click, and the second click takes it back', () => {
-  renderDialog({ ...EMPTY_FORM, title: 'x' })
-  const tomorrow = screen.getByText('Tomorrow')
+test('a day is chosen in the small calendar, also in another month', () => {
+  const onSave = renderDialog({ ...EMPTY_FORM, title: 'x', day: '2026-11-24' })
 
-  fireEvent.click(tomorrow)
-  expect(chosenDay()).toBe(TOMORROW)
-  expect(tomorrow.getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(tomorrow)
-  expect(chosenDay()).toBe('') // a task had no date
+  fireEvent.click(screen.getByLabelText('Next month'))
+  fireEvent.click(screen.getByLabelText(dayTitle(new Date(2026, 11, 4))))
+  fireEvent.click(screen.getByText('Save'))
 
-  fireEvent.click(screen.getByText('Event'))
-  fireEvent.click(tomorrow)
-  fireEvent.click(tomorrow)
-  expect(chosenDay()).toBe(TODAY) // an event must have some
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_at: '2026-12-04' }))
 })
 
 test('the date of a task can be removed, of an event it cannot', () => {
@@ -177,12 +172,32 @@ test('the date of a task can be removed, of an event it cannot', () => {
 
   fireEvent.click(screen.getByText('No date'))
   expect(screen.queryByText('No date')).toBeNull()
+  expect(dayButton().textContent).toBe('Choose a date')
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_at: null }))
 
-  type('Day', '2026-11-24')
   fireEvent.click(screen.getByText('Event'))
+  expect(dayButton().textContent).not.toBe('Choose a date') // an event must have some day
   expect(screen.queryByText('No date')).toBeNull()
+})
+
+test('an hour can be typed in short, or clicked', () => {
+  const onSave = renderDialog({ ...EVENT_FORM, startTime: '' })
+  const from = screen.getByLabelText<HTMLInputElement>('From')
+
+  type('From', '930')
+  expect(from.value).toBe('930') // not changed while typing
+  fireEvent.blur(from)
+  expect(from.value).toBe('09:30')
+
+  const [hours] = screen.getAllByLabelText('Hour') // the first one belongs to From
+  const [minutes] = screen.getAllByLabelText('Minutes')
+  fireEvent.click(within(hours).getByText('14'))
+  expect(from.value).toBe('14:30')
+  fireEvent.click(within(minutes).getByText(':45'))
+  fireEvent.click(screen.getByText('Save'))
+  const start = new Date('2026-11-24T14:45').toISOString()
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ starts_at: start, ends_at: null }))
 })
 
 test('location: typed or chosen with one click, only for events', () => {
@@ -235,7 +250,7 @@ test('a new category is chosen at once, and what was typed stays', async () => {
 
 test('several days: one click shows the last day, and with hours the end is required', () => {
   const onSave = renderDialog(EVENT_FORM)
-  expect(screen.queryByLabelText('Last day')).toBeNull()
+  expect(screen.queryByLabelText(/^Last day:/)).toBeNull()
 
   fireEvent.click(screen.getByText('Several days'))
   expect(screen.getByLabelText<HTMLInputElement>('To').required).toBe(true)

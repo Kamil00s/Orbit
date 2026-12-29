@@ -110,9 +110,18 @@ export function formForPlanning(item: Item, now: Date): ItemForm {
   return { ...form, type: 'event', day: form.day > today ? form.day : today }
 }
 
+/** The same form as another type. An event must have a day, so without one it gets today. */
+export function withType(form: ItemForm, type: ItemType, now: Date): ItemForm {
+  const needsDay = type === 'event' && form.day === ''
+  return { ...form, type, day: needsDay ? toDayString(now) : form.day }
+}
+
 /** The same form on another day. The last day and the weekday of a weekly event move with it. */
 export function withDay(form: ItemForm, day: string): ItemForm {
-  if (form.day === '' || day === '') return { ...form, day }
+  // no first day -> no last one either; otherwise it could end up before a day chosen later
+  if (day === '') return { ...form, day, endDay: '' }
+  if (form.until !== '' && form.until < day) form = { ...form, until: day } // can't end before it starts
+  if (form.day === '') return { ...form, day }
   const [from, to] = [fromDayString(form.day), fromDayString(day)]
   const weekdays = moveWeekday(form.weekdays, from, to)
   if (form.endDay === '') return { ...form, day, weekdays }

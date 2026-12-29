@@ -4,15 +4,16 @@ import {
   WEEKDAY_NAMES,
   type Frequency,
 } from '../../components/item/repeat'
+import { DateField } from '../../components/ui/DateField'
 import { FormLine } from '../../components/ui/FormLine'
 import { Icon } from '../../components/ui/Icon'
 import { t } from '../../language/language'
 import { formWeekdays, type ItemForm } from './itemForm'
 
-type Props = { form: ItemForm; onChange: (fields: Partial<ItemForm>) => void }
+type Props = { form: ItemForm; now: Date; onChange: (fields: Partial<ItemForm>) => void }
 
 /** Does it repeat, how often, on which weekdays and until when. */
-export function RepeatFields({ form, onChange }: Props) {
+export function RepeatFields({ form, now, onChange }: Props) {
   const weekdays = formWeekdays(form)
 
   function toggleWeekday(weekday: number) {
@@ -68,13 +69,12 @@ export function RepeatFields({ form, onChange }: Props) {
             required
           />
           {FREQUENCIES[form.frequency][form.interval === '1' ? 'unit' : 'units']} {t('until')}
-          <input
-            className="input"
-            type="date"
-            min={form.day}
+          <DateField
+            label={t('Until (optional)')}
             value={form.until}
-            onChange={(event) => onChange({ until: event.target.value })}
-            aria-label={t('Until (optional)')}
+            min={form.day}
+            now={now}
+            onChange={(until) => onChange({ until })}
           />
         </div>
       )}

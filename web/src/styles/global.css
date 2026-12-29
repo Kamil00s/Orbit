@@ -298,7 +298,7 @@ body {
   width: 100%;
 }
 
-/* a button that stays pressed: Tomorrow, All day, an invited person */
+/* a button that stays pressed: Several days, All day, an invited person */
 .toggle-button {
   color: var(--color-text);
   border-color: var(--color-border);

@@ -14,7 +14,7 @@ import { t } from '../../language/language'
 import { DayField } from './DayField'
 import { GuestFields } from './GuestFields'
 import { HoursFields } from './HoursFields'
-import { buildItem, withDay, type ItemForm } from './itemForm'
+import { buildItem, withDay, withType, type ItemForm } from './itemForm'
 import { LastDayField } from './LastDayField'
 import { LocationField } from './LocationField'
 import { RepeatFields } from './RepeatFields'
@@ -80,7 +80,7 @@ export function ItemDialog({
             maxLength={500}
             required
           />
-          <TypePicker value={form.type} onChange={(type) => change({ type })} />
+          <TypePicker value={form.type} onChange={(type) => setForm(withType(form, type, now))} />
           <DayField
             day={form.day}
             isRequired={hasHours}
@@ -99,7 +99,7 @@ export function ItemDialog({
           {hasHours && (
             <>
               <HoursFields form={form} onChange={change} />
-              <RepeatFields form={form} onChange={change} />
+              <RepeatFields form={form} now={now} onChange={change} />
               <LocationField
                 value={form.location}
                 suggestions={locations}

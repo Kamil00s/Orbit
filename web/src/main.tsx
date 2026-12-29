@@ -9,6 +9,7 @@ import { LANGUAGE } from './language/language'
 import '@fontsource-variable/geist' // the font is served by us, not by Google
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/picker.css'
 import './styles/calendar.css'
 import './styles/layout.css'
 import './styles/stats.css'

@@ -1,0 +1,153 @@
+/* Choosing a date or an hour: a field, and a small window (popover) that opens under it. */
+
+/* An anchor is an element that another one can stick to. anchor-scope: each popover sees only
+   the field next to it, because all fields have the same anchor name. */
+.picker {
+  anchor-scope: --picker;
+}
+
+.picker__field {
+  anchor-name: --picker;
+}
+
+button.picker__field {
+  cursor: pointer;
+}
+
+.picker__field:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.form-line .picker__field--time {
+  width: 72px;
+  text-align: center;
+}
+
+/* A browser without anchors skips "position-…" and shows this in the middle of the screen. */
+.picker__popover {
+  width: 268px;
+  padding: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 8px 24px var(--color-backdrop);
+}
+
+.picker__popover:popover-open {
+  animation: fade-in var(--duration);
+}
+
+@supports (position-area: bottom) {
+  .picker__popover {
+    position-anchor: --picker;
+    position-area: bottom span-right; /* under the field, from its left edge */
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; /* no room: other side */
+    inset: auto;
+    margin: 4px 0;
+  }
+}
+
+/* one day, hour or minute */
+.picker__option {
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--color-text);
+  border: none;
+  border-radius: var(--radius-small);
+  font: inherit;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums; /* all digits equally wide */
+  cursor: pointer;
+  transition: background var(--duration);
+}
+
+.picker__option:hover {
+  background: var(--color-bg);
+}
+
+.picker__option:disabled {
+  opacity: 0.35;
+  background: none;
+  cursor: default;
+}
+
+.picker__option:focus-visible,
+.mini-calendar__arrow:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.mini-calendar__header {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-1);
+}
+
+.mini-calendar__title {
+  flex: 1;
+  padding-left: var(--space-2);
+  font-weight: 500;
+}
+
+.mini-calendar__title::first-letter {
+  text-transform: uppercase; /* Polish months start with a small letter */
+}
+
+.mini-calendar__arrow {
+  width: 32px;
+  height: 32px;
+  background: none;
+  color: var(--color-text);
+  border: none;
+  border-radius: var(--radius-small);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.mini-calendar__arrow:hover {
+  background: var(--color-bg);
+}
+
+.mini-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: 24px repeat(6, 32px); /* always six weeks high, so the arrows don't jump */
+  text-align: center;
+}
+
+.mini-calendar__name {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.mini-calendar__day--outside {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.mini-calendar__day--today {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.time-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.time-options--minutes {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+/* the chosen one; last, so it wins with today and with the mouse over it */
+.picker__option[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 600;
+  opacity: 1;
+}

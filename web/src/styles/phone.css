@@ -153,12 +153,6 @@
     font-size: 16px;
   }
 
-  /* without this the iPhone draws them in its own style, wider than the window */
-  .input[type='date'],
-  .input[type='time'] {
-    appearance: none;
-  }
-
   .form-line .input,
   .toggle-button {
     min-height: 44px;
@@ -168,13 +162,22 @@
     height: 44px;
   }
 
-  /* an empty hour is a blank box on the iPhone, so it needs some width to be noticed */
-  .form-line .input[type='time'] {
-    min-width: 84px;
+  /* days and hours big enough for a finger */
+  .picker__popover {
+    width: 316px;
   }
 
-  .form-line .input[type='date'] {
-    min-width: 130px;
+  .picker__option,
+  .mini-calendar__arrow {
+    height: 40px;
+  }
+
+  .mini-calendar__arrow {
+    width: 44px;
+  }
+
+  .mini-calendar__grid {
+    grid-template-rows: 24px repeat(6, 40px);
   }
 
   .item-form > .input.item-form__title {

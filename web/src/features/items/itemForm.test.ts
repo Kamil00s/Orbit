@@ -11,6 +11,7 @@ import {
   formForTime,
   formWeekdays,
   withDay,
+  withType,
   type ItemForm,
 } from './itemForm'
 
@@ -290,4 +291,20 @@ test('changing the first day moves the last one', () => {
   const form = { ...EVENT_FORM, day: '2026-10-23', endDay: '2026-10-26' } // over the clock change
 
   expect(withDay(form, '2026-10-30')).toMatchObject({ day: '2026-10-30', endDay: '2026-11-02' })
+})
+
+test('an event without a day gets today; a chosen day and a task stay as they were', () => {
+  const now = new Date('2026-11-24T23:30')
+
+  expect(withType(EMPTY_FORM, 'event', now).day).toBe('2026-11-24')
+  expect(withType({ ...EMPTY_FORM, day: '2026-12-01' }, 'event', now).day).toBe('2026-12-01')
+  expect(withType(EMPTY_FORM, 'task', now).day).toBe('')
+})
+
+test('neither the last day nor the end of repeating stays before the first day', () => {
+  const form: ItemForm = { ...EMPTY_FORM, day: '2026-11-24', endDay: '2026-11-25', until: '2026-11-30' }
+
+  expect(withDay(form, '').endDay).toBe('')
+  expect(withDay(form, '2026-12-05')).toMatchObject({ endDay: '2026-12-06', until: '2026-12-05' })
+  expect(withDay(form, '2026-11-26').until).toBe('2026-11-30')
 })

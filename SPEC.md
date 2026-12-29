@@ -393,6 +393,9 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `useLayoutEffect` | jak `useEffect`, ale zanim przeglądarka narysuje ekran; do mierzenia położenia elementów |
 | `data-…` (HTML) | własny atrybut elementu, np. `data-tour="calendar"`; po nim przewodnik znajduje, co podświetlić |
 | `<dialog>` / `showModal()` | okienko wbudowane w przeglądarkę; samo obsługuje Escape i pilnuje fokusu |
+| `popover` (HTML) | małe okienko wbudowane w przeglądarkę, zawsze na wierzchu; samo zamyka się po Escape i kliknięciu obok |
+| anchor positioning (CSS) | przyklejenie jednego elementu do drugiego, np. mini kalendarza pod polem z datą, bez liczenia pozycji w JavaScripcie |
+| `useId` | unikalny identyfikator z Reacta, np. żeby przycisk wskazał swoje okienko |
 | `useRef` | uchwyt do prawdziwego elementu strony, gdy trzeba wywołać coś poza Reactem (np. przewinięcie) |
 | type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |
 | `aria-pressed`, `aria-label` | opis przycisku dla czytników ekranu („wciśnięty", „Next month"); CSS też może go użyć do podświetlenia |
