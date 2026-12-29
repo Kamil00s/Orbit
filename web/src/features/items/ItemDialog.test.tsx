@@ -15,6 +15,7 @@ beforeAll(() => {
   // jsdom doesn't know popovers either: their content is simply always on the page
   HTMLElement.prototype.showPopover = vi.fn()
   HTMLElement.prototype.hidePopover = vi.fn()
+  HTMLElement.prototype.scrollTo = vi.fn()
 })
 
 const EXAM = { id: 8, name: 'Exam', color: 'red' }
@@ -76,6 +77,12 @@ test('saves a task with only a title', () => {
     notes: null,
     due_at: null,
   })
+})
+
+test('the cursor is in the title at once, although the type is first', () => {
+  renderDialog(EMPTY_FORM)
+
+  expect(document.activeElement).toBe(screen.getByLabelText('Title'))
 })
 
 test('does not save a title made of spaces', () => {
@@ -181,7 +188,7 @@ test('the date of a task can be removed, of an event it cannot', () => {
   expect(screen.queryByText('No date')).toBeNull()
 })
 
-test('an hour can be typed in short, or clicked', () => {
+test('an hour can be typed in short, scrolled, or clicked', () => {
   const onSave = renderDialog({ ...EVENT_FORM, startTime: '' })
   const from = screen.getByLabelText<HTMLInputElement>('From')
 
@@ -190,11 +197,16 @@ test('an hour can be typed in short, or clicked', () => {
   fireEvent.blur(from)
   expect(from.value).toBe('09:30')
 
-  const [hours] = screen.getAllByLabelText('Hour') // the first one belongs to From
-  const [minutes] = screen.getAllByLabelText('Minutes')
-  fireEvent.click(within(hours).getByText('14'))
+  // jsdom has no popovers, so the test itself says "it has just opened"
+  const popover = from.nextElementSibling!
+  fireEvent(popover, Object.assign(new Event('toggle'), { newState: 'open' }))
+  expect(from.value).toBe('09:30') // opening alone changes nothing
+
+  const hours = screen.getByLabelText('Hour')
+  hours.scrollTop = 14 * 40 // the 14th option, each 40 pixels high
+  fireEvent.scroll(hours)
   expect(from.value).toBe('14:30')
-  fireEvent.click(within(minutes).getByText(':45'))
+  fireEvent.click(within(screen.getByLabelText('Minutes')).getByText('45'))
   fireEvent.click(screen.getByText('Save'))
   const start = new Date('2026-11-24T14:45').toISOString()
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ starts_at: start, ends_at: null }))
@@ -248,11 +260,15 @@ test('a new category is chosen at once, and what was typed stays', async () => {
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Maths', category_id: 8 }))
 })
 
-test('several days: one click shows the last day, and with hours the end is required', () => {
+test('last day: the same as the first one until another is chosen, and it can go back', () => {
   const onSave = renderDialog(EVENT_FORM)
-  expect(screen.queryByLabelText(/^Last day:/)).toBeNull()
+  const lastDay = () => screen.getByRole('button', { name: /^Last day:/ })
+  // two calendars on the page: the first day's, then the last day's
+  const chooseLast = (day: Date) => fireEvent.click(screen.getAllByLabelText(dayTitle(day))[1])
+  expect(lastDay().textContent).toBe(dayButton().textContent)
 
-  fireEvent.click(screen.getByText('Several days'))
+  chooseLast(new Date(2026, 10, 25))
+  expect(lastDay().textContent).not.toBe(dayButton().textContent)
   expect(screen.getByLabelText<HTMLInputElement>('To').required).toBe(true)
 
   fireEvent.click(screen.getByText('All day'))
@@ -260,7 +276,7 @@ test('several days: one click shows the last day, and with hours the end is requ
   const { starts_at, ends_at } = onSave.mock.lastCall![0] // from midnight, over two days
   expect(new Date(ends_at)).toEqual(addDays(new Date(starts_at), 2))
 
-  fireEvent.click(screen.getByText('Several days'))
+  chooseLast(new Date(2026, 10, 24))
   fireEvent.click(screen.getByText('Save'))
   expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ ends_at: null }))
 })

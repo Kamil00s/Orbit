@@ -80,7 +80,6 @@ export const PL = {
   Minutes: 'Minuty',
   From: 'Od',
   To: 'Do',
-  'Several days': 'Kilka dni',
   'Last day': 'Ostatni dzień',
   'until {day}': 'do {day}',
   'To (optional)': 'Do (opcjonalnie)',

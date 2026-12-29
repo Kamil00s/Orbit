@@ -8,6 +8,7 @@
 
 .picker__field {
   anchor-name: --picker;
+  white-space: nowrap;
 }
 
 button.picker__field {
@@ -133,15 +134,45 @@ button.picker__field {
   font-weight: 600;
 }
 
-.time-options {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
+.picker__popover--time {
+  width: 168px;
 }
 
-.time-options--minutes {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+.time-wheels {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 200px; /* five options; fixed, so the window has its size before they are drawn */
+}
+
+/* a strip behind the middle, where the chosen one stops */
+.time-wheels::before {
+  position: absolute;
+  inset: 80px 0;
+  background: var(--color-bg);
+  border-radius: var(--radius-small);
+  content: '';
+}
+
+.wheel {
+  position: relative; /* above the strip */
+  flex: 1;
+  height: 100%;
+  padding: 80px 0; /* two empty places, so the first and the last can also reach the middle */
+  overflow-y: scroll;
+  overscroll-behavior: contain; /* at the end of the wheel the form doesn't start to move */
+  scroll-snap-type: y mandatory; /* always stops exactly on an option, never between two */
+  scrollbar-width: none;
+  /* options fade away towards the top and the bottom */
+  mask-image: linear-gradient(transparent, black 40%, black 60%, transparent);
+}
+
+.picker__option.wheel__option {
+  display: block;
+  width: 100%;
+  height: 40px; /* the same as OPTION_HEIGHT in Wheel.tsx */
+  font-size: 1.05rem;
+  scroll-snap-align: center;
 }
 
 /* the chosen one; last, so it wins with today and with the mouse over it */

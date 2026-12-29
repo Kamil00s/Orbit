@@ -154,6 +154,7 @@
   }
 
   .form-line .input,
+  .when-fields__all-day,
   .toggle-button {
     min-height: 44px;
   }
@@ -165,6 +166,10 @@
   /* days and hours big enough for a finger */
   .picker__popover {
     width: 316px;
+  }
+
+  .picker__popover--time {
+    width: 200px;
   }
 
   .picker__option,

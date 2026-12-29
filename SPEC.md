@@ -154,7 +154,7 @@ Kolejność odpowiada ważności. Im niżej, tym bardziej „do doprecyzowania w
 
 **Cały dzień.** Wydarzenie bez godzin (urodziny, wolne) leży w pasku nad godzinami, przed zadaniami. Może się powtarzać i mieć gości.
 
-**Kilka dni.** Przycisk „Several days” w oknie wydarzenia dodaje datę ostatniego dnia, także dla wydarzeń z godzinami (wtedy godzina końca jest wymagana). Takie wydarzenie widać na każdym z jego dni: w miesiącu i w pasku nad godzinami, nie na skali godzin, bo zasłoniłoby resztę. Z godzinami liczy się od pełnej doby: impreza od 22:00 do 3:00 to dalej jeden wieczór na skali godzin.
+**Kilka dni.** W oknie wydarzenia są dwa wiersze, „Od” i „Do”, każdy z datą i godziną; ta sama data w obu to jeden dzień. Działa to także dla wydarzeń z godzinami (wtedy godzina końca jest wymagana). Takie wydarzenie widać na każdym z jego dni: w miesiącu i w pasku nad godzinami, nie na skali godzin, bo zasłoniłoby resztę. Z godzinami liczy się od pełnej doby: impreza od 22:00 do 3:00 to dalej jeden wieczór na skali godzin.
 
 **Wydarzenia cykliczne.** Najtrudniejsza część projektu, więc robiona od razu z kalendarzem. Wystąpienia nie są zapisywane w bazie — wylicza się je z reguły w chwili, gdy ktoś otwiera dany tydzień (jedno źródło prawdy, edycja reguły niczego nie rozjeżdża).
 
@@ -395,6 +395,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `<dialog>` / `showModal()` | okienko wbudowane w przeglądarkę; samo obsługuje Escape i pilnuje fokusu |
 | `popover` (HTML) | małe okienko wbudowane w przeglądarkę, zawsze na wierzchu; samo zamyka się po Escape i kliknięciu obok |
 | anchor positioning (CSS) | przyklejenie jednego elementu do drugiego, np. mini kalendarza pod polem z datą, bez liczenia pozycji w JavaScripcie |
+| `scroll-snap` (CSS) | przewijana lista zawsze zatrzymuje się równo na elemencie; tak działają kółka z godziną |
 | `useId` | unikalny identyfikator z Reacta, np. żeby przycisk wskazał swoje okienko |
 | `useRef` | uchwyt do prawdziwego elementu strony, gdy trzeba wywołać coś poza Reactem (np. przewinięcie) |
 | type guard (`item is TimedItem`) | funkcja-sprawdzian, po której TypeScript wie, jaki to dokładnie typ |

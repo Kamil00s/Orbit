@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import type { Category, Guest, ItemCreate, User } from '../../api/client'
 import { CategorySelect } from '../../components/category/CategorySelect'
@@ -13,12 +13,11 @@ import { NewCategory } from '../categories/NewCategory'
 import { t } from '../../language/language'
 import { DayField } from './DayField'
 import { GuestFields } from './GuestFields'
-import { HoursFields } from './HoursFields'
 import { buildItem, withDay, withType, type ItemForm } from './itemForm'
-import { LastDayField } from './LastDayField'
 import { LocationField } from './LocationField'
 import { RepeatFields } from './RepeatFields'
 import { TypePicker } from './TypePicker'
+import { WhenFields } from './WhenFields'
 
 type Props = {
   title: string
@@ -51,10 +50,15 @@ export function ItemDialog({
   errorMessage,
 }: Props) {
   const now = useNow()
+  const titleRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState(initialForm)
   const [isAddingCategory, setIsAddingCategory] = useState(false)
   const suggested = useSuggestedCategories(useDebounced(form.title.trim()))
   const { hasHours } = ITEM_TYPES[form.type]
+
+  // The browser puts the cursor in the first thing in the window, which is the type.
+  // This runs after the window opens, and moves it to the title, so one can type at once.
+  useEffect(() => titleRef.current?.focus(), [])
 
   // Partial<ItemForm> = some of the form's fields; the rest stays as it was
   function change(fields: Partial<ItemForm>) {
@@ -71,7 +75,9 @@ export function ItemDialog({
     <>
       <Dialog title={title} isTitleHidden onClose={onClose}>
         <form className="item-form" onSubmit={handleSubmit}>
+          <TypePicker value={form.type} onChange={(type) => setForm(withType(form, type, now))} />
           <input
+            ref={titleRef}
             className="input item-form__title"
             value={form.title}
             onChange={(event) => change({ title: event.target.value })}
@@ -80,32 +86,10 @@ export function ItemDialog({
             maxLength={500}
             required
           />
-          <TypePicker value={form.type} onChange={(type) => setForm(withType(form, type, now))} />
-          <DayField
-            day={form.day}
-            isRequired={hasHours}
-            now={now}
-            onChange={(day) => setForm(withDay(form, day))}
-          >
-            {hasHours && (
-              <LastDayField
-                day={form.day}
-                endDay={form.endDay}
-                now={now}
-                onChange={(endDay) => change({ endDay })}
-              />
-            )}
-          </DayField>
-          {hasHours && (
-            <>
-              <HoursFields form={form} onChange={change} />
-              <RepeatFields form={form} now={now} onChange={change} />
-              <LocationField
-                value={form.location}
-                suggestions={locations}
-                onChange={(location) => change({ location })}
-              />
-            </>
+          {hasHours ? (
+            <WhenFields form={form} now={now} onChange={change} />
+          ) : (
+            <DayField day={form.day} now={now} onChange={(day) => setForm(withDay(form, day))} />
           )}
           <CategorySelect
             categories={categories}
@@ -115,12 +99,20 @@ export function ItemDialog({
             onAddNew={() => setIsAddingCategory(true)}
           />
           {hasHours && (
-            <GuestFields
-              people={connected}
-              guests={guests}
-              value={form.guestIds}
-              onChange={(guestIds) => change({ guestIds })}
-            />
+            <>
+              <LocationField
+                value={form.location}
+                suggestions={locations}
+                onChange={(location) => change({ location })}
+              />
+              <GuestFields
+                people={connected}
+                guests={guests}
+                value={form.guestIds}
+                onChange={(guestIds) => change({ guestIds })}
+              />
+              <RepeatFields form={form} now={now} onChange={change} />
+            </>
           )}
           <FormLine sign={<Icon name="notes" />}>
             <textarea
