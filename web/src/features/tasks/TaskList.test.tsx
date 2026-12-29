@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { DayItem } from '../../api/client'
@@ -109,4 +109,27 @@ test('a finger to the right ticks, to the left moves to tomorrow', () => {
   expect([onToggle.mock.calls.length, onPostpone.mock.calls.length]).toEqual([1, 0])
   swipe(-100)
   expect([onToggle.mock.calls.length, onPostpone.mock.calls.length]).toEqual([1, 1])
+})
+
+test('a ticked task stays for a moment with its animation, then goes to Done', () => {
+  vi.useFakeTimers() // we move the time ourselves instead of waiting
+  try {
+    const onToggle = vi.fn()
+    const rest = { now: NOW, onSelect: vi.fn(), onToggle, onPlan: vi.fn(), onDelete: vi.fn(), onPostpone: vi.fn() }
+    const { rerender } = render(<TaskList items={[TASK]} {...rest} />)
+
+    fireEvent.click(screen.getByLabelText('Done: Calculus'))
+    expect(onToggle).toHaveBeenCalledTimes(1) // saved at once
+    rerender(<TaskList items={[{ ...TASK, completed_at: '2026-11-24T11:00:00Z' }]} {...rest} />)
+
+    const row = () => screen.getByText('Calculus').closest('li')?.className
+    expect(row()).toContain('item-row--leaving')
+    expect(screen.queryByText('Done (1)')).toBeNull()
+
+    act(() => vi.advanceTimersByTime(650))
+    expect(row()).not.toContain('item-row--leaving')
+    expect(screen.getByText('Done (1)')).toBeDefined()
+  } finally {
+    vi.useRealTimers()
+  }
 })

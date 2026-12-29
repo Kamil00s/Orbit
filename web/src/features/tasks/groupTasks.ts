@@ -10,10 +10,13 @@ function isOnlyInGoal(item: DayItem): boolean {
   return item.parent !== null && item.due_at === null
 }
 
-/** Splits items into sections. A task not done in time simply moves to Today (SPEC.md, section 6). */
-export function groupTasks(items: DayItem[], now: Date): TaskGroup[] {
+/** Splits items into sections. A task not done in time simply moves to Today (SPEC.md, section 6).
+ * `leavingIds`: just ticked, they stay in their section until their animation ends. */
+export function groupTasks(items: DayItem[], now: Date, leavingIds: number[] = []): TaskGroup[] {
   const today = toDayString(now)
-  const open = items.filter((item) => !isDone(item) && !isOnlyInGoal(item))
+  const open = items.filter(
+    (item) => (!isDone(item) || leavingIds.includes(item.id)) && !isOnlyInGoal(item),
+  )
   // Days like '2026-11-24' can be compared as text: the year goes first, then month, then day
   return [
     { name: t('Today'), items: open.filter((item) => item.due_at !== null && item.due_at <= today) },

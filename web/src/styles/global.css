@@ -599,6 +599,13 @@ body {
   }
 }
 
+/* a checkbox that was just ticked, on the list and in the calendar */
+@keyframes check-pop {
+  50% {
+    transform: scale(1.4);
+  }
+}
+
 @keyframes pulse {
   50% {
     opacity: 0.5;

@@ -190,3 +190,18 @@ test('pointing at an event without an end or without hours', () => {
   expect(screen.getByText('Lecture').closest('button')?.title).toBe('Event: Lecture\n10:00')
   expect(screen.getByText('Birthday').closest('button')?.title).toBe('Event: Birthday\nall day')
 })
+
+test('a tile flashes when it is ticked, not when the calendar opens with a done task', () => {
+  const done = { ...TASK, completed_at: '2026-11-24T11:00:00Z' }
+  const rest = { days: weekDays(MONDAY), now: new Date('2026-11-24T12:00'), onSelectItem: vi.fn(),
+    onToggleItem: vi.fn(), onSelectTime: vi.fn(), onSelectDay: vi.fn(), onOpenDay: vi.fn() }
+  const chip = () => screen.getByText('Student card').closest('.item-chip')?.className
+  render(<DaysView items={[done]} {...rest} />)
+  expect(chip()).not.toContain('just-ticked')
+  cleanup()
+
+  const { rerender } = render(<DaysView items={[TASK]} {...rest} />)
+  fireEvent.click(screen.getByLabelText('Done: Student card'))
+  rerender(<DaysView items={[done]} {...rest} />)
+  expect(chip()).toContain('just-ticked')
+})

@@ -8,6 +8,7 @@ import { isDone, progressText } from './itemTime'
 
 type Props = {
   item: DayItem
+  isLeaving: boolean // just ticked: a small celebration before it goes to "Done"
   onSelect: (item: DayItem) => void
   onToggle: (item: DayItem) => void
   onPlan: (item: DayItem) => void // choose an hour, so that it becomes an event
@@ -18,13 +19,17 @@ type Props = {
 /** One item as a list row: a checkbox to tick it, buttons to put it in the calendar
  * and to delete it, and the rest of the row opens it. With a finger: a quick move to the right
  * ticks it, to the left moves it to tomorrow. */
-export function ItemRow({ item, onSelect, onToggle, onPlan, onDelete, onPostpone }: Props) {
+export function ItemRow({ item, isLeaving, onSelect, onToggle, onPlan, onDelete, onPostpone }: Props) {
   const swipe = useSwipe(
     () => !isDone(item) && onPostpone(item),
     () => onToggle(item),
   )
+  let className = 'item-row'
+  if (isDone(item)) className += ' item-row--done'
+  if (isLeaving) className += ' item-row--leaving'
+
   return (
-    <li className={isDone(item) ? 'item-row item-row--done' : 'item-row'} {...swipe}>
+    <li className={className} {...swipe}>
       <input
         className="item-row__check"
         type="checkbox"

@@ -429,6 +429,10 @@
     height: 22px;
   }
 
+  .item-row--leaving::before {
+    left: calc(var(--space-2) + 9px); /* the middle of the bigger checkbox */
+  }
+
   .item-row__action {
     width: 44px;
     height: 44px;

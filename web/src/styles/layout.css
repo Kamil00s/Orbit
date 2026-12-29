@@ -407,6 +407,58 @@
   text-decoration: line-through;
 }
 
+/* just ticked: the checkbox jumps, sparks fly out of it, then the row slides away.
+   All of it takes 650 ms, the same as LEAVING_TIME in TaskList */
+.item-row--leaving {
+  position: relative; /* the sparks are placed relative to the row */
+  animation: slide-away 250ms ease-in 400ms forwards; /* forwards: stays invisible at the end */
+}
+
+.item-row--leaving .item-row__check {
+  animation: check-pop 250ms ease-out;
+}
+
+/* one invisible dot in the middle of the checkbox; its eight shadows are the sparks */
+.item-row--leaving::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  left: calc(var(--space-2) + 7px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sparks 250ms ease-out 50ms;
+}
+
+@keyframes slide-away {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes sparks {
+  from {
+    box-shadow:
+      0 0 var(--color-accent), 0 0 var(--color-accent), 0 0 var(--color-accent),
+      0 0 var(--color-accent), 0 0 var(--color-accent), 0 0 var(--color-accent),
+      0 0 var(--color-accent), 0 0 var(--color-accent);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    box-shadow:
+      0 -22px var(--color-accent), 16px -16px var(--color-accent), 22px 0 var(--color-accent),
+      16px 16px var(--color-accent), 0 22px var(--color-accent), -16px 16px var(--color-accent),
+      -22px 0 var(--color-accent), -16px -16px var(--color-accent);
+  }
+}
+
 .item-row__meta {
   display: flex;
   flex-shrink: 0;

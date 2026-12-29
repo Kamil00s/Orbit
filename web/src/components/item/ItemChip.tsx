@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import type { DayItem, Item } from '../../api/client'
 import { categoryCssColor } from '../category/categoryColor'
@@ -16,6 +16,8 @@ type Props = {
 
 /** One item as a tile on the calendar. Color: its category, or the person whose it is. */
 export function ItemChip({ item, day, onSelect, onToggle }: Props) {
+  // ticked here a moment ago; without it every done task would flash when the calendar opens
+  const [isJustTicked, setIsJustTicked] = useState(false)
   const { label } = ITEM_TYPES[item.type]
   const owner = otherOwner(item)
   const note = hoursNote(item, day)
@@ -25,6 +27,7 @@ export function ItemChip({ item, day, onSelect, onToggle }: Props) {
 
   let className = 'item-chip'
   if (isDone(item)) className += ' item-chip--done'
+  if (isDone(item) && isJustTicked) className += ' item-chip--just-ticked'
   if (owner) className += ' item-chip--shared'
 
   return (
@@ -38,7 +41,10 @@ export function ItemChip({ item, day, onSelect, onToggle }: Props) {
           className="item-chip__check"
           type="checkbox"
           checked={isDone(item)}
-          onChange={() => onToggle(item)}
+          onChange={() => {
+            setIsJustTicked(!isDone(item))
+            onToggle(item)
+          }}
           aria-label={t('Done: {title}', { title: item.title })}
         />
       )}

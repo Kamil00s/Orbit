@@ -554,6 +554,22 @@
   opacity: 0.55;
 }
 
+/* just ticked: the tile lights up in its color and goes pale */
+.item-chip--just-ticked {
+  animation: chip-flash 250ms ease-out;
+}
+
+.item-chip--just-ticked .item-chip__check {
+  animation: check-pop 250ms ease-out;
+}
+
+@keyframes chip-flash {
+  from {
+    background: var(--chip-color);
+    opacity: 1;
+  }
+}
+
 .item-chip--done .item-chip__title {
   text-decoration: line-through;
 }

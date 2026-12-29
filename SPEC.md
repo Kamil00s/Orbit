@@ -230,7 +230,7 @@ dentist tomorrow 5pm
 - **Język aplikacji:** angielski albo polski, przełącznik w pasku po lewej. Za pierwszym razem taki, jak w przeglądarce; wybór pamięta przeglądarka. Szybkie dodawanie rozumie oba języki naraz, niezależnie od przełącznika.
 - **Jeden komponent elementu.** Każdy typ rysuje ta sama rodzina komponentów w trzech wariantach: kafelek na kalendarzu, wiersz na liście, panel szczegółów. Różnice między typami (nazwa, czy ma godzinę) są zapisane w jednej tabeli konfiguracji, nie rozsiane po kodzie.
 - **Wygląd:** ciemny motyw domyślny, jasny do włączenia w pasku po lewej (wybór pamięta przeglądarka), jeden kolor akcentu, kolory zdefiniowane w jednym pliku, animacje krótkie i spokojne, zamiast kręcących się kółek — szkielety treści.
-- **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer.
+- **Szybkość:** kliknięcie „zrobione" działa natychmiast, bez czekania na serwer. Na liście zadań wiersz zostaje jeszcze przez chwilę (iskry, potem odjeżdża), a w kalendarzu kafelek błyska.
 - **Klawiatura:** `N` szybkie dodawanie, `T` dziś, `←`/`→` wstecz/dalej, `D`/`W`/`M` widok, `?` przewodnik. Później: paleta poleceń pod `Ctrl+K`.
 - **Przewodnik w dymkach:** „How it works” na dole paska po lewej pokazuje po kolei, do czego służą części ekranu. Nowa funkcja = nowy wpis w `tourSteps.ts`.
 - **Telefon:** osobno zaprojektowany układ, nie pomniejszony desktop; gesty na liście zadań (palcem w prawo = zrobione, w lewo = jutro).
