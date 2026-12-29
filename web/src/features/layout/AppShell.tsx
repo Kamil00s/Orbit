@@ -7,7 +7,7 @@ import { useLogout } from '../../hooks/useSession'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { useReceivedShares } from '../../hooks/useSharing'
 import { useVisibleCalendars } from '../../hooks/useVisibleCalendars'
-import { Agent } from '../agent/Agent'
+import { Agents } from '../agent/Agents'
 import { CalendarPage } from '../calendar/CalendarPage'
 import { CategorySection } from '../categories/CategorySection'
 import { Feed } from '../feed/Feed'
@@ -25,7 +25,7 @@ import { Sidebar, type View } from './Sidebar'
 export function AppShell() {
   const [view, setView] = useState<View>('calendar')
   const [isFeedOpen, setIsFeedOpen] = useState(false)
-  const [isAgentOpen, setIsAgentOpen] = useState(false)
+  const [isAgentsOpen, setIsAgentsOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [isTourOpen, setIsTourOpen] = useState(false)
@@ -51,7 +51,7 @@ export function AppShell() {
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenFeed={() => setIsFeedOpen(true)}
-        onOpenAgent={() => setIsAgentOpen(true)}
+        onOpenAgents={() => setIsAgentsOpen(true)}
         onStartTour={startTour}
         onLogout={() => logout.mutate()}
       >
@@ -83,7 +83,7 @@ export function AppShell() {
       )}
       {isNotificationsOpen && <Notifications onClose={() => setIsNotificationsOpen(false)} />}
       {isFeedOpen && <Feed onClose={() => setIsFeedOpen(false)} />}
-      {isAgentOpen && <Agent onClose={() => setIsAgentOpen(false)} />}
+      {isAgentsOpen && <Agents onClose={() => setIsAgentsOpen(false)} />}
       {isTourOpen && <Tour onClose={() => setIsTourOpen(false)} />}
     </div>
   )

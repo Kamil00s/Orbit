@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot, simplify
 from app.models import (
+    AgentKey,
     CalendarShare,
     Category,
     Invitation,
@@ -303,8 +304,24 @@ def get_user_by_feed_token(session: Session, token: str) -> User | None:
     return session.scalar(select(User).where(User.feed_token == token))
 
 
-def get_user_by_agent_key(session: Session, key_hash: str) -> User | None:
-    return session.scalar(select(User).where(User.agent_key_hash == key_hash))
+def find_agent_key(session: Session, key_hash: str) -> AgentKey | None:
+    """The only query without an owner: the key is what tells us whose agent it is."""
+    return session.scalar(select(AgentKey).where(AgentKey.key_hash == key_hash))
+
+
+def list_agent_keys(session: Session, owner_id: int) -> list[AgentKey]:
+    query = select(AgentKey).where(AgentKey.owner_id == owner_id).order_by(AgentKey.id)
+    return list(session.scalars(query))
+
+
+def get_agent_key(session: Session, owner_id: int, key_id: int) -> AgentKey | None:
+    return session.scalar(
+        select(AgentKey).where(AgentKey.id == key_id, AgentKey.owner_id == owner_id)
+    )
+
+
+def get_user(session: Session, user_id: int) -> User | None:
+    return session.get(User, user_id)
 
 
 def add_user(session: Session, username: str, password_hash: str) -> User:

@@ -37,10 +37,26 @@ class FeedRead(BaseModel):
     path: str | None  # empty = turned off
 
 
-class AgentKeyRead(BaseModel):
-    """Only whether there is a key: the key itself isn't in the database, so it can't be shown."""
+# --- keys for AI agents ---
 
-    is_on: bool
+# What a key allows. Which address needs which one: AGENT_ENDPOINTS in routes.py
+Permission = Literal["read", "add", "change", "delete"]
+
+
+class AgentKeyWrite(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    permissions: list[Permission] = Field(min_length=1)  # a key that opens nothing is a mistake
+
+
+class AgentKeyRead(BaseModel):
+    """Without the key itself: it isn't in the database, so it can't be shown again."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    permissions: list[Permission]
+    last_used_at: datetime | None
 
 
 class NewAgentKey(BaseModel):

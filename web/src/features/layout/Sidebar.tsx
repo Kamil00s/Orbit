@@ -15,7 +15,7 @@ type Props = {
   onOpenSearch: () => void
   onOpenNotifications: () => void
   onOpenFeed: () => void
-  onOpenAgent: () => void
+  onOpenAgents: () => void
   onStartTour: () => void
   onLogout: () => void
   children: ReactNode // sections below the tabs
@@ -35,7 +35,7 @@ export function Sidebar({
   onOpenSearch,
   onOpenNotifications,
   onOpenFeed,
-  onOpenAgent,
+  onOpenAgents,
   onStartTour,
   onLogout,
   children,
@@ -130,9 +130,9 @@ export function Sidebar({
             <Icon name="link" />
             {t('Calendar apps')}
           </button>
-          <button className="sidebar__item" type="button" onClick={onOpenAgent}>
+          <button className="sidebar__item" type="button" onClick={onOpenAgents}>
             <Icon name="key" />
-            {t('AI agent')}
+            {t('AI agents')}
           </button>
           <button className="sidebar__item" type="button" onClick={startTour}>
             <Icon name="help" />

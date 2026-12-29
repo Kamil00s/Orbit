@@ -149,6 +149,64 @@
   text-decoration: none;
 }
 
+/* one agent on the list: its name, and under it what it can do */
+.agent__row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  background: none;
+  color: inherit;
+  border: none;
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.agent__row:hover {
+  background: var(--color-bg);
+}
+
+.agent__row:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.agent__details {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.agent__permissions {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.agent__permissions legend {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.agent__permission {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 38px;
+  cursor: pointer;
+}
+
+.agent__permission input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
 /* a value to copy, with its name above */
 .agent__field {
   display: grid;

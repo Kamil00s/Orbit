@@ -15,12 +15,13 @@ from app.domain import (
     LoginLimiter,
     SuggestedStep,
 )
-from app.models import CalendarShare, Category, Item, User
+from app.models import AgentKey, CalendarShare, Category, Item, User
 from app.places import search_places
 from app.push import send_push
 from app.schemas import (
     ActivityRead,
     AgentKeyRead,
+    AgentKeyWrite,
     CategoryRead,
     CategoryWrite,
     CompletedWrite,
@@ -36,6 +37,7 @@ from app.schemas import (
     NotificationsRead,
     NotificationsWrite,
     ParentWrite,
+    Permission,
     PlaceSearch,
     PushDeviceWrite,
     QuickAddText,
@@ -51,13 +53,13 @@ from app.schemas import (
 )
 from app.service import (
     SESSION_LIFETIME,
+    AgentKeyService,
     AuthService,
     CategoryService,
     FeedService,
     ImportResult,
     InvitationService,
     ItemService,
-    NotForAgents,
     NotificationService,
     ShareService,
 )
@@ -87,31 +89,39 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 # Reads the header "Authorization: Bearer <key>"; None when there isn't one (auto_error=False)
-AgentKey = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
+AgentKeyHeader = Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]
 
-# Everything an AI agent can do: look and add. An agent makes mistakes, so it can't change or
-# delete anything, share the calendar or make new keys. A new endpoint is closed until added here.
-AGENT_ENDPOINTS = {
-    ("GET", "/api/items"),
-    ("GET", "/api/items/without-hours"),
-    ("POST", "/api/items"),
-    ("POST", "/api/items/quick-add"),
-    ("POST", "/api/items/search"),
-    ("GET", "/api/categories"),
+# What a key must allow for each address. An address that isn't here is closed for every agent:
+# sharing, export, settings and the keys themselves. A new one is closed until added here.
+AGENT_ENDPOINTS: dict[tuple[str, str], Permission] = {
+    ("GET", "/api/items"): "read",
+    ("GET", "/api/items/without-hours"): "read",
+    ("GET", "/api/items/{item_id}/steps"): "read",
+    ("POST", "/api/items/search"): "read",
+    ("GET", "/api/categories"): "read",
+    ("POST", "/api/items"): "add",
+    ("POST", "/api/items/quick-add"): "add",
+    ("PUT", "/api/items/{item_id}"): "change",
+    ("PUT", "/api/items/{item_id}/completed"): "change",
+    ("PUT", "/api/items/{item_id}/occurrences/{day}"): "change",
+    ("DELETE", "/api/items/{item_id}"): "delete",
+    ("DELETE", "/api/items/{item_id}/occurrences/{day}"): "delete",
 }
 
 
 def get_current_user(
-    request: Request, service: AuthServiceDep, agent_key: AgentKey, token: TokenCookie = None
+    request: Request, service: AuthServiceDep, agent_key: AgentKeyHeader, token: TokenCookie = None
 ) -> User:
     """The logged-in user, or the one whose agent sent its key. Any endpoint that depends on
     this returns 401 without a valid cookie or key."""
     if agent_key is None:
         return service.user_for_token(token)
-    user = service.user_for_agent_key(agent_key.credentials)
-    if (request.method, request.url.path) not in AGENT_ENDPOINTS:
-        raise NotForAgents()
-    return user
+    # the address as written in the decorator, with {item_id} instead of a number
+    address = request.scope["route"].path
+    needed = AGENT_ENDPOINTS.get((request.method, address))
+    return service.user_for_agent_key(agent_key.credentials, needed)
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -129,6 +139,13 @@ def get_category_service(session: SessionDep, user: CurrentUser) -> CategoryServ
 
 
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
+
+
+def get_agent_key_service(session: SessionDep, user: CurrentUser) -> AgentKeyService:
+    return AgentKeyService(session, user)
+
+
+AgentKeyServiceDep = Annotated[AgentKeyService, Depends(get_agent_key_service)]
 
 
 def get_share_service(session: SessionDep, user: CurrentUser) -> ShareService:
@@ -188,26 +205,31 @@ def me(user: CurrentUser) -> UserRead:
     return UserRead.model_validate(user)
 
 
-# --- /api/agent-key and /api/agent-guide: letting an AI agent in ---
+# --- /api/agent-keys and /api/agent-guide: letting AI agents in ---
 
 agent_router = APIRouter(prefix="/api", tags=["agent"])
 AGENT_GUIDE = Path(__file__).with_name("agent_guide.md")
 
 
-@agent_router.get("/agent-key")
-def get_agent_key(user: CurrentUser) -> AgentKeyRead:
-    return AgentKeyRead(is_on=user.agent_key_hash is not None)
+@agent_router.get("/agent-keys", response_model=list[AgentKeyRead])
+def list_agent_keys(service: AgentKeyServiceDep) -> list[AgentKey]:
+    return service.list_keys()
 
 
-@agent_router.post("/agent-key")
-def renew_agent_key(user: CurrentUser, service: AuthServiceDep) -> NewAgentKey:
-    """Makes the key, or a new one in place of the old."""
-    return NewAgentKey(key=service.renew_agent_key(user))
+@agent_router.post("/agent-keys", status_code=201)
+def create_agent_key(data: AgentKeyWrite, service: AgentKeyServiceDep) -> NewAgentKey:
+    return NewAgentKey(key=service.create(data))
 
 
-@agent_router.delete("/agent-key", status_code=204)
-def turn_off_agent_key(user: CurrentUser, service: AuthServiceDep) -> None:
-    service.turn_off_agent_key(user)
+@agent_router.put("/agent-keys/{key_id}", response_model=AgentKeyRead)
+def update_agent_key(key_id: int, data: AgentKeyWrite, service: AgentKeyServiceDep) -> AgentKey:
+    return service.update(key_id, data)
+
+
+@agent_router.delete("/agent-keys/{key_id}", status_code=204)
+def delete_agent_key(key_id: int, service: AgentKeyServiceDep) -> None:
+    """The agent with this key can't get in anymore."""
+    service.delete(key_id)
 
 
 @agent_router.get("/agent-guide", response_class=PlainTextResponse)

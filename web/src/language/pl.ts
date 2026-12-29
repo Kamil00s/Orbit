@@ -268,23 +268,37 @@ export const PL = {
   'Invalid request': 'Nieprawidłowe zapytanie',
   'You are not logged in': 'Nie jesteś zalogowany/a',
   'Wrong username or password': 'Zła nazwa użytkownika lub hasło',
-  'AI agent': 'Agent AI',
-  'Let an AI agent add things to your calendar. It can read and add, but never change or delete.':
-    'Pozwól agentowi AI dodawać rzeczy do kalendarza. Może czytać i dodawać, ale nigdy zmieniać ani usuwać.',
-  'A key is on. It can’t be shown again; if you lost it, make a new one.':
-    'Klucz jest włączony. Nie da się go pokazać drugi raz; jeśli zginął, zrób nowy.',
+  'AI agents': 'Agenci AI',
+  'Let AI agents use your calendar. Each has its own key, and you choose what it allows.':
+    'Pozwól agentom AI korzystać z kalendarza. Każdy ma własny klucz, a Ty wybierasz, na co on pozwala.',
+  'No agents yet.': 'Nie ma jeszcze żadnych agentów.',
+  'New agent': 'Nowy agent',
+  'Edit agent': 'Edytuj agenta',
+  'not used yet': 'jeszcze nieużywany',
+  'last used {when}': 'ostatnio użyty {when}',
+  'Name, e.g. Muse': 'Nazwa, np. Muse',
+  'What it can do': 'Co może robić',
+  Read: 'Czytaj',
+  'see events, tasks and categories': 'widzi wydarzenia, zadania i kategorie',
+  'new events and tasks': 'nowe wydarzenia i zadania',
+  Change: 'Zmień',
+  'edit what is there, tick tasks': 'edytuje to, co jest, odhacza zadania',
+  'remove for good, without undo': 'na stałe, bez cofania',
+  'Create key': 'Utwórz klucz',
+  'Delete key': 'Usuń klucz',
+  'The agent can’t get in anymore': 'Agent straci dostęp',
+  'Key for the agent': 'Klucz dla agenta',
   'Give the agent these two. Copy the key now: you won’t see it again.':
     'Daj agentowi te dwie rzeczy. Skopiuj klucz teraz: drugi raz go nie zobaczysz.',
   Key: 'Klucz',
   'Instructions for the agent': 'Instrukcja dla agenta',
-  'Anyone with this key can read your calendar and add to it, so keep it secret.':
-    'Kto ma ten klucz, może czytać Twój kalendarz i do niego dodawać, więc nikomu go nie pokazuj.',
-  'The old key stops working': 'Stary klucz przestanie działać',
-  'New key': 'Nowy klucz',
-  'Create key': 'Utwórz klucz',
+  'Anyone with this key can do the same as the agent, so keep it secret.':
+    'Kto ma ten klucz, może to samo co agent, więc nikomu go nie pokazuj.',
+  'I copied it': 'Skopiowane',
   'This agent key does not work': 'Ten klucz agenta nie działa',
-  'An agent key can only read the calendar and add to it. See /api/agent-guide':
-    'Klucz agenta pozwala tylko czytać kalendarz i do niego dodawać. Zobacz /api/agent-guide',
+  'This agent key does not allow that. See /api/agent-guide':
+    'Ten klucz agenta na to nie pozwala. Zobacz /api/agent-guide',
+  'This agent key does not exist': 'Ten klucz agenta nie istnieje',
   'Too many failed attempts. Try again in a few minutes.':
     'Za dużo nieudanych prób. Spróbuj ponownie za kilka minut.',
   'This item does not exist': 'Ta rzecz nie istnieje',

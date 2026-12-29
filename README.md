@@ -48,17 +48,15 @@ Przeniesienie wydarzeń z innego kalendarza: „Calendar apps” → „Import a
 
 Statystyki: zakładka „Stats” liczy, ile razy odbyły się wydarzenia o tym samym tytule, np. siłownia.
 
-## Agent AI
+## Agenci AI
 
-Agent, który umie wysyłać zapytania HTTP, może dodawać rzeczy do Twojego kalendarza (i go czytać, ale
-niczego nie zmieni ani nie usunie):
+Agent, który umie wysyłać zapytania HTTP, może korzystać z Twojego kalendarza. „AI agents” w pasku po
+lewej → „New agent”: nazwa i to, co wolno (czytać, dodawać, zmieniać, usuwać). Klucz widać tylko raz, a
+obok jest adres instrukcji; daj agentowi jedno i drugie. W tym samym oknie zmienisz uprawnienia albo
+usuniesz klucz.
 
-„AI agent” w pasku po lewej → „Create key”. Klucz widać tylko raz, a obok jest adres instrukcji. W tym samym
-oknie można zrobić nowy klucz (stary przestaje działać) albo go wyłączyć.
-
-Daj agentowi jedno i drugie. Agent działający w chmurze
-nie widzi Twojego komputera ani sieci Tailscale; zadziała taki, który działa na jednym z Twoich urządzeń.
-To, co agent przeczyta z kalendarza, trafia do firmy, która go prowadzi.
+Agent działający w chmurze nie widzi Twojego komputera ani sieci Tailscale; zadziała taki, który działa na
+jednym z Twoich urządzeń. To, co agent przeczyta z kalendarza, trafia do firmy, która go prowadzi.
 
 ## Backup
 

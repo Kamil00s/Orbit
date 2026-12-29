@@ -18,9 +18,6 @@ class User(Base):
     # The secret part of the link for calendar apps; empty = no link. Not hashed like login
     # tokens, so it can be shown again. It opens only what is in this database anyway.
     feed_token: Mapped[str | None] = mapped_column(String(64), unique=True)
-    # Lets an AI agent add things without the password; empty = no agent. Only a hash, like
-    # the login tokens: the key itself is shown once, when it's made.
-    agent_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     # How long before an event a notification comes; empty = never
     reminder_minutes: Mapped[int | None] = mapped_column(default=30, server_default="30")
     # Up to this moment all reminders are already sent, so none is sent twice
@@ -190,6 +187,23 @@ class PushKeys(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     private_key: Mapped[str] = mapped_column(Text)
     public_key: Mapped[str] = mapped_column(String(200))
+
+
+class AgentKey(Base):
+    """Lets one AI agent into one person's calendar, without the password. Only a hash is kept,
+    like for login tokens: the key itself is shown once, when it's made."""
+
+    __tablename__ = "agent_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(100))  # which agent it is, e.g. "Muse"
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    permissions: Mapped[list[str]] = mapped_column(ARRAY(String(20)))  # names from schemas.py
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class UserSession(Base):

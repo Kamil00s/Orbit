@@ -55,23 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agent-key": {
+    "/api/agent-keys": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Agent Key */
-        get: operations["get_agent_key_api_agent_key_get"];
+        /** List Agent Keys */
+        get: operations["list_agent_keys_api_agent_keys_get"];
         put?: never;
+        /** Create Agent Key */
+        post: operations["create_agent_key_api_agent_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Agent Key */
+        put: operations["update_agent_key_api_agent_keys__key_id__put"];
+        post?: never;
         /**
-         * Renew Agent Key
-         * @description Makes the key, or a new one in place of the old.
+         * Delete Agent Key
+         * @description The agent with this key can't get in anymore.
          */
-        post: operations["renew_agent_key_api_agent_key_post"];
-        /** Turn Off Agent Key */
-        delete: operations["turn_off_agent_key_api_agent_key_delete"];
+        delete: operations["delete_agent_key_api_agent_keys__key_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -769,11 +786,24 @@ export interface components {
         };
         /**
          * AgentKeyRead
-         * @description Only whether there is a key: the key itself isn't in the database, so it can't be shown.
+         * @description Without the key itself: it isn't in the database, so it can't be shown again.
          */
         AgentKeyRead: {
-            /** Is On */
-            is_on: boolean;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Permissions */
+            permissions: ("read" | "add" | "change" | "delete")[];
+            /** Last Used At */
+            last_used_at: string | null;
+        };
+        /** AgentKeyWrite */
+        AgentKeyWrite: {
+            /** Name */
+            name: string;
+            /** Permissions */
+            permissions: ("read" | "add" | "change" | "delete")[];
         };
         /** CategoryRead */
         CategoryRead: {
@@ -1395,7 +1425,7 @@ export interface operations {
             };
         };
     };
-    get_agent_key_api_agent_key_get: {
+    list_agent_keys_api_agent_keys_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1405,6 +1435,78 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentKeyRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_agent_key_api_agent_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentKeyWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewAgentKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_agent_key_api_agent_keys__key_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentKeyWrite"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1426,42 +1528,13 @@ export interface operations {
             };
         };
     };
-    renew_agent_key_api_agent_key_post: {
+    delete_agent_key_api_agent_keys__key_id__delete: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
-            cookie?: {
-                orbit_session?: string | null;
+            path: {
+                key_id: number;
             };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewAgentKey"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    turn_off_agent_key_api_agent_key_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
             cookie?: {
                 orbit_session?: string | null;
             };

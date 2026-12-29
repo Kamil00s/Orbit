@@ -249,18 +249,25 @@ export function turnOffFeed(): Promise<void> {
   return request('/api/calendar-feed', { method: 'DELETE' })
 }
 
-/** Is there a key for an AI agent? The key itself can't be read again. */
-export function fetchAgentKey(): Promise<components['schemas']['AgentKeyRead']> {
-  return request('/api/agent-key')
+/** A key of one AI agent, without the key itself: that is shown only when it's made. */
+export type AgentKey = components['schemas']['AgentKeyRead']
+export type AgentKeyWrite = components['schemas']['AgentKeyWrite']
+export type Permission = AgentKey['permissions'][number]
+
+export function fetchAgentKeys(): Promise<AgentKey[]> {
+  return request('/api/agent-keys')
 }
 
-/** Makes the key. If there was one, the old one stops working. */
-export function renewAgentKey(): Promise<components['schemas']['NewAgentKey']> {
-  return sendJson('POST', '/api/agent-key')
+export function createAgentKey(data: AgentKeyWrite): Promise<components['schemas']['NewAgentKey']> {
+  return sendJson('POST', '/api/agent-keys', data)
 }
 
-export function turnOffAgentKey(): Promise<void> {
-  return request('/api/agent-key', { method: 'DELETE' })
+export function updateAgentKey(id: number, data: AgentKeyWrite): Promise<AgentKey> {
+  return sendJson('PUT', `/api/agent-keys/${id}`, data)
+}
+
+export function deleteAgentKey(id: number): Promise<void> {
+  return request(`/api/agent-keys/${id}`, { method: 'DELETE' })
 }
 
 /** What happened with the events from a file. */

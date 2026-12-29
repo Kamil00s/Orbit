@@ -45,6 +45,7 @@ from app.domain import (
     to_ics,
 )
 from app.models import (
+    AgentKey,
     CalendarShare,
     Category,
     Invitation,
@@ -55,6 +56,7 @@ from app.models import (
 )
 from app.push import new_keys
 from app.schemas import (
+    AgentKeyWrite,
     CategoryRead,
     CategoryWrite,
     EventCreate,
@@ -63,6 +65,7 @@ from app.schemas import (
     ExportRead,
     InvitationStatus,
     ItemCreate,
+    Permission,
     PresetColor,
     PushDeviceWrite,
     Scope,
@@ -91,7 +94,12 @@ class WrongAgentKey(AppError):
 
 class NotForAgents(AppError):
     status_code = 403
-    message = "An agent key can only read the calendar and add to it. See /api/agent-guide"
+    message = "This agent key does not allow that. See /api/agent-guide"
+
+
+class AgentKeyNotFound(AppError):
+    status_code = 404
+    message = "This agent key does not exist"
 
 
 class InvalidCredentials(AppError):
@@ -1026,22 +1034,62 @@ class AuthService:
             raise NotAuthenticated()
         return user
 
-    def renew_agent_key(self, user: User) -> str:
-        """A new key for an AI agent. The old one stops working at once."""
-        key = secrets.token_urlsafe(32)
-        user.agent_key_hash = hash_token(key)
+    def user_for_agent_key(self, key: str, needed: Permission | None) -> User:
+        """Whose agent is it, and may it do this? `needed` = None: no agent may."""
+        agent_key = repository.find_agent_key(self.session, hash_token(key))
+        if agent_key is None:
+            raise WrongAgentKey()
+        if needed not in agent_key.permissions:
+            raise NotForAgents()
+        agent_key.last_used_at = self.now()
         self.session.commit()
-        return key
-
-    def turn_off_agent_key(self, user: User) -> None:
-        user.agent_key_hash = None
-        self.session.commit()
-
-    def user_for_agent_key(self, key: str) -> User:
-        user = repository.get_user_by_agent_key(self.session, hash_token(key))
+        user = repository.get_user(self.session, agent_key.owner_id)
         if user is None:
             raise WrongAgentKey()
         return user
+
+
+class AgentKeyService:
+    """One person's keys for AI agents. Each agent gets its own, so one can be cut off alone."""
+
+    def __init__(self, session: Session, user: User) -> None:
+        self.session = session
+        self.user = user
+
+    def list_keys(self) -> list[AgentKey]:
+        return repository.list_agent_keys(self.session, self.user.id)
+
+    def create(self, data: AgentKeyWrite) -> str:
+        """Returns the key. Later nobody can read it, we keep only its hash."""
+        key = secrets.token_urlsafe(32)
+        self.session.add(
+            AgentKey(
+                owner_id=self.user.id,
+                name=data.name,
+                key_hash=hash_token(key),
+                permissions=data.permissions,
+            )
+        )
+        self.session.commit()
+        return key
+
+    def update(self, key_id: int, data: AgentKeyWrite) -> AgentKey:
+        """Another name or permissions; the agent keeps using the same key."""
+        agent_key = self._get_key(key_id)
+        agent_key.name = data.name
+        agent_key.permissions = list(data.permissions)
+        self.session.commit()
+        return agent_key
+
+    def delete(self, key_id: int) -> None:
+        self.session.delete(self._get_key(key_id))
+        self.session.commit()
+
+    def _get_key(self, key_id: int) -> AgentKey:
+        agent_key = repository.get_agent_key(self.session, self.user.id, key_id)
+        if agent_key is None:
+            raise AgentKeyNotFound()
+        return agent_key
 
 
 def password_matches(password_hash: str, password: str) -> bool:
