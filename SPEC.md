@@ -423,6 +423,7 @@ Dane zbierają się same od etapu 1 (zapisujemy, kiedy co zostało zrobione). Na
 | `pg_dump` / `pg_restore` | narzędzia Postgresa: zapis całej bazy do pliku / odtworzenie bazy z pliku |
 | `Cache-Control: no-cache` | „trzymaj kopię, ale za każdym razem zapytaj, czy się zmieniła”; dzięki temu telefon po aktualizacji nie pokazuje starej wersji |
 | `position: sticky` | element przewija się razem z resztą, ale zatrzymuje się przy krawędzi (u nas: „Save” na dole okna) |
+| `isolation: isolate` (CSS) | zamyka element w osobnej warstwie: `z-index` w środku liczy się tylko w środku, więc nic nie wyjdzie ponad menu |
 | HTTPS | szyfrowane połączenie; wymagane m.in. do powiadomień |
 | Tailscale | prywatna sieć między moimi urządzeniami, bez wystawiania czegokolwiek publicznie |
 | hash hasła | hasło zapisane w postaci, z której nie da się go odczytać |
