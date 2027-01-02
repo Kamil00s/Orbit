@@ -2,6 +2,7 @@ import type { Category, Item } from '../../api/client'
 import { CategoryDot } from '../../components/category/CategoryDot'
 import { dateText } from '../../components/item/itemTime'
 import { Dialog } from '../../components/ui/Dialog'
+import { Icon } from '../../components/ui/Icon'
 import { t } from '../../language/language'
 import { isPinned } from './timeLeft'
 
@@ -75,15 +76,16 @@ export function CountdownDialog({
               className="search__result countdown-dialog__item"
               type="button"
               aria-pressed={isPinned(item)}
+              title={isPinned(item) ? t('Unpin') : t('Pin')}
               onClick={() => onToggleItem(item)}
             >
               <span>
                 <CategoryDot category={item.category} /> {item.title}
               </span>
               <span className="search__when">{dateText(item)}</span>
-              {isPinned(item) && (
-                <span className="countdown-dialog__unpin">{t('Unpin')} ✕</span>
-              )}
+              <span className="countdown-dialog__pin">
+                <Icon name="pin" />
+              </span>
             </button>
           </li>
         ))}

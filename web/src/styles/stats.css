@@ -41,15 +41,37 @@
 }
 
 .countdown-card {
-  position: relative; /* "Unpin" is placed in its corner */
+  position: relative; /* the pin is placed in its corner */
   height: 100%;
 }
 
 .countdown-card__unpin {
   position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  color: var(--color-text-muted);
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 40px; /* big enough for a finger */
+  height: 40px;
+  background: none;
+  color: var(--color-accent);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    opacity var(--duration),
+    background var(--duration);
+}
+
+.countdown-card__unpin:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* a filled pin = pinned, an empty one = not */
+.countdown-card__unpin .icon,
+.countdown-dialog__item[aria-pressed='true'] .icon {
+  fill: currentColor;
 }
 
 .countdown-card__open {
@@ -77,8 +99,13 @@
     border-color: var(--color-border);
   }
 
+  /* the pin shows up when the mouse is over the tile, or the keyboard is on it */
+  .countdown-card:not(:hover, :has(:focus-visible)) .countdown-card__unpin {
+    opacity: 0;
+  }
+
   .countdown-card__unpin:hover {
-    color: var(--color-text);
+    background: var(--color-border);
   }
 
   .activity-picker__item:hover {
@@ -93,7 +120,7 @@
 }
 
 .countdown-card__title {
-  padding-right: 88px; /* room for "Unpin" */
+  padding-right: 28px; /* room for the pin */
   font-weight: 500;
 }
 
@@ -128,16 +155,18 @@
 
 .countdown-dialog__item {
   position: relative;
-  padding-right: 96px; /* room for "Unpin" */
+  padding-right: 36px; /* room for the pin */
 }
 
-.countdown-dialog__unpin {
+.countdown-dialog__pin {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.countdown-dialog__item[aria-pressed='true'] .countdown-dialog__pin {
   color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 500;
 }
 
 .activity-picker {

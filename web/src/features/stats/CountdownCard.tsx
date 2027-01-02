@@ -1,6 +1,7 @@
 import type { Item } from '../../api/client'
 import { CategoryDot } from '../../components/category/CategoryDot'
 import { dateText } from '../../components/item/itemTime'
+import { Icon } from '../../components/ui/Icon'
 import { t } from '../../language/language'
 import { timeLeft } from './timeLeft'
 
@@ -24,12 +25,13 @@ export function CountdownCard({ item, now, onSelect, onUnpin }: Props) {
         <span className="countdown-card__date">{dateText(item)}</span>
       </button>
       <button
-        className="pill countdown-card__unpin"
+        className="countdown-card__unpin"
         type="button"
+        title={t('Unpin')}
         aria-label={t('Unpin: {title}', { title: item.title })}
         onClick={onUnpin}
       >
-        {t('Unpin')} ✕
+        <Icon name="pin" />
       </button>
     </div>
   )

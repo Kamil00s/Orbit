@@ -73,8 +73,8 @@ test('only what is chosen says that it can be unpinned', () => {
 
   expect(screen.getByRole('button', { name: 'Exam' }).title).toBe('Unpin')
   expect(screen.getByRole('button', { name: 'Sport' }).title).toBe('')
-  expect(screen.getByRole('button', { name: /Trip/ }).textContent).toContain('Unpin')
-  expect(screen.getByRole('button', { name: /Physics/ }).textContent).toContain('Unpin')
-  expect(screen.getByRole('button', { name: /Left out/ }).textContent).not.toContain('Unpin')
-  expect(screen.getByRole('button', { name: /Report/ }).textContent).not.toContain('Unpin')
+  expect(screen.getByRole('button', { name: /Trip/ }).title).toBe('Unpin')
+  expect(screen.getByRole('button', { name: /Physics/ }).title).toBe('Unpin')
+  expect(screen.getByRole('button', { name: /Left out/ }).title).toBe('Pin')
+  expect(screen.getByRole('button', { name: /Report/ }).title).toBe('Pin')
 })
