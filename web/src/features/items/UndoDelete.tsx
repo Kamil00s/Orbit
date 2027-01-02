@@ -30,7 +30,11 @@ export function UndoDelete({ item, onClose }: Props) {
       return
     }
     const stepIds = item.steps.map((step) => step.id)
-    restoreItem.mutate({ data: copyOf(item), wasDone: isDone(item), stepIds }, { onSuccess: onClose })
+    const inCountdown = item.in_countdown
+    restoreItem.mutate(
+      { data: copyOf(item), wasDone: isDone(item), inCountdown, stepIds },
+      { onSuccess: onClose },
+    )
   }
 
   return (

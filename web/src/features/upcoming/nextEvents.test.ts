@@ -15,6 +15,7 @@ function event(id: number, start: string, fields: Partial<TimedItem> = {}): Time
     all_day: false,
     location: null,
     notes: null,
+    in_countdown: false,
     steps: [],
     category: null,
     repeat: null,
@@ -35,6 +36,7 @@ const TASK: DayItem = {
   completed_at: null,
   parent: null,
   notes: null,
+  in_countdown: false,
   steps: [],
   created_at: '2026-01-01T10:00:00Z',
 }

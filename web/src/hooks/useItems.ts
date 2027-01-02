@@ -4,11 +4,13 @@ import {
   createItem,
   deleteItem,
   deleteOccurrence,
+  fetchCountdown,
   fetchDayItems,
   fetchItemsBetween,
   restoreOccurrence,
   searchItems,
   setCompleted,
+  setItemCountdown,
   setParent,
   updateItem,
   updateOccurrence,
@@ -42,6 +44,26 @@ export function useDayItems() {
   return useQuery({ queryKey: DAY_ITEMS_KEY, queryFn: fetchDayItems })
 }
 
+/** What was chosen for the countdown, the nearest first. Asked every minute, so an event that
+ * has just started goes away by itself. */
+export function useCountdown() {
+  return useQuery({
+    queryKey: [...ITEMS_KEY, 'countdown'],
+    queryFn: fetchCountdown,
+    refetchInterval: 60_000,
+  })
+}
+
+/** Adds one item to the countdown, or takes it out. */
+export function useSetItemCountdown() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, inCountdown }: { id: number; inCountdown: boolean }) =>
+      setItemCountdown(id, inCountdown),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+  })
+}
+
 /** Finds items by a text. The key starts with 'items', so an edited result refreshes itself. */
 export function useSearchItems(text: string) {
   return useQuery({
@@ -71,12 +93,13 @@ function sendUpdate({ item, data, scope }: Update): Promise<Item> {
 
 /** A task that is becoming an event: what they have in common, and nothing more yet. */
 function newEvent(task: DayItem): Omit<TimedItem, 'starts_at'> {
-  const { id, title, category, notes, steps, created_at } = task
+  const { id, title, category, notes, in_countdown, steps, created_at } = task
   return {
     id,
     title,
     category,
     notes,
+    in_countdown,
     steps,
     created_at,
     type: 'event',
@@ -147,16 +170,17 @@ export function useRestoreOccurrence() {
   })
 }
 
-type Restore = { data: ItemCreate; wasDone: boolean; stepIds: number[] }
+type Restore = { data: ItemCreate; wasDone: boolean; inCountdown: boolean; stepIds: number[] }
 
 /** Undo after deleting: the server adds the same thing again, so it gets a new id. Its steps
  * were not deleted, only left alone, so they are put back under it. */
 export function useRestoreItem() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ data, wasDone, stepIds }: Restore) => {
+    mutationFn: async ({ data, wasDone, inCountdown, stepIds }: Restore) => {
       const item = await createItem(data)
       if (wasDone) await setCompleted(item.id, true)
+      if (inCountdown) await setItemCountdown(item.id, true)
       for (const stepId of stepIds) await setParent(stepId, item.id)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),

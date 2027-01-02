@@ -8,7 +8,7 @@ import { DaysView } from './DaysView'
 afterEach(cleanup)
 
 const MONDAY = new Date('2026-11-23T00:00')
-const BASE = { title: 'x', category: null, notes: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
+const BASE = { title: 'x', category: null, notes: null, in_countdown: false, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const EVENT: TimedItem = {
   ...BASE,
   id: 1,
@@ -96,7 +96,7 @@ test('plus in the strip picks the day', () => {
 })
 
 test('color of a chip comes from its category', () => {
-  const category = { id: 1, name: 'University', color: '#12ab9f' }
+  const category = { id: 1, name: 'University', color: '#12ab9f', in_countdown: false }
   renderWeek([{ ...EVENT, category }, TASK])
 
   const chipColor = (title: string) =>
@@ -134,7 +134,7 @@ test('an all-day event is above the hours, not between them', () => {
 })
 
 test('an all-day event colors the whole column of each of its days, and only those', () => {
-  const category = { id: 1, name: 'Holiday', color: '#12ab9f' }
+  const category = { id: 1, name: 'Holiday', color: '#12ab9f', in_countdown: false }
   const trip = {
     ...EVENT,
     starts_at: '2026-11-23T23:00:00Z', // Tuesday and Wednesday

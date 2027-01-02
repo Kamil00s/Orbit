@@ -42,6 +42,7 @@ function task(id: number, title: string, day: string | null): Item {
     completed_at: null,
     parent: null,
     notes: null,
+    in_countdown: false,
     steps: [],
     created_at: '2026-11-17T10:00:00Z',
   }

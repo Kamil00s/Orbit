@@ -7,7 +7,7 @@ import { dropItem as dropAt } from './dropItem'
 const WEDNESDAY = new Date('2026-11-25T00:00')
 const THURSDAY = new Date('2026-11-26T00:00')
 
-const BASE = { id: 1, title: 'x', category: null, notes: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, in_countdown: false, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const TASK: DayItem = { ...BASE, type: 'task', due_at: '2026-11-25', completed_at: null, parent: null }
 const EVENT: TimedItem = {
   ...BASE,
@@ -131,7 +131,7 @@ test('repeating event moved to another weekday repeats on that weekday', () => {
 })
 
 test('category survives the move', () => {
-  const category = { id: 7, name: 'University', color: 'blue' }
+  const category = { id: 7, name: 'University', color: 'blue', in_countdown: false }
 
   const data = dropItem(move({ ...EVENT, category }), onto('hours', THURSDAY), 0)
 
@@ -156,7 +156,7 @@ test.each([
   ['the first hour shown, when it sticks out above', 6 * 60, '2026-11-26T06:00:00.000Z'],
   ['still the same day at the very bottom', 24 * 60 + 10, '2026-11-26T22:45:00.000Z'],
 ])('task dropped on the hours becomes an event: %s', (_name, landed, starts_at) => {
-  const category = { id: 7, name: 'Exam', color: 'red' }
+  const category = { id: 7, name: 'Exam', color: 'red', in_countdown: false }
 
   const data = dropAt(move({ ...TASK, category }), onto('hours', THURSDAY), 0, landed)
 

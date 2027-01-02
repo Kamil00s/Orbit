@@ -303,6 +303,20 @@ export function fetchActivities(): Promise<Activity[]> {
   return request('/api/stats/activities')
 }
 
+/** Items chosen for the countdown that are still ahead, the nearest first. */
+export function fetchCountdown(): Promise<Item[]> {
+  return request('/api/stats/countdown')
+}
+
+export function setItemCountdown(id: number, inCountdown: boolean): Promise<void> {
+  return sendJson('PUT', `/api/items/${id}/countdown`, { in_countdown: inCountdown })
+}
+
+/** Everything in this category, also what is added later. */
+export function setCategoryCountdown(id: number, inCountdown: boolean): Promise<void> {
+  return sendJson('PUT', `/api/categories/${id}/countdown`, { in_countdown: inCountdown })
+}
+
 export function fetchMe(): Promise<User> {
   return request('/api/auth/me')
 }

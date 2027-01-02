@@ -11,11 +11,12 @@ const TASK: DayItem = {
   id: 1,
   type: 'task',
   title: 'Calculus',
-  category: { id: 7, name: 'University', color: 'blue' },
+  category: { id: 7, name: 'University', color: 'blue', in_countdown: false },
   due_at: null,
   completed_at: null,
   parent: null,
   notes: null,
+  in_countdown: false,
   steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }

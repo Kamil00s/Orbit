@@ -33,6 +33,7 @@ from app.domain import (
     day_reminders,
     event_reminder,
     find_category,
+    is_ahead,
     most_common_locations,
     parse_quick_add,
     pick_for_today,
@@ -223,9 +224,15 @@ def occurrences_of(items: list[Item], slot: TimeSlot, timezone: ZoneInfo) -> lis
 
 
 def as_guest(event: Item | EventRead, owner: User) -> EventRead:
-    """The event as its guest sees it: whose it is, without the private category and steps."""
+    """The event as its guest sees it: whose it is, without what is private: category, steps,
+    and whether the owner counts down to it."""
     return EventRead.model_validate(event).model_copy(
-        update={"category": None, "steps": [], "invited_by": UserRead.model_validate(owner)}
+        update={
+            "category": None,
+            "steps": [],
+            "in_countdown": False,
+            "invited_by": UserRead.model_validate(owner),
+        }
     )
 
 
@@ -301,6 +308,52 @@ class ItemService:
             if item.starts_at is not None
         ]
         return count_activities(visits, now, self.timezone)
+
+    def list_countdown(self) -> list[Item | EventRead]:
+        """Chosen items that are still ahead, the nearest first. Each series only once."""
+        found = []
+        for item in repository.list_countdown_items(self.session, self.user.id):
+            shown = self._as_ahead(item)
+            if shown is not None:
+                # an occurrence changed on its own still belongs to its series
+                found.append((item.series_id or item.id, shown))
+        found.sort(key=lambda pair: self._begins_at(pair[1]))
+        nearest: dict[int, Item | EventRead] = {}
+        for series_id, shown in found:
+            nearest.setdefault(series_id, shown)  # keeps the first one, so the nearest
+        return list(nearest.values())
+
+    def _as_ahead(self, item: Item) -> Item | EventRead | None:
+        """The item if it is still ahead, and for a series its next occurrence. Otherwise None."""
+        now = self.now()
+        if item.starts_at is None:
+            if item.due_at is None or item.completed_at is not None:
+                return None
+            return item if item.due_at >= self._today() else None
+        shown: Item | EventRead = item
+        series = series_of(item, self.timezone)
+        if series is not None:
+            # today's all-day occurrence began at midnight, and it still counts
+            midnight = datetime.combine(self._today(), time.min, self.timezone)
+            occurrence = series.nearest_to(midnight if item.all_day else now)
+            if occurrence is None:
+                return None
+            shown = occurrence_read(item, occurrence)
+        if shown.starts_at is None:
+            return None  # never happens here, but the type allows it
+        ahead = is_ahead(shown.starts_at, shown.ends_at, shown.all_day, now, self.timezone)
+        return shown if ahead else None
+
+    def _begins_at(self, item: Item | EventRead) -> datetime:
+        """For sorting: a task with a day begins at its midnight."""
+        if item.starts_at is not None:
+            return item.starts_at
+        due_at = None if isinstance(item, EventRead) else item.due_at
+        return datetime.combine(due_at or self._today(), time.min, self.timezone)
+
+    def set_countdown(self, item_id: int, in_countdown: bool) -> None:
+        self._get_item(item_id).in_countdown = in_countdown
+        self.session.commit()
 
     def list_day_items(self) -> list[Item]:
         """Things without an hour, done or not (the Tasks tab)."""
@@ -487,6 +540,8 @@ class ItemService:
             self._check_parent(data.parent_id)
         # ** passes the dict as arguments: Item(type="task", title="...", due_at=...)
         item = Item(owner_id=self.user.id, **item_fields(data))
+        if series is not None:
+            item.in_countdown = series.in_countdown
         self._set_guests(item, data, answers)
         return repository.add_item(self.session, item)
 
@@ -690,6 +745,10 @@ class CategoryService:
         category.color = data.color
         self.session.commit()
         return category
+
+    def set_countdown(self, category_id: int, in_countdown: bool) -> None:
+        self._get_category(category_id).in_countdown = in_countdown
+        self.session.commit()
 
     def delete_category(self, category_id: int) -> None:
         """Its items stay — the database clears their category (SET NULL)."""

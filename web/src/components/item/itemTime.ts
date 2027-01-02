@@ -1,5 +1,13 @@
 import type { Item, TimedItem, User } from '../../api/client'
-import { addDays, shortDay, startOfDay, toDayString, toTimeString } from '../calendar/days'
+import {
+  addDays,
+  fromDayString,
+  shortDay,
+  shortDayWithYear,
+  startOfDay,
+  toDayString,
+  toTimeString,
+} from '../calendar/days'
 import { t } from '../../language/language'
 
 /** `item is TimedItem`: after this check TypeScript knows the item has hours. */
@@ -92,6 +100,14 @@ export function hoursText(item: TimedItem): string {
   const end = new Date(item.ends_at)
   if (takesSeveralDays(item)) return `${start} – ${shortDay(end)}, ${toTimeString(end)}`
   return `${start}–${toTimeString(end)}`
+}
+
+/** "Fri 27 Nov 2026, 18:00", or nothing for a task without a day. */
+export function dateText(item: Item): string {
+  if (isTimed(item)) {
+    return `${shortDayWithYear(new Date(item.starts_at))}, ${hoursText(item)}`
+  }
+  return item.due_at === null ? '' : shortDayWithYear(fromDayString(item.due_at))
 }
 
 /** Hours on the tile of one day. Several days: the start on the first, "–18:00" on the last,

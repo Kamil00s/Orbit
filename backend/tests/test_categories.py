@@ -48,13 +48,14 @@ def test_wrong_name_is_rejected(client: TestClient, name: str) -> None:
 def test_item_carries_its_category_and_sees_the_change(client: TestClient) -> None:
     category_id = add_category(client)
     item = client.post("/api/items", json={"title": "x", "category_id": category_id}).json()
-    assert item["category"] == {"id": category_id, **UNIVERSITY}
+    unchanged = {"id": category_id, "in_countdown": False}
+    assert item["category"] == {**unchanged, **UNIVERSITY}
 
     changed = {"name": "Studies", "color": "#aabbcc"}
     client.put(f"/api/categories/{category_id}", json=changed)
 
     [item] = client.get("/api/items/without-hours").json()
-    assert item["category"] == {"id": category_id, **changed}
+    assert item["category"] == {**unchanged, **changed}
 
 
 def test_item_without_category(client: TestClient) -> None:

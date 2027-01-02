@@ -18,7 +18,7 @@ beforeAll(() => {
   HTMLElement.prototype.scrollTo = vi.fn()
 })
 
-const EXAM = { id: 8, name: 'Exam', color: 'red' }
+const EXAM = { id: 8, name: 'Exam', color: 'red', in_countdown: false }
 
 // A server that suggests "Exam" for exams, and creates it when asked
 beforeEach(() => {
@@ -48,7 +48,7 @@ function renderDialog(form: ItemForm, { errorMessage, ...props }: Extra = {}) {
       <ItemDialog
         title="Test"
         initialForm={form}
-        categories={[{ id: 7, name: 'University', color: 'blue' }]}
+        categories={[{ id: 7, name: 'University', color: 'blue', in_countdown: false }]}
         onSave={onSave}
         {...props}
         onClose={vi.fn()}

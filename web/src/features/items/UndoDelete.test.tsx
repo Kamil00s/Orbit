@@ -20,6 +20,7 @@ const TASK: DayItem = {
   completed_at: null,
   parent: null,
   notes: null,
+  in_countdown: false,
   steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }
@@ -62,6 +63,16 @@ test('a finished task comes back finished', async () => {
 
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(sent).toEqual(['POST /api/items', 'PUT /api/items/9/completed'])
+})
+
+test('something counted down to goes back to the countdown', async () => {
+  const sent = fakeServer()
+  const onClose = renderUndo({ ...TASK, in_countdown: true })
+
+  fireEvent.click(screen.getByText('Undo'))
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(sent).toEqual(['POST /api/items', 'PUT /api/items/9/countdown'])
 })
 
 test('when the server is off, it says so and stays', async () => {

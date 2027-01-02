@@ -13,7 +13,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const TUESDAY = new Date('2026-11-24T00:00')
-const BASE = { category: null, notes: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
+const BASE = { category: null, notes: null, in_countdown: false, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const LECTURE: TimedItem = {
   ...BASE,
   id: 1,

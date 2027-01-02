@@ -21,7 +21,7 @@ export function nextEvents(items: Item[], now: Date, limit: number): TimedItem[]
 }
 
 /** An all-day event starts at midnight, but it should stay here until its last day ends. */
-function isAhead(event: TimedItem, now: Date): boolean {
+export function isAhead(event: TimedItem, now: Date): boolean {
   if (event.all_day) return daysBetween(now, lastDayOf(event)) >= 0
   return new Date(event.starts_at) > now
 }

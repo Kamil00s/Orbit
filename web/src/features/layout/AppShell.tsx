@@ -69,7 +69,7 @@ export function AppShell() {
         <CalendarPage people={people} visible={visible} onDeleted={setDeletedItem} />
       )}
       {view === 'tasks' && <TasksPage onDeleted={setDeletedItem} />}
-      {view === 'stats' && <StatsPage />}
+      {view === 'stats' && <StatsPage onDeleted={setDeletedItem} />}
       {deletedItem !== null && (
         // key: another deleted thing gets a fresh message
         <UndoDelete

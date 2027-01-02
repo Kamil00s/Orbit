@@ -25,6 +25,7 @@ from app.schemas import (
     CategoryRead,
     CategoryWrite,
     CompletedWrite,
+    CountdownWrite,
     EventRead,
     ExportRead,
     FeedRead,
@@ -332,6 +333,12 @@ def set_completed(item_id: int, data: CompletedWrite, service: ItemServiceDep) -
     return service.set_completed(item_id, data.completed)
 
 
+@items_router.put("/{item_id}/countdown", status_code=204)
+def set_item_countdown(item_id: int, data: CountdownWrite, service: ItemServiceDep) -> None:
+    """Adds the item to the countdown in the Stats tab, or takes it out. A series goes whole."""
+    service.set_countdown(item_id, data.in_countdown)
+
+
 @items_router.delete("/{item_id}", status_code=204)
 def delete_item(item_id: int, service: ItemServiceDep) -> None:
     service.delete_item(item_id)
@@ -385,6 +392,14 @@ def update_category(
     category_id: int, data: CategoryWrite, service: CategoryServiceDep
 ) -> Category:
     return service.update_category(category_id, data)
+
+
+@categories_router.put("/{category_id}/countdown", status_code=204)
+def set_category_countdown(
+    category_id: int, data: CountdownWrite, service: CategoryServiceDep
+) -> None:
+    """The same as for an item, but for everything in this category, also added later."""
+    service.set_countdown(category_id, data.in_countdown)
 
 
 @categories_router.delete("/{category_id}", status_code=204)
@@ -544,6 +559,12 @@ stats_router = APIRouter(prefix="/api/stats", tags=["stats"])
 @stats_router.get("/activities", response_model=list[ActivityRead])
 def list_activities(service: ItemServiceDep) -> list[Activity]:
     return service.list_activities()
+
+
+@stats_router.get("/countdown", response_model=list[ItemRead])
+def list_countdown(service: ItemServiceDep) -> list[Item | EventRead]:
+    """Items chosen for the countdown that are still ahead, the nearest first."""
+    return service.list_countdown()
 
 
 # --- /api/places ---

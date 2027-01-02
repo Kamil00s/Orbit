@@ -1,16 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { fetchActivities, ServerUnavailableError, type Activity } from '../../api/client'
+import {
+  fetchActivities,
+  fetchCountdown,
+  ServerUnavailableError,
+  type Activity,
+  type DayItem,
+} from '../../api/client'
+import { toDayString } from '../../components/calendar/days'
 import { StatsPage } from './StatsPage'
 
-// the real module, only with this one function replaced
+// the real module, only with these two functions replaced
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchActivities: vi.fn(),
+  fetchCountdown: vi.fn(),
 }))
 
+beforeEach(() => {
+  vi.mocked(fetchCountdown).mockResolvedValue([])
+})
 afterEach(cleanup)
 
 function activity(title: string, total: number): Activity {
@@ -29,7 +40,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <StatsPage />
+      <StatsPage onDeleted={vi.fn()} />
     </QueryClientProvider>,
   )
 }
@@ -59,4 +70,28 @@ test('says when the server does not answer', async () => {
   renderPage()
 
   expect(await screen.findByText(/server/i)).toBeDefined()
+})
+
+test('counts down to what was chosen, and says when nothing was', async () => {
+  vi.mocked(fetchActivities).mockResolvedValue([])
+  renderPage()
+  expect(await screen.findByText(/Nothing to count down to/)).toBeDefined()
+  cleanup()
+
+  const task: DayItem = {
+    id: 1,
+    type: 'task',
+    title: 'Report',
+    category: null,
+    due_at: toDayString(new Date()),
+    completed_at: null,
+    parent: null,
+    notes: null,
+    in_countdown: true,
+    steps: [],
+    created_at: '2026-01-01T10:00:00Z',
+  }
+  vi.mocked(fetchCountdown).mockResolvedValue([task])
+  renderPage()
+  expect(await screen.findByRole('button', { name: /Report.*Today/ })).toBeDefined()
 })

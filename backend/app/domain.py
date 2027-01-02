@@ -199,6 +199,22 @@ class Series:
         return Occurrence(day=local_start.date(), starts_at=starts_at, ends_at=ends_at)
 
 
+# --- countdown ---
+
+
+def is_ahead(
+    starts_at: datetime, ends_at: datetime | None, all_day: bool, now: datetime, timezone: ZoneInfo
+) -> bool:
+    """Is there still something to count down to? An event with hours: until it starts.
+    An all-day one starts at midnight, but it stays until its last day ends."""
+    if not all_day:
+        return starts_at > now
+    today = now.astimezone(timezone).date()
+    if ends_at is None:
+        return starts_at.astimezone(timezone).date() >= today
+    return ends_at > now  # the midnight that ends the last day
+
+
 # --- quick add: "egzamin z analizy 12 lutego" -> an event or a task, and when ---
 
 # Polish and English words together: a sentence can be in either, whatever language the page has.

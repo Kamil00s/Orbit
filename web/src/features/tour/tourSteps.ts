@@ -66,7 +66,8 @@ export const ENGLISH_STEPS: TourStep[] = [
     target: 'tabs',
     title: 'Stats',
     text:
-      'How many times you were at the gym? Orbit counts past events with the same title. If you ' +
+      'Choose a category or single events, and see how much time is left to them. Below: how many ' +
+      'times you were at the gym? Orbit counts past events with the same title. If you ' +
       'didn’t go, delete that one event and it won’t count.',
   },
   {
@@ -175,7 +176,8 @@ export const POLISH_STEPS: TourStep[] = [
     target: 'tabs',
     title: 'Statystyki',
     text:
-      'Ile razy byłeś/aś na siłowni? Orbit liczy minione wydarzenia o tym samym tytule. Jeśli ' +
+      'Wybierz kategorię albo pojedyncze wydarzenia i zobacz, ile czasu do nich zostało. Niżej: ' +
+      'ile razy byłeś/aś na siłowni? Orbit liczy minione wydarzenia o tym samym tytule. Jeśli ' +
       'któreś się nie odbyło, usuń je, a nie będzie liczone.',
   },
   {

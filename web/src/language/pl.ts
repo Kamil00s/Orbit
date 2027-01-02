@@ -244,6 +244,16 @@ export const PL = {
   'Not imported:': 'Nie zaimportowano:',
 
   // stats
+  Countdown: 'Odliczanie',
+  Choose: 'Wybierz',
+  'How often': 'Jak często',
+  'Nothing to count down to. Choose a whole category, like “Exam”, or single events.':
+    'Nie ma do czego odliczać. Wybierz całą kategorię, np. „Egzamin”, albo pojedyncze wydarzenia.',
+  'What to count down to': 'Do czego odliczać',
+  'Whole categories': 'Całe kategorie',
+  'Also everything you add to them later.': 'Także wszystko, co dodasz do nich później.',
+  'Single events and tasks': 'Pojedyncze wydarzenia i zadania',
+  '{hours} h {minutes} min': '{hours} godz. {minutes} min',
   'Nothing to count yet. An event that happened at least twice, like “gym”, shows up here by itself.':
     'Nie ma jeszcze czego liczyć. Wydarzenie, które odbyło się co najmniej dwa razy, np. „siłownia”, pojawi się tu samo.',
   'This week': 'W tym tygodniu',

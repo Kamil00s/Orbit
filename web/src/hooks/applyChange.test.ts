@@ -8,11 +8,12 @@ const TASK: DayItem = {
   id: 1,
   type: 'task',
   title: 'Call',
-  category: { id: 7, name: 'Home', color: 'blue' },
+  category: { id: 7, name: 'Home', color: 'blue', in_countdown: false },
   due_at: '2026-11-25',
   completed_at: null,
   parent: null,
   notes: null,
+  in_countdown: false,
   steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }

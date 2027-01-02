@@ -16,7 +16,7 @@ function renderDialog(result: ImportResult | null = null, errorMessage: string |
   const onImport = vi.fn()
   render(
     <ImportDialog
-      categories={[{ id: 7, name: 'Old calendar', color: 'blue' }]}
+      categories={[{ id: 7, name: 'Old calendar', color: 'blue', in_countdown: false }]}
       result={result}
       onImport={onImport}
       onClose={vi.fn()}

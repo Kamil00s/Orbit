@@ -29,7 +29,7 @@ test('an hour is shown in local time, the end and the repeat only when they exis
 })
 
 test('the category it will get', () => {
-  const categories = [{ id: 7, name: 'Exam', color: 'blue' }]
+  const categories = [{ id: 7, name: 'Exam', color: 'blue', in_countdown: false }]
   const draft = { type: 'task' as const, title: 'Exam in maths' }
 
   expect(describeDraft({ ...draft, category_id: 7 }, categories)).toMatch(/ · no date · Exam$/)

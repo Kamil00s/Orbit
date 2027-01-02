@@ -88,6 +88,15 @@ def search_items(session: Session, user_id: int, text: str) -> list[Item]:
     return list(session.scalars(query.order_by(Item.id)))
 
 
+def list_countdown_items(session: Session, owner_id: int) -> list[Item]:
+    """Chosen for the countdown, on their own or by category. Also past ones."""
+    categories = select(Category.id).where(
+        Category.owner_id == owner_id, Category.in_countdown.is_(True)
+    )
+    chosen = Item.in_countdown.is_(True) | Item.category_id.in_(categories)
+    return list(session.scalars(select(Item).where(is_own(owner_id), chosen).order_by(Item.id)))
+
+
 def list_locations(session: Session, owner_id: int) -> list[str]:
     """The location of every event that has one, the newest event first. With repetitions."""
     query = select(Item.location).where(is_own(owner_id), Item.location.is_not(None))

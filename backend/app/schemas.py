@@ -140,6 +140,12 @@ class ActivityRead(BaseModel):
     weeks: list[WeekRead]
 
 
+class CountdownWrite(BaseModel):
+    """Should the countdown have this item, or everything in this category?"""
+
+    in_countdown: bool
+
+
 # --- categories ---
 
 # Ready-made colors are saved by name; their exact shades live in web/src/styles/tokens.css.
@@ -161,6 +167,7 @@ class CategoryRead(BaseModel):
     id: int
     name: str
     color: str
+    in_countdown: bool  # everything in it is counted down to
 
 
 # --- items ---
@@ -258,6 +265,7 @@ class SavedItem(BaseModel):
     title: str
     category: CategoryRead | None
     notes: str | None
+    in_countdown: bool  # chosen on its own, not through its category
     steps: list[StepRead]
     created_at: datetime
 
@@ -338,6 +346,7 @@ class ExportedItem(BaseModel):
     series_id: int | None
     parent_id: int | None
     category_id: int | None
+    in_countdown: bool
     guests: list[GuestRead]
     created_at: datetime
 

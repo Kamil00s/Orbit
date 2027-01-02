@@ -9,5 +9,5 @@ test('preset becomes a CSS variable, custom color stays as it is', () => {
 
 test('item without a category gets the neutral color', () => {
   expect(categoryCssColor(null)).toBe('var(--color-category-none)')
-  expect(categoryCssColor({ id: 1, name: 'x', color: 'red' })).toBe('var(--color-category-red)')
+  expect(categoryCssColor({ id: 1, name: 'x', color: 'red', in_countdown: false })).toBe('var(--color-category-red)')
 })

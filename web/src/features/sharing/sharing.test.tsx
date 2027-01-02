@@ -31,6 +31,7 @@ const INVITATION: TimedItem = {
   all_day: false,
   location: null,
   notes: null,
+  in_countdown: false,
   steps: [],
   created_at: '2026-11-24T10:00:00Z',
 }

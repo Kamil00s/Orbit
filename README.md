@@ -46,7 +46,7 @@ Podgląd w Apple Calendar: „Calendar apps” w pasku po lewej tworzy tajny lin
 
 Przeniesienie wydarzeń z innego kalendarza: „Calendar apps” → „Import a file” i plik `.ics` (na Macu: Kalendarz → File → Export → Export).
 
-Statystyki: zakładka „Stats” liczy, ile razy odbyły się wydarzenia o tym samym tytule, np. siłownia.
+Statystyki: zakładka „Stats” odlicza czas do wybranych kategorii i wydarzeń oraz liczy, ile razy odbyły się wydarzenia o tym samym tytule, np. siłownia.
 
 ## Agenci AI
 

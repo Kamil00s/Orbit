@@ -38,6 +38,8 @@ class Category(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(100))
     color: Mapped[str] = mapped_column(String(20))  # a preset name ("blue") or "#rrggbb"
+    # Everything in this category is counted down to in the Stats tab
+    in_countdown: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -86,6 +88,8 @@ class Item(Base):
     steps: Mapped[list["Item"]] = relationship(
         lazy="selectin", foreign_keys=[parent_id], back_populates="parent", order_by="Item.id"
     )
+    # Chosen on its own for the countdown in the Stats tab. Also there: its category's choice.
+    in_countdown: Mapped[bool] = mapped_column(default=False, server_default="false")
     # "Not now" to a suggested task: until this day it isn't suggested again
     hidden_until: Mapped[date | None]
     # Filled = imported from a file; its UID there. Thanks to it the next import skips this event.

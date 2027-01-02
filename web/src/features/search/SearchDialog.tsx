@@ -1,7 +1,6 @@
 import type { Item } from '../../api/client'
-import { fromDayString, shortDayWithYear } from '../../components/calendar/days'
 import { CategoryDot } from '../../components/category/CategoryDot'
-import { hoursText, isTimed, itemKey } from '../../components/item/itemTime'
+import { dateText, isTimed, itemKey } from '../../components/item/itemTime'
 import { Dialog } from '../../components/ui/Dialog'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { t } from '../../language/language'
@@ -13,14 +12,6 @@ type Props = {
   error: Error | null
   onSelect: (item: Item) => void
   onClose: () => void
-}
-
-/** "Fri 27 Nov 2026, 18:00", or nothing for a task without a day. */
-function whenText(item: Item): string {
-  if (isTimed(item)) {
-    return `${shortDayWithYear(new Date(item.starts_at))}, ${hoursText(item)}`
-  }
-  return item.due_at === null ? '' : shortDayWithYear(fromDayString(item.due_at))
 }
 
 /** One field, and below it everything that matches. */
@@ -45,7 +36,7 @@ export function SearchDialog({ text, onChangeText, results, error, onSelect, onC
               <span className="search__title">
                 <CategoryDot category={item.category} /> {item.title}
               </span>
-              <span className="search__when">{whenText(item)}</span>
+              <span className="search__when">{dateText(item)}</span>
               {isTimed(item) && item.location !== null && (
                 <span className="search__when">{item.location}</span>
               )}

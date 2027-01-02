@@ -355,6 +355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{item_id}/countdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Item Countdown
+         * @description Adds the item to the countdown in the Stats tab, or takes it out. A series goes whole.
+         */
+        put: operations["set_item_countdown_api_items__item_id__countdown_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items/{item_id}/occurrences/{day}": {
         parameters: {
             query?: never;
@@ -441,6 +461,26 @@ export interface paths {
         post?: never;
         /** Delete Category */
         delete: operations["delete_category_api_categories__category_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{category_id}/countdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Category Countdown
+         * @description The same as for an item, but for everything in this category, also added later.
+         */
+        put: operations["set_category_countdown_api_categories__category_id__countdown_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -647,6 +687,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/countdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Countdown
+         * @description Items chosen for the countdown that are still ahead, the nearest first.
+         */
+        get: operations["list_countdown_api_stats_countdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/places/search": {
         parameters: {
             query?: never;
@@ -813,6 +873,8 @@ export interface components {
             name: string;
             /** Color */
             color: string;
+            /** In Countdown */
+            in_countdown: boolean;
         };
         /**
          * CategoryWrite
@@ -828,6 +890,14 @@ export interface components {
         CompletedWrite: {
             /** Completed */
             completed: boolean;
+        };
+        /**
+         * CountdownWrite
+         * @description Should the countdown have this item, or everything in this category?
+         */
+        CountdownWrite: {
+            /** In Countdown */
+            in_countdown: boolean;
         };
         /** EventCreate */
         "EventCreate-Input": {
@@ -906,6 +976,8 @@ export interface components {
             category: components["schemas"]["CategoryRead"] | null;
             /** Notes */
             notes: string | null;
+            /** In Countdown */
+            in_countdown: boolean;
             /** Steps */
             steps: components["schemas"]["StepRead"][];
             /**
@@ -985,6 +1057,8 @@ export interface components {
             parent_id: number | null;
             /** Category Id */
             category_id: number | null;
+            /** In Countdown */
+            in_countdown: boolean;
             /** Guests */
             guests: components["schemas"]["GuestRead"][];
             /**
@@ -1277,6 +1351,8 @@ export interface components {
             category: components["schemas"]["CategoryRead"] | null;
             /** Notes */
             notes: string | null;
+            /** In Countdown */
+            in_countdown: boolean;
             /** Steps */
             steps: components["schemas"]["StepRead"][];
             /**
@@ -2091,6 +2167,41 @@ export interface operations {
             };
         };
     };
+    set_item_countdown_api_items__item_id__countdown_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountdownWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_occurrence_api_items__item_id__occurrences__day__put: {
         parameters: {
             query: {
@@ -2345,6 +2456,41 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_category_countdown_api_categories__category_id__countdown_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountdownWrite"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -2761,6 +2907,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_countdown_api_stats_countdown_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                orbit_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["EventRead"] | components["schemas"]["TaskRead"])[];
                 };
             };
             /** @description Validation Error */

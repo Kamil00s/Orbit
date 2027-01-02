@@ -5,6 +5,7 @@ import {
   deleteCategory,
   fetchCategories,
   fetchSuggestedCategories,
+  setCategoryCountdown,
   updateCategory,
   type CategoryWrite,
 } from '../api/client'
@@ -42,6 +43,15 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: CategoryWrite }) => updateCategory(id, data),
+    onSuccess: useRefreshCategories(),
+  })
+}
+
+/** Counts down to everything in the category, or stops. */
+export function useSetCategoryCountdown() {
+  return useMutation({
+    mutationFn: ({ id, inCountdown }: { id: number; inCountdown: boolean }) =>
+      setCategoryCountdown(id, inCountdown),
     onSuccess: useRefreshCategories(),
   })
 }
