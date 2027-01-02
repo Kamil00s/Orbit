@@ -7,9 +7,10 @@ import {
   fetchSuggestedCategories,
   setCategoryCountdown,
   updateCategory,
+  type Category,
   type CategoryWrite,
 } from '../api/client'
-import { ITEMS_KEY } from './useItems'
+import { COUNTDOWN_CHANGE, ITEMS_KEY } from './useItems'
 
 export const CATEGORIES_KEY = ['categories']
 
@@ -47,12 +48,25 @@ export function useUpdateCategory() {
   })
 }
 
-/** Counts down to everything in the category, or stops. */
+/** Counts down to everything in the category, or stops. Works like useSetItemCountdown. */
 export function useSetCategoryCountdown() {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshCategories()
   return useMutation({
+    mutationKey: COUNTDOWN_CHANGE,
+    scope: { id: 'countdown' },
     mutationFn: ({ id, inCountdown }: { id: number; inCountdown: boolean }) =>
       setCategoryCountdown(id, inCountdown),
-    onSuccess: useRefreshCategories(),
+    onMutate: async ({ id, inCountdown }) => {
+      await queryClient.cancelQueries({ queryKey: CATEGORIES_KEY })
+      queryClient.setQueryData<Category[]>(CATEGORIES_KEY, (categories) =>
+        categories?.map((one) => (one.id === id ? { ...one, in_countdown: inCountdown } : one)),
+      )
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: COUNTDOWN_CHANGE }) > 1) return
+      return refresh()
+    },
   })
 }
 

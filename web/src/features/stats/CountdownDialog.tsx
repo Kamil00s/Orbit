@@ -40,10 +40,13 @@ export function CountdownDialog({
                 className="pill"
                 type="button"
                 aria-pressed={category.in_countdown}
+                title={category.in_countdown ? t('Unpin') : undefined}
                 onClick={() => onToggleCategory(category)}
               >
                 <CategoryDot category={category} />
                 {category.name}
+                {/* hidden from screen readers: they already say that the button is pressed */}
+                {category.in_countdown && <span aria-hidden="true"> ✕</span>}
               </button>
             ))}
           </div>
@@ -77,6 +80,9 @@ export function CountdownDialog({
                 <CategoryDot category={item.category} /> {item.title}
               </span>
               <span className="search__when">{dateText(item)}</span>
+              {item.in_countdown && (
+                <span className="countdown-dialog__unpin">{t('Unpin')} ✕</span>
+              )}
             </button>
           </li>
         ))}

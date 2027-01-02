@@ -59,8 +59,16 @@
   animation: fade-in var(--duration) both;
 }
 
-.countdown-card:hover {
-  border-color: var(--color-border);
+/* only with a mouse: on a phone "hover" stays after a tap, and the card looks chosen */
+@media (hover: hover) {
+  .countdown-card:hover {
+    border-color: var(--color-border);
+  }
+
+  .activity-picker__item:hover {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
 }
 
 .countdown-card:focus-visible {
@@ -103,16 +111,16 @@
 
 .countdown-dialog__item {
   position: relative;
-  padding-right: 36px; /* room for the sign of being chosen */
+  padding-right: 96px; /* room for "Unpin" */
 }
 
-.countdown-dialog__item[aria-pressed='true']::after {
-  content: '✓';
+.countdown-dialog__unpin {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
   color: var(--color-accent);
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .activity-picker {
@@ -138,7 +146,6 @@
     color var(--duration);
 }
 
-.activity-picker__item:hover,
 .activity-picker__item[aria-pressed='true'] {
   background: var(--color-surface);
   color: var(--color-text);

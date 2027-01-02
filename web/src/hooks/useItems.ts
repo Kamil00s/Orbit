@@ -54,13 +54,31 @@ export function useCountdown() {
   })
 }
 
-/** Adds one item to the countdown, or takes it out. */
+// All clicks on countdown tiles, items and categories, have this name
+export const COUNTDOWN_CHANGE = ['countdown-change']
+
+/** Adds one item to the countdown, or takes it out. Optimistic, like ticking a task below. */
 export function useSetItemCountdown() {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: COUNTDOWN_CHANGE,
+    scope: { id: 'countdown' }, // requests go one after another, so the last click wins
     mutationFn: ({ id, inCountdown }: { id: number; inCountdown: boolean }) =>
       setItemCountdown(id, inCountdown),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+    onMutate: async ({ id, inCountdown }) => {
+      await queryClient.cancelQueries({ queryKey: ITEMS_KEY }) // its answer would be outdated
+      queryClient.setQueriesData<Item[]>({ queryKey: ITEMS_KEY }, (items) =>
+        items?.map((item) => (item.id === id ? { ...item, in_countdown: inCountdown } : item)),
+      )
+    },
+    onSettled: () => {
+      // More clicks are waiting: the server doesn't know them yet, so its answer would undo them
+      // for a moment. Only the last one asks for the truth, also after an error.
+      if (queryClient.isMutating({ mutationKey: COUNTDOWN_CHANGE }) > 1) return
+      return Promise.all(
+        [ITEMS_KEY, ['categories']].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      )
+    },
   })
 }
 

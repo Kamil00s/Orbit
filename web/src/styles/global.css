@@ -384,6 +384,9 @@ body {
   font-size: 0.85rem;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background var(--duration),
+    color var(--duration);
 }
 
 .pill[aria-pressed='true'] {

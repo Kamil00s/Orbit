@@ -62,3 +62,15 @@ test('without categories there is no empty section, and "nothing found" waits fo
   renderDialog([], [])
   expect(screen.getByText('Nothing found.')).toBeDefined()
 })
+
+test('only what is chosen says that it can be unpinned', () => {
+  renderDialog([EXAM, { ...EXAM, id: 8, name: 'Sport', in_countdown: false }], [
+    TASK,
+    { ...TASK, id: 2, title: 'Trip', in_countdown: true },
+  ])
+
+  expect(screen.getByRole('button', { name: 'Exam' }).title).toBe('Unpin')
+  expect(screen.getByRole('button', { name: 'Sport' }).title).toBe('')
+  expect(screen.getByRole('button', { name: /Trip/ }).textContent).toContain('Unpin')
+  expect(screen.getByRole('button', { name: /Report/ }).textContent).not.toContain('Unpin')
+})

@@ -30,10 +30,13 @@ export function ChooseCountdown({ now, onClose }: Props) {
   const setCategory = useSetCategoryCountdown()
   const setItem = useSetItemCountdown()
 
-  // Nothing typed: what is already chosen, then the nearest events to choose from
-  const chosen = (countdown.data ?? []).filter((item) => item.in_countdown)
-  const others = (soon.data ?? []).filter((item) => !item.in_countdown && canCountDownTo(item, now))
-  const suggested = [...chosen, ...nextEvents(others, now, SUGGESTED)]
+  // Nothing typed: the nearest events, then whatever else is chosen. The nearest stay in the same
+  // order after a click, otherwise the next click would hit a tile that has just moved there.
+  const mine = (soon.data ?? []).filter((item) => canCountDownTo(item, now))
+  const nearest = nextEvents(mine, now, SUGGESTED)
+  const nearestIds = new Set(nearest.map((item) => item.id))
+  const others = (countdown.data ?? []).filter((item) => item.in_countdown && !nearestIds.has(item.id))
+  const suggested = [...nearest, ...others]
   const matching = (found.data ?? []).filter((item) => canCountDownTo(item, now))
   const isLoading = sentence === '' ? countdown.isPending || soon.isPending : found.isPending
   // the first one that failed, if any

@@ -572,12 +572,19 @@
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: background var(--duration);
 }
 
-.search__result:hover,
 .search__result:focus-visible {
   background: var(--color-bg);
   outline: none;
+}
+
+/* only with a mouse: on a phone "hover" stays after a tap */
+@media (hover: hover) {
+  .search__result:hover {
+    background: var(--color-bg);
+  }
 }
 
 .search__when {

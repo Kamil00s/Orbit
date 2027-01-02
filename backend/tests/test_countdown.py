@@ -96,6 +96,20 @@ def test_category_brings_everything_in_it_also_added_later(client: TestClient) -
     assert category["in_countdown"] is True
 
 
+def test_unpinned_category_takes_its_items_away_but_not_those_chosen_alone(
+    client: TestClient,
+) -> None:
+    category_id = add_category(client)
+    add_event(client, "Physics", 9, category_id=category_id)
+    alone = add_event(client, "Calculus", 4, category_id=category_id)
+    choose(client, "items", alone)
+    choose(client, "categories", category_id)
+    assert titles(client) == ["Calculus", "Physics"]
+
+    choose(client, "categories", category_id, chosen=False)
+    assert titles(client) == ["Calculus"]
+
+
 def test_past_items_done_tasks_and_tasks_without_a_day_are_left_out(client: TestClient) -> None:
     category_id = add_category(client)
     choose(client, "categories", category_id)
