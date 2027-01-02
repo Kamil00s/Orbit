@@ -80,7 +80,7 @@ test('hours typed before changing the type to a task are not sent', () => {
 })
 
 // Opening an item and saving it without changes must send back exactly what it had
-const BASE = { id: 1, title: 'x', category: null, notes: null, in_countdown: false, steps: [], created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, in_countdown: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const UNIVERSITY = { id: 7, name: 'University', color: 'blue', in_countdown: false }
 const DAY = { ...BASE, completed_at: null, parent: null }
 const EVENT = {

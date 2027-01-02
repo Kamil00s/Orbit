@@ -35,6 +35,11 @@ function timeToMoment(moment: Date, now: Date): TimeLeft {
   return { value: String(days), unit: days === 1 ? t('day') : t('days'), rest: hoursText }
 }
 
+/** Is it in the countdown? Its own choice first, then the one of its category. */
+export function isPinned(item: Item): boolean {
+  return item.in_countdown ?? item.category?.in_countdown ?? false
+}
+
 /** What makes sense in the list to choose from: mine, with a date, not over and not done. */
 export function canCountDownTo(item: Item, now: Date): boolean {
   if (!canBeMoved(item) || isDone(item)) return false

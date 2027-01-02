@@ -35,6 +35,7 @@ from app.domain import (
     find_category,
     is_ahead,
     most_common_locations,
+    own_choice,
     parse_quick_add,
     pick_for_today,
     read_ics,
@@ -230,7 +231,7 @@ def as_guest(event: Item | EventRead, owner: User) -> EventRead:
         update={
             "category": None,
             "steps": [],
-            "in_countdown": False,
+            "in_countdown": None,
             "invited_by": UserRead.model_validate(owner),
         }
     )
@@ -352,7 +353,13 @@ class ItemService:
         return datetime.combine(due_at or self._today(), time.min, self.timezone)
 
     def set_countdown(self, item_id: int, in_countdown: bool) -> None:
-        self._get_item(item_id).in_countdown = in_countdown
+        """Pins or unpins. A series goes whole, with occurrences changed on their own: otherwise
+        the next one would take the place of the unpinned one."""
+        item = self._get_item(item_id)
+        series_id = item.series_id or item.id
+        for one in repository.list_whole_series(self.session, self.user.id, series_id):
+            category_pinned = one.category is not None and one.category.in_countdown
+            one.in_countdown = own_choice(in_countdown, category_pinned)
         self.session.commit()
 
     def list_day_items(self) -> list[Item]:
@@ -747,7 +754,10 @@ class CategoryService:
         return category
 
     def set_countdown(self, category_id: int, in_countdown: bool) -> None:
+        """Pinning brings everything in it, also what was unpinned before."""
         self._get_category(category_id).in_countdown = in_countdown
+        if in_countdown:
+            repository.forget_unpinned(self.session, self.user.id, category_id)
         self.session.commit()
 
     def delete_category(self, category_id: int) -> None:

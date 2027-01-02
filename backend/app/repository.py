@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.domain import TimeSlot, simplify
@@ -89,12 +89,32 @@ def search_items(session: Session, user_id: int, text: str) -> list[Item]:
 
 
 def list_countdown_items(session: Session, owner_id: int) -> list[Item]:
-    """Chosen for the countdown, on their own or by category. Also past ones."""
+    """Pinned on their own, or by category unless unpinned. Also past ones."""
     categories = select(Category.id).where(
         Category.owner_id == owner_id, Category.in_countdown.is_(True)
     )
-    chosen = Item.in_countdown.is_(True) | Item.category_id.in_(categories)
+    by_category = Item.in_countdown.is_(None) & Item.category_id.in_(categories)
+    chosen = Item.in_countdown.is_(True) | by_category
     return list(session.scalars(select(Item).where(is_own(owner_id), chosen).order_by(Item.id)))
+
+
+def list_whole_series(session: Session, owner_id: int, series_id: int) -> list[Item]:
+    """The repeating event and all its occurrences changed on their own."""
+    query = select(Item).where(
+        is_own(owner_id), (Item.id == series_id) | (Item.series_id == series_id)
+    )
+    return list(session.scalars(query))
+
+
+def forget_unpinned(session: Session, owner_id: int, category_id: int) -> None:
+    """Items unpinned from the countdown follow their category again."""
+    session.execute(
+        update(Item)
+        .where(
+            is_own(owner_id), Item.category_id == category_id, Item.in_countdown.is_(False)
+        )
+        .values(in_countdown=None)
+    )
 
 
 def list_locations(session: Session, owner_id: int) -> list[str]:

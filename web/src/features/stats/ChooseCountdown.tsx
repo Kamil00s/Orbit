@@ -11,7 +11,7 @@ import {
 } from '../../hooks/useItems'
 import { nextEvents } from '../upcoming/nextEvents'
 import { CountdownDialog } from './CountdownDialog'
-import { canCountDownTo } from './timeLeft'
+import { canCountDownTo, isPinned } from './timeLeft'
 
 const DAYS_AHEAD = 90
 const SUGGESTED = 10
@@ -35,7 +35,7 @@ export function ChooseCountdown({ now, onClose }: Props) {
   const mine = (soon.data ?? []).filter((item) => canCountDownTo(item, now))
   const nearest = nextEvents(mine, now, SUGGESTED)
   const nearestIds = new Set(nearest.map((item) => item.id))
-  const others = (countdown.data ?? []).filter((item) => item.in_countdown && !nearestIds.has(item.id))
+  const others = (countdown.data ?? []).filter((item) => isPinned(item) && !nearestIds.has(item.id))
   const suggested = [...nearest, ...others]
   const matching = (found.data ?? []).filter((item) => canCountDownTo(item, now))
   const isLoading = sentence === '' ? countdown.isPending || soon.isPending : found.isPending
@@ -54,7 +54,7 @@ export function ChooseCountdown({ now, onClose }: Props) {
       onToggleCategory={(category) =>
         setCategory.mutate({ id: category.id, inCountdown: !category.in_countdown })
       }
-      onToggleItem={(item) => setItem.mutate({ id: item.id, inCountdown: !item.in_countdown })}
+      onToggleItem={(item) => setItem.mutate({ id: item.id, inCountdown: !isPinned(item) })}
       onClose={onClose}
     />
   )

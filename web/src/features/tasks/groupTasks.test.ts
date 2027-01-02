@@ -14,7 +14,7 @@ function task(id: number, dueAt: string | null, completedAt: string | null = nul
     due_at: dueAt,
     completed_at: completedAt,
     notes: null,
-    in_countdown: false,
+    in_countdown: null,
     steps: [],
     parent: null,
     created_at: '2026-11-17T10:00:00Z',

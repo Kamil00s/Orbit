@@ -39,7 +39,7 @@ function toTimedItem(event: SharedEvent, owner: User): TimedItem {
     ...event,
     category: null,
     notes: null, steps: [], // private: only guests see them
-    in_countdown: false,
+    in_countdown: null,
     repeat: null,
     guests: [],
     invited_by: null,

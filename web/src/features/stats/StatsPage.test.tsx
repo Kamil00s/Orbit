@@ -6,17 +6,19 @@ import {
   fetchActivities,
   fetchCountdown,
   ServerUnavailableError,
+  setItemCountdown,
   type Activity,
   type DayItem,
 } from '../../api/client'
 import { toDayString } from '../../components/calendar/days'
 import { StatsPage } from './StatsPage'
 
-// the real module, only with these two functions replaced
+// the real module, only with these functions replaced
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchActivities: vi.fn(),
   fetchCountdown: vi.fn(),
+  setItemCountdown: vi.fn(),
 }))
 
 beforeEach(() => {
@@ -94,4 +96,11 @@ test('counts down to what was chosen, and says when nothing was', async () => {
   vi.mocked(fetchCountdown).mockResolvedValue([task])
   renderPage()
   expect(await screen.findByRole('button', { name: /Report.*Today/ })).toBeDefined()
+
+  // "Unpin" on the tile: gone at once, and only from the countdown
+  vi.mocked(setItemCountdown).mockResolvedValue()
+  vi.mocked(fetchCountdown).mockResolvedValue([])
+  fireEvent.click(screen.getByRole('button', { name: 'Unpin: Report' }))
+  expect(await screen.findByText(/Nothing to count down to/)).toBeDefined()
+  expect(setItemCountdown).toHaveBeenCalledWith(1, false)
 })

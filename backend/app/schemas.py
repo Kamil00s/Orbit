@@ -265,7 +265,7 @@ class SavedItem(BaseModel):
     title: str
     category: CategoryRead | None
     notes: str | None
-    in_countdown: bool  # chosen on its own, not through its category
+    in_countdown: bool | None  # null = the same as its category
     steps: list[StepRead]
     created_at: datetime
 
@@ -346,7 +346,7 @@ class ExportedItem(BaseModel):
     series_id: int | None
     parent_id: int | None
     category_id: int | None
-    in_countdown: bool
+    in_countdown: bool | None
     guests: list[GuestRead]
     created_at: datetime
 

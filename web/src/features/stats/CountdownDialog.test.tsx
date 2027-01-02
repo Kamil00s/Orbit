@@ -22,7 +22,7 @@ const TASK: DayItem = {
   completed_at: null,
   parent: null,
   notes: null,
-  in_countdown: false,
+  in_countdown: null,
   steps: [],
   created_at: '2026-01-01T10:00:00Z',
 }
@@ -67,10 +67,14 @@ test('only what is chosen says that it can be unpinned', () => {
   renderDialog([EXAM, { ...EXAM, id: 8, name: 'Sport', in_countdown: false }], [
     TASK,
     { ...TASK, id: 2, title: 'Trip', in_countdown: true },
+    { ...TASK, id: 3, title: 'Physics', category: EXAM },
+    { ...TASK, id: 4, title: 'Left out', category: EXAM, in_countdown: false },
   ])
 
   expect(screen.getByRole('button', { name: 'Exam' }).title).toBe('Unpin')
   expect(screen.getByRole('button', { name: 'Sport' }).title).toBe('')
   expect(screen.getByRole('button', { name: /Trip/ }).textContent).toContain('Unpin')
+  expect(screen.getByRole('button', { name: /Physics/ }).textContent).toContain('Unpin')
+  expect(screen.getByRole('button', { name: /Left out/ }).textContent).not.toContain('Unpin')
   expect(screen.getByRole('button', { name: /Report/ }).textContent).not.toContain('Unpin')
 })

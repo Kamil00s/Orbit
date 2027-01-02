@@ -251,6 +251,7 @@ export const PL = {
     'Nie ma do czego odliczać. Wybierz całą kategorię, np. „Egzamin”, albo pojedyncze wydarzenia.',
   'What to count down to': 'Do czego odliczać',
   Unpin: 'Odepnij',
+  'Unpin: {title}': 'Odepnij: {title}',
   'Whole categories': 'Całe kategorie',
   'Also everything you add to them later.': 'Także wszystko, co dodasz do nich później.',
   'Single events and tasks': 'Pojedyncze wydarzenia i zadania',

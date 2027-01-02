@@ -202,6 +202,12 @@ class Series:
 # --- countdown ---
 
 
+def own_choice(pinned: bool, category_pinned: bool) -> bool | None:
+    """What to remember on an item. None = nothing, it's the same as its category, so later
+    the item follows the category again."""
+    return None if pinned == category_pinned else pinned
+
+
 def is_ahead(
     starts_at: datetime, ends_at: datetime | None, all_day: bool, now: datetime, timezone: ZoneInfo
 ) -> bool:

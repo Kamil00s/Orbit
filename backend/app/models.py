@@ -88,8 +88,9 @@ class Item(Base):
     steps: Mapped[list["Item"]] = relationship(
         lazy="selectin", foreign_keys=[parent_id], back_populates="parent", order_by="Item.id"
     )
-    # Chosen on its own for the countdown in the Stats tab. Also there: its category's choice.
-    in_countdown: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The countdown in the Stats tab: true = pinned, false = unpinned although its category is
+    # there, empty = the same as its category
+    in_countdown: Mapped[bool | None]
     # "Not now" to a suggested task: until this day it isn't suggested again
     hidden_until: Mapped[date | None]
     # Filled = imported from a file; its UID there. Thanks to it the next import skips this event.

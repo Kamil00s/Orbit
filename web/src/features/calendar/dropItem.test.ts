@@ -7,7 +7,7 @@ import { dropItem as dropAt } from './dropItem'
 const WEDNESDAY = new Date('2026-11-25T00:00')
 const THURSDAY = new Date('2026-11-26T00:00')
 
-const BASE = { id: 1, title: 'x', category: null, notes: null, in_countdown: false, steps: [], created_at: '2026-11-17T10:00:00Z' }
+const BASE = { id: 1, title: 'x', category: null, notes: null, in_countdown: null, steps: [], created_at: '2026-11-17T10:00:00Z' }
 const TASK: DayItem = { ...BASE, type: 'task', due_at: '2026-11-25', completed_at: null, parent: null }
 const EVENT: TimedItem = {
   ...BASE,

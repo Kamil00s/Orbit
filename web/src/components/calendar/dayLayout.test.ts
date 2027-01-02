@@ -22,7 +22,7 @@ function event(id: number, start: string, end: string | null = null): TimedItem 
     starts_at: new Date(start).toISOString(),
     ends_at: end === null ? null : new Date(end).toISOString(),
     notes: null,
-    in_countdown: false,
+    in_countdown: null,
     steps: [],
     created_at: '2026-11-17T10:00:00Z',
   }
@@ -130,7 +130,7 @@ function task(id: number, day: string | null): Item {
     completed_at: null,
     parent: null,
     notes: null,
-    in_countdown: false,
+    in_countdown: null,
     steps: [],
     created_at: '2026-11-17T10:00:00Z',
   }

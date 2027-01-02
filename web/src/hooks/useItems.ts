@@ -57,7 +57,7 @@ export function useCountdown() {
 // All clicks on countdown tiles, items and categories, have this name
 export const COUNTDOWN_CHANGE = ['countdown-change']
 
-/** Adds one item to the countdown, or takes it out. Optimistic, like ticking a task below. */
+/** Pins one item to the countdown, or unpins it. Optimistic, like ticking a task below. */
 export function useSetItemCountdown() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -188,7 +188,7 @@ export function useRestoreOccurrence() {
   })
 }
 
-type Restore = { data: ItemCreate; wasDone: boolean; inCountdown: boolean; stepIds: number[] }
+type Restore = { data: ItemCreate; wasDone: boolean; inCountdown: boolean | null; stepIds: number[] }
 
 /** Undo after deleting: the server adds the same thing again, so it gets a new id. Its steps
  * were not deleted, only left alone, so they are put back under it. */
@@ -198,7 +198,7 @@ export function useRestoreItem() {
     mutationFn: async ({ data, wasDone, inCountdown, stepIds }: Restore) => {
       const item = await createItem(data)
       if (wasDone) await setCompleted(item.id, true)
-      if (inCountdown) await setItemCountdown(item.id, true)
+      if (inCountdown !== null) await setItemCountdown(item.id, true)
       for (const stepId of stepIds) await setParent(stepId, item.id)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),

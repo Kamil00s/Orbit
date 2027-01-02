@@ -15,7 +15,7 @@ const STEP: DayItem = {
   completed_at: null,
   parent: { id: 9, title: 'Exam' },
   notes: null,
-  in_countdown: false,
+  in_countdown: null,
   steps: [],
   created_at: '2026-11-17T10:00:00Z',
 }

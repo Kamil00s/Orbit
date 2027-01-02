@@ -977,7 +977,7 @@ export interface components {
             /** Notes */
             notes: string | null;
             /** In Countdown */
-            in_countdown: boolean;
+            in_countdown: boolean | null;
             /** Steps */
             steps: components["schemas"]["StepRead"][];
             /**
@@ -1058,7 +1058,7 @@ export interface components {
             /** Category Id */
             category_id: number | null;
             /** In Countdown */
-            in_countdown: boolean;
+            in_countdown: boolean | null;
             /** Guests */
             guests: components["schemas"]["GuestRead"][];
             /**
@@ -1352,7 +1352,7 @@ export interface components {
             /** Notes */
             notes: string | null;
             /** In Countdown */
-            in_countdown: boolean;
+            in_countdown: boolean | null;
             /** Steps */
             steps: components["schemas"]["StepRead"][];
             /**

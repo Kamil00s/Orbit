@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
-from app.domain import is_ahead
+from app.domain import is_ahead, own_choice
 from tests.conftest import FRIEND
 
 WARSAW = ZoneInfo("Europe/Warsaw")
@@ -40,6 +40,16 @@ def test_all_day_event_lasts_until_midnight_of_the_25_hour_day() -> None:
 
     assert is_ahead(midnight(10, 25), None, True, late, WARSAW)
     assert not is_ahead(midnight(10, 25), None, True, midnight(10, 26), WARSAW)
+
+
+# --- what to remember on an item ---
+
+
+def test_only_a_choice_different_from_the_category_is_remembered() -> None:
+    assert own_choice(pinned=True, category_pinned=False) is True
+    assert own_choice(pinned=False, category_pinned=True) is False
+    assert own_choice(pinned=True, category_pinned=True) is None
+    assert own_choice(pinned=False, category_pinned=False) is None
 
 
 # --- through the API ---
@@ -108,6 +118,48 @@ def test_unpinned_category_takes_its_items_away_but_not_those_chosen_alone(
 
     choose(client, "categories", category_id, chosen=False)
     assert titles(client) == ["Calculus"]
+
+
+def test_one_item_can_be_unpinned_from_a_pinned_category(client: TestClient) -> None:
+    category_id = add_category(client)
+    choose(client, "categories", category_id)
+    physics = add_event(client, "Physics", 9, category_id=category_id)
+    add_event(client, "Calculus", 4, category_id=category_id)
+
+    choose(client, "items", physics, chosen=False)
+    assert titles(client) == ["Calculus"]
+    assert len(client.get("/api/items/without-hours").json()) == 0
+    days = {"first_day": str(today()), "last_day": str(today() + timedelta(days=10))}
+    assert len(client.get("/api/items", params=days).json()) == 2  # still in the calendar
+
+    choose(client, "items", physics)
+    assert titles(client) == ["Calculus", "Physics"]
+    choose(client, "categories", category_id, chosen=False)
+    assert titles(client) == []
+
+
+def test_pinning_a_category_brings_back_what_was_unpinned(client: TestClient) -> None:
+    category_id = add_category(client)
+    choose(client, "categories", category_id)
+    physics = add_event(client, "Physics", 9, category_id=category_id)
+    choose(client, "items", physics, chosen=False)
+
+    choose(client, "categories", category_id, chosen=False)
+    assert titles(client) == []
+    choose(client, "categories", category_id)
+    assert titles(client) == ["Physics"]
+
+
+def test_unpinning_a_changed_occurrence_unpins_the_whole_series(client: TestClient) -> None:
+    item_id = add_event(client, "Match", 2, repeat={"frequency": "daily"})
+    choose(client, "items", item_id)
+    day = today() + timedelta(days=2)
+    final = {"type": "event", "title": "Final", "starts_at": start_in(2)}
+    url = f"/api/items/{item_id}/occurrences/{day}"
+    changed = client.put(url, params={"scope": "this"}, json=final).json()["id"]
+
+    choose(client, "items", changed, chosen=False)
+    assert titles(client) == []
 
 
 def test_past_items_done_tasks_and_tasks_without_a_day_are_left_out(client: TestClient) -> None:
@@ -197,7 +249,7 @@ def test_guest_does_not_see_the_choice_of_the_owner(
 
     days = {"first_day": str(today()), "last_day": str(today() + timedelta(days=7))}
     [event] = friend_client.get("/api/items", params=days).json()
-    assert event["in_countdown"] is False
+    assert event["in_countdown"] is None
     assert titles(friend_client) == []
 
 
