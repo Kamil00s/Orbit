@@ -22,6 +22,10 @@
   margin-bottom: var(--space-2);
 }
 
+.countdown__heading .stats-page__heading {
+  margin: 0; /* in the middle of the button next to it */
+}
+
 .countdown {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

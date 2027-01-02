@@ -448,6 +448,14 @@
 
   /* --- stats --- */
 
+  .countdown {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* two next to each other */
+  }
+
+  .countdown li:first-child .countdown-card__left strong {
+    font-size: 2.4rem; /* "23 h 59 min" fits in one line */
+  }
+
   .week-bars {
     gap: var(--space-1);
   }
